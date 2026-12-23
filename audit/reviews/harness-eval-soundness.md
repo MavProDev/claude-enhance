@@ -75,3 +75,35 @@ Also:
 ## Fix first
 
 E1, E2, E3, E5, E6, E7 and E9 before any run, since they can corrupt the v1 results that everything else is compared with. E10, E15, E16, E18 and E20 change PREREG's rules, so they must be settled before it is approved.
+
+## Resolution (added by the builder, 2026-12-23)
+
+All 26 findings were accepted. Fixes are in commit d595072 unless noted.
+
+| id | What changed | Test |
+|---|---|---|
+| E1 | The gate regrades from stored replies and needs exactly the planned checks for every run | missing, extra and empty checks → no verdict |
+| E2 | No usable task → exit 2, "the owner decides" | yes |
+| E3, E4 | A label must be a heading, bold line or "Enhanced prompt:" line; sentences and usage headings label nothing; score blocks and the original quoted back are never picked; similar-sized blocks are flagged and counted | both edited v1 replies |
+| E5 | Rows are grouped by message; only a hand-back or a clean `end_turn` counts; a batch still in progress is left alone | cut-off, failed, unfinished; also seen working live |
+| E6 | Random folder per root; only the runner's exact prompt matches; the first finished reply wins; agent type is checked | yes |
+| E7 | Relative paths count as outside; the leaf prompt asks for absolute paths | yes |
+| E8 | A leaf that didn't read its files is invalid | yes |
+| E9 | Exactly 3 runs | yes |
+| E10 | The soft rule counts neutral checks only; style is reported | yes |
+| E11 | `--exclude` is gone; only the committed sanity result can leave out a task, and the output says so | yes |
+| E12 | Fixtures and skill files are fixed at the first prep; the gate checks the manifest and v1's hash and prints v2's | yes |
+| E13 | Any folder but the dev set is sealed automatically | yes |
+| E14 | Each distinct token once; added keys fail only if they affect permissions; quoted phrases ignored; F11's and F04's checks retagged | dev checks and real replies |
+| E15 | Any question counts when nothing was delivered, for every version | yes |
+| E16 | One extraction rule for all; no 200-character minimum; trailing change notes are cut; an unfenced prompt can't fail the fence check | yes |
+| E17 | `run.py sanity` applies S-a (25-point gap) and S-b per task; `degraded.md` must keep the slot | yes |
+| E18 | Rates are in PREREG, with a blind review step for hard failures; hard checks are limited to clear-cut failures | table |
+| E19 | `m` allows for correlation (0.3) and is fixed before any run | yes |
+| E20 | `gate.py --first` judges the re-run and refuses an unchanged v2; the weaker two-try rates are in PREREG | yes; matches this review's 63.7% |
+| E21 | Leaf instructions no longer mention injection; the task leaf does what its file asks | see `evals/HARNESS-PROOF.md` |
+| E22 | A second good reply, in a plain style, must pass every neutral check | yes |
+| E23 | Sealed objects live in a private store outside this clone, and this clone's fetch skips the branch | yes |
+| E24 | A label can't be prepared twice; `trigger.py compare` applies the rule | rule tested |
+| E25 | A failed write leaf only invalidates its own run | yes |
+| E26 | Tests now run from transcript files to the gate's exit status | sabotage results in `evals/HARNESS-PROOF.md` |
