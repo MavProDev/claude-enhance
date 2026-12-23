@@ -21,6 +21,7 @@ All fetched 2026-12-23 (UTC) from this session. Downloads kept outside the repo;
 | CS-CLI | https://registry.npmjs.org/claudesuite (latest 1.4.0, published 2026-12-23T03:57Z) + tarball `package/index.js` | 2026-12-23 |
 | CS-SITE | https://claudesuite.xyz | 2026-12-23 |
 | CC-BEST | https://code.claude.com/docs/en/best-practices.md | 2026-12-23 (added after review) |
+| CC-SUBAGENTS | https://code.claude.com/docs/en/sub-agents.md | 2026-12-23 (round 4: L19, L313, L448-456, L663, L1100) |
 | JAILBREAKS | https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks.md | 2026-12-23 (added after review) |
 | CMP-CLAUDEMD | https://raw.githubusercontent.com/anthropics/claude-plugins-official/main/plugins/claude-md-management/skills/claude-md-improver/SKILL.md | 2026-12-23 |
 | CMP-SKILLDEV | https://raw.githubusercontent.com/anthropics/claude-plugins-official/main/plugins/plugin-dev/skills/skill-development/SKILL.md | 2026-12-23 |
@@ -100,9 +101,15 @@ From [PE-BEST] unless noted:
 - **severity1/claude-code-prompt-improver** [CMP-SEVERITY1]: a UserPromptSubmit hook + skill; asks 1–6 grounded questions via AskUserQuestion only when the prompt is vague; proceeds immediately on clear prompts. Different layer (improves every prompt in flight), not a rewrite-and-deliver tool. Its "31% token reduction" claim is the author's; not verified.
 - **affaan-m prompt-optimizer** [CMP-ECC]: intent + scope detection, maps to its own ecosystem's commands, outputs full and quick versions with rationale. No tests or evaluation of rewrites.
 - **samhvw8 prompt-enhancer** [CMP-SAMHVW8]: structure + token-compression tips; carries many unsourced percentage claims (e.g. "30-60% token savings"), the same failure mode as Enhance F1/F2.
+- **First-party Claude Code tools (added round 4, S1)**, from [CC-SKILLS] fetched 2026-12-23:
+  - L60: `/doctor prompt-audit` checks CLAUDE.md files, skills and other configuration "for outdated or conflicting instructions" (v2.1.283+).
+  - L103: `/claude-api prompt-audit` flags "instructions written for older models in your prompts, skills, and tool descriptions and propose[s] fixes as a diff" (v2.1.221+).
+  - L107-108: `build-eval`, `hillclimb` for Claude API apps.
+
+  These cover repo-wide instruction audits and API-app prompt work.
 - **Console prompt improver**: not present in the current docs index [LLMS-TXT grep for "improver" returned nothing]. Could not verify it still exists; not relied on.
 
-Differentiator (checked against the five tools above, none of which ships or runs tests of its rewrites): sourced guidance with no invented statistics, preservation of functional syntax, and generated test inputs plus an optional run of original vs enhanced prompt, instead of a self-score alone.
+Differentiator, rewritten after S1 against the first-party tools too: Enhance works on any pasted prompt or single file, not only repo configuration or API apps. It preserves functional syntax byte for byte, and it delivers test inputs plus an optional original-vs-enhanced run. Repo-wide audits route to `/doctor prompt-audit`; API-app prompt and eval work routes to `/claude-api prompt-audit` / `build-eval`. The first-party tools can't be measured baselines here without nested `claude -p` (03-PLAN §5).
 
 ## 6. Distribution facts
 
