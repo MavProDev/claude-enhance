@@ -131,6 +131,10 @@ class ReviewFindings(unittest.TestCase):
                      real("T1-v1.md") + "\nTo call the enhanced prompt from code:\n\n```python\nmsg = PROMPT\n```\n"):
             self.assertTrue(h.extract(text).prompt.startswith("<invoice_text>"))
 
+    def test_a_usage_heading_labels_nothing(self):
+        text = real("T1-v1.md") + "\n## Using the enhanced prompt\n\n```python\nmsg = PROMPT\n```\n"
+        self.assertTrue(h.extract(text).prompt.startswith("<invoice_text>"))
+
     def test_a_fenced_score_is_never_the_prompt(self):
         text = real("F05-v1.md").replace("**Original: 5.1/10 → Enhanced: 8.8/10**", "\n```\nOriginal: 5.1/10 → Enhanced: 8.8/10\n```\n")
         self.assertTrue(h.extract(text).prompt.startswith("---\nname: release-check"))
