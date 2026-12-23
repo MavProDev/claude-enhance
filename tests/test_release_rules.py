@@ -157,6 +157,7 @@ class WholeEval(Bench):
 
     def test_no_change_passes_and_claims_nothing(self):
         code, out = self.gate(self.play())
+        self.assertEqual(seal.unpacked(), [os.path.realpath(self.st.root)])
         self.assertEqual((code, out["verdict"]), (0, "pass"))
         self.assertEqual(out["better_than_v1"], {"holds": False, "wins": 0, "ties": 8, "losses": 0})  # v2-only wording is no win
         self.assertNotIn("H-R", json.dumps(out))
@@ -473,7 +474,7 @@ class Seal(unittest.TestCase):
                 sh("git", "-C", clone, "config", k, v)
             sh("git", "-C", clone, "fetch", "-q", "origin")
             self.assertIn("politely", sh("git", "-C", clone, "log", "--all", "-p"))  # the leak itself
-            with unittest.mock.patch.multiple(seal, REPO=clone, OUT=out), contextlib.redirect_stdout(io.StringIO()) as text:
+            with unittest.mock.patch.multiple(seal, REPO=clone, OUT=out, REGISTRY=os.path.join(d, "registry")), contextlib.redirect_stdout(io.StringIO()) as text:
                 with self.assertRaises(SystemExit):
                     seal.cmd_fetch(a(dir=os.path.join(d, "copy0")))
                 sh("git", "-C", clone, "update-ref", "-d", "refs/remotes/origin/heldout-sealed")
@@ -486,6 +487,7 @@ class Seal(unittest.TestCase):
                 seal.cmd_fetch(a(dir=os.path.join(d, "copy")))
                 self.assertIsNone(seal.local_copy())
                 self.assertIn("manifest matches", text.getvalue())
+                self.assertEqual(seal.unpacked(), [os.path.realpath(os.path.join(d, "copy"))])
                 self.assertNotIn("politely", text.getvalue())
                 manifest = os.path.join(out, "MANIFEST.sha256")
                 run.write(manifest, run.read(manifest).replace("a", "b"))

@@ -138,13 +138,13 @@ This build supersedes the one delivered to `session_01JVdCbUbt4Fhg8ovGRvJRtz`. R
    0. **Before anything else:** `python3 -I evals/seal.py clean`. If it says "removed", note it here. Never run `git log --all` or an all-refs search before this.
    1. Ask one `enh-leaf-task` and one `enh-leaf-rewrite` leaf for the first sentence of their role instructions. Record each: `run.py leafcheck --agent <type> --said "<sentence>"`. A mismatch means the session is too old. Note any CLAUDE.md files it lists.
    2. `python3 -I evals/seal.py fetch <scratch>/s1`. Never open the files.
-   3. Sanity, all with `--root <scratch>/r1 --line sanity`: `prep --fixtures <scratch>/s1 --variants original --runs 3`, `prep --fixtures <scratch>/s1 --variants degraded --runs 1`, `downstream`, the workflow, `collect`, then `sanity`. Commit `SANITY.json`.
+   3. Sanity, all with `--root <scratch>/r1 --line sanity`: `prep --fixtures <scratch>/s1 --variants original --runs 3`, `prep --fixtures <scratch>/s1 --variants degraded --runs 1`, `downstream`, the workflow, `collect`, then `sanity`. Commit `SANITY.json`, then `seal.py remove` both `r1` and `s1`.
    4. v1 on dev: `prep --root <scratch>/r2 --variants old --line "v1 on dev"`, then workflow and `collect` until no batch is queued, then `grade`. Copy the grades into `evals/runs/`.
    5. v1 trigger: `trigger.py prep --root <scratch>/r3 --label old --ref a32d304`, workflow, `trigger.py grade`.
    6. Status to the orchestrator, merge PR-A, continue with PR-B.
 
    Start each batch with the Workflow tool: `scriptPath` = `evals/runner.workflow.js`, `args` = the root, batch, agent, kind and count that `run.py` prints.
-4. **At the gate:** `prep --variants old new baseline --runs 3 --new-ref <release commit> --line "held-out rewrites"`, `downstream --line "held-out answers"`, then `gate.py`. If it says "repeat needed", `run.py confirm --line "repeats and retries"`.
+4. **At the gate:** `prep --variants old new baseline --runs 3 --new-ref <release commit> --line "held-out rewrites"`, `downstream --line "held-out answers"`, then `gate.py`. If it says "repeat needed", `run.py confirm --line "repeats and retries"`. The gate needs the replies in its root, so remove that root and the unpacked set only after a final verdict. After a fail, keep both until the re-run is judged.
 
 ## How to resume
 

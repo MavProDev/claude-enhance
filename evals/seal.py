@@ -9,6 +9,11 @@
   fetch DIR   unpack the sealed commit into DIR (outside the repo) and check every
               file against evals/heldout/MANIFEST.sha256.
 
+  remove DIR  delete an unpacked copy, or an eval root that ran on the set, once done
+
+Folders holding held-out text are listed in REGISTRY. run.py won't run model-written
+code (the python_tests grader) while any of them exists, since that code could read it.
+
 Each fixture folder also holds refs/:
   good.md      a full skill-style reply that passes every assertion
   good-plain.md  a full reply as an assistant without a skill would write it; it must
@@ -43,6 +48,7 @@ import stats  # noqa: E402
 REPO = os.path.dirname(HERE)
 OUT = os.path.join(HERE, "heldout")
 BRANCH = "heldout-sealed"
+REGISTRY = os.path.expanduser("~/.enhance-heldout-folders")
 IDS = {"H-T1", "H-T2", "H-R1", "H-R2", "H-R3", "H-R4", "H-R5", "H-R6"}
 NEEDED = {"id", "kind", "invocation", "input_file", "turn1", "assertions"}
 
@@ -217,6 +223,30 @@ def manifest_matches(d):
     return manifest(d) == read(os.path.join(OUT, "MANIFEST.sha256"))
 
 
+def register(folder):
+    folder = os.path.realpath(folder)
+    if folder not in registered():
+        with open(REGISTRY, "a", encoding="utf-8") as f:
+            f.write(folder + "\n")
+
+
+def registered():
+    return read(REGISTRY).splitlines() if os.path.exists(REGISTRY) else []
+
+
+def unpacked():
+    """Folders on this machine that still hold held-out text."""
+    return [d for d in registered() if os.path.exists(d)]
+
+
+def cmd_remove(a):
+    folder = os.path.realpath(a.dir)
+    if folder not in registered():
+        raise SystemExit("not a folder this tool or run.py filled with held-out text; nothing removed")
+    shutil.rmtree(folder, ignore_errors=False)
+    print("removed; %d folder(s) with held-out text left" % len(unpacked()))
+
+
 def cmd_seal(a):
     if not cmd_check(a):
         raise SystemExit(1)
@@ -249,6 +279,7 @@ def cmd_fetch(a):
     with private_store() as store:
         git(store, "fetch", "-q", "origin", BRANCH)
         os.makedirs(a.dir)
+        register(a.dir)
         tarfile.open(fileobj=io.BytesIO(git(store, "archive", commit))).extractall(a.dir, filter="data")
     same = manifest_matches(a.dir)
     print("manifest %s: %d files at %s" % ("matches" if same else "DOES NOT MATCH", manifest(a.dir).count("\n"), commit))
@@ -259,7 +290,7 @@ def cmd_fetch(a):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
-    for name, fn in (("check", cmd_check), ("seal", cmd_seal), ("clean", cmd_clean), ("fetch", cmd_fetch)):
+    for name, fn in (("check", cmd_check), ("seal", cmd_seal), ("clean", cmd_clean), ("fetch", cmd_fetch), ("remove", cmd_remove)):
         s = sub.add_parser(name)
         s.set_defaults(fn=fn)
         if name != "clean":

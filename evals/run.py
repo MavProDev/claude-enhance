@@ -209,6 +209,7 @@ def open_sealed_set(st, a):
         raise SystemExit("the held-out set takes %d runs per version (1 for degraded)" % RUNS)
     records.leaves_checked(["enh-leaf-task"] if set(a.variants) <= set(NO_REWRITE) else ["enh-leaf-rewrite", "enh-leaf-task"])
     records.refuse_repeat(sealed_commit(), st.d["nonce"], a.variants, sha(st.d["skills"].get("new") or ""))
+    seal.register(st.root)
 
 
 def queue_rewrites(st, planned, runs, line, confirm=False):
@@ -563,6 +564,8 @@ def compute_grades(st):
             rows += [dict(base, **dict(zip(("assertion", "tier", "tag", "from", "passed"), r))) for r in grade_run(fx, run)]
         if fx["kind"] == "task" and run.get("queued"):
             kind, args = graders.load_grader(fx["dir"])
+            if kind == "python_tests" and seal.unpacked():
+                raise SystemExit("this grader runs model-written code; first remove the folders with held-out text (seal.py remove)")
             data = inputs_of(fx)
             results = {i: False for i in run.get("lost_inputs", [])}
             for job in st.d["jobs"].values():

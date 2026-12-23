@@ -54,7 +54,7 @@ class Bench(unittest.TestCase):
         budget = os.path.join(self.tmp.name, "budget.json")
         run.write(budget, json.dumps({"ceiling": 10 ** 9, "rerun_reserve": 0, "rates": {"rewrite": 10, "task": 5}, "lines": {"t": 10 ** 9}}))
         for module, name, value in ((records, "LOG", os.path.join(self.out, "RUNS.log")), (records, "TALLY", os.path.join(self.out, "runs", "TALLY.csv")),
-                                    (records, "BUDGET", budget), (seal, "OUT", self.out), (run, "OVERRIDES", os.path.join(self.out, "none.json"))):
+                                    (records, "BUDGET", budget), (seal, "OUT", self.out), (seal, "REGISTRY", os.path.join(self.tmp.name, "registry")), (run, "OVERRIDES", os.path.join(self.out, "none.json"))):
             patch = unittest.mock.patch.object(module, name, value)
             patch.start()
             self.addCleanup(patch.stop)
@@ -395,6 +395,23 @@ class Causes(Bench):
         self.answer(a, PROMPT % "Write it well.")
         self.assertIn("1 of 2 leaves have no transcript", self.collect())
         self.assertEqual(self.open_jobs(), [a, b])
+
+
+class ModelCode(Bench):
+    def test_no_model_code_runs_while_held_out_text_is_unpacked(self):
+        self.prep(["T3"], ["original"])
+        self.quiet(run.cmd_downstream, self.st, ns(ids=["all"], inputs=1, line="t"))
+        self.answer(self.open_jobs()[0], "```python\ndef is_palindrome(s):\n    s = [c for c in s.casefold() if c.isalnum()]\n    return s == s[::-1]\n```")
+        self.collect()
+        held = os.path.join(self.tmp.name, "held")
+        os.makedirs(held)
+        seal.register(held)
+        with self.assertRaises(SystemExit):
+            run.compute_grades(self.st)
+        with self.assertRaises(SystemExit):
+            seal.cmd_remove(ns(dir=self.tmp.name))  # only registered folders
+        self.quiet(seal.cmd_remove, ns(dir=held))
+        self.assertEqual([x["passed"] for x in run.compute_grades(self.st)["downstream"]], [True])
 
 
 class Records(Bench):

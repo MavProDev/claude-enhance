@@ -162,6 +162,7 @@ A fix shown only on dev is described as "passed x of 1 or 2 runs", never as prov
 - **The held-out set is public.** Not reading it was a commitment, not a barrier. The public manifest also lists file names, two of which hint at a fixture's subject.
 - **Verify's own test runs were not exercised by the eval; only its refusals were.** Leaves can't start subagents in this environment.
 - **One kind of broken fence can be misread.** If a prompt contains a code block with no language tag and the outer fence is too short, the reply reads as separate blocks. It shows up only through the slot or a lost requirement.
+- **One dev grader (T3) runs model-written code on the same machine, without full isolation.** It is refused while a known folder with held-out text exists. Leaf transcripts, which hold such text after a held-out run, stay readable by path. The lean plan never runs this grader for a counted result.
 - **Dev results aren't proof.** They're "passed x of 1 or 2 runs".
 - **Triggering and invocation are simulated.** The eval doesn't run the real `/enhance` command in every app.
 

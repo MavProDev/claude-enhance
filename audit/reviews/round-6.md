@@ -32,7 +32,7 @@
 | H9 | Collect waits until every leaf in a batch has a transcript, unless told to give up | `test_leaves_not_started_yet…` |
 | H10 | All 12 surviving sabotages repeated; all are caught now | `evals/HARNESS-PROOF.md` §1 |
 | H11 | `enh-leaf-verify` deleted; the trigger eval applies the same transcript checks as the rest | existing trigger tests cover scoring only; the shared check is covered in `Transcripts` |
-| H12 | The private git store is now temporary and deleted after each use, so there is none to reach. Model code from dev T3 still runs on this machine with only HOME redirected, and an unpacked held-out folder would be reachable by path | not isolated; accepted limit |
+| H12 | The private git store is now temporary and deleted after each use, so there is none to reach. Model code from dev T3 still runs on this machine with only HOME redirected, and an unpacked held-out folder would be reachable by path | Limit accepted by the orchestrator, with a guard: that grader is refused while any folder with held-out text exists (`seal.py remove` deletes them). `test_no_model_code_runs…` |
 
 ## Integrity
 
@@ -65,6 +65,6 @@
 | L12 | "All resolved" replaced by "fixed by the builder, re-reviewed in round 6" | document |
 | L13 | `stats.py` reads the sealed set's real shape and prints the tables PREREG quotes | `test_margins_and_rates` |
 
-## One place I didn't follow a ruling to the letter
+## One place I didn't follow a ruling to the letter (accepted 2026-12-23)
 
 **R4 asks for two things that can't both hold:** zero tolerance wherever v1 is clean, and a whole-gate false-fail rate of 10% or less. If either version slips in 1% of rewrites, blocking on a single slip blocks a sound v2 about 21% of the time by itself. I kept the 10% target and made a single slip trigger 3 more rewrites. The cost: a defect in 10% of one fixture's rewrites blocks v2 7.3% of the time, against 27.1% if one slip were enough. Slips that don't repeat are printed and must be disclosed.
