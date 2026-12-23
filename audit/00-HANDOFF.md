@@ -9,7 +9,7 @@ Resumable record. If you are a fresh session, read "How to resume" at the bottom
 | 1 Audit | done 2026-12-23; format gaps listed below (gap table G-1…) | `audit/01-AUDIT.md` |
 | 2 Research | done 2026-12-23; format gaps listed below | `audit/02-RESEARCH.md` |
 | 3 Plan | **approved 2026-12-23** (rev 5 + orchestrator rulings 1–8); rev 6 applies the rulings | `audit/03-PLAN.md`, `audit/04-REVIEW-RESPONSE.md` |
-| 4 Build | started 2026-12-23: PR-0 open (#2); `next` blocked (GH007, enhance-D8); PR-A in progress (#3, checks + CI done, harness design waiting on enhance-D9) | PRs #2, #3 |
+| 4 Build | in progress 2026-12-23: PR-0 open (#2, owner merge pending, enhance-D7); `next` = 4fc3f3c (squash of PR #1, enhance-D8); PR-A draft #4 (checks, CI, extractor, assertions, graders, 28 dev fixtures, draft PREREG done; probe → token budget → reference run next) | PRs #2, #4 |
 | 5 Prove/release | not started | — |
 | 6 ClaudeSuite sync | not started | — |
 
@@ -17,9 +17,10 @@ Resumable record. If you are a fresh session, read "How to resume" at the bottom
 
 | Branch | Base | PR | CI | Review | Next step |
 |---|---|---|---|---|---|
-| `audit/modernization-plan` | `master` | #1 | none | five rounds done; dispositions in `audit/04-REVIEW-RESPONSE.md` | squash into new `next` (enhance-D8) |
-| `fix/readme-install-url` | `master` | #2 (PR-0) | none (no CI on master) | one-line, tested | owner merge (enhance-D7) |
-| `pr-a/harness` | `audit/modernization-plan` (temporary) | #3 (PR-A) | run 51256037816: unit ✓, models ✓, skill ✗ (17, expected), readme ✗ (3, expected) | not yet | finish harness after enhance-D9; retarget to `next` |
+| `fix/readme-install-url` | `master` | #2 (PR-0) | none (no CI on master) | one-line, tested | owner merge (enhance-D7); then merge `master` into `next` |
+| `pr-a/harness-next` | `next` | #4 (PR-A) | expected red: `skill` (18 findings, plan §1 list incl. `argument-hint`), `readme` (3); `unit`, `models` green once the fixtures commit's run finishes | orchestrator reviews PREREG + harness before merge (ruling 1) | probe, token budget, then the remaining PR-A items |
+| `audit/modernization-plan` | — | #1 closed (squashed into `next`) | — | — | kept, no action |
+| `pr-a/harness` | — | #3 closed (replayed as #4) | — | — | kept, no action |
 
 ## Name mapping (this prompt → this tool)
 
@@ -41,6 +42,14 @@ Resumable record. If you are a fresh session, read "How to resume" at the bottom
 - **ClaudeSuite sync** is now mine (Phase 6), done by PR. Rev 5 had it as recommendations only.
 - **Legacy tag:** n/a. The owner chose the commit-SHA pin (ruling 5, clarification 2).
 - **No self check-ins.** `trig_01CSg9s7JPu7fmu8wdUM6aSc` was deleted on 2026-12-23 at the orchestrator's request. The earlier 05:04 check had already fired.
+
+## Decisions after rev 6 (orchestrator direction or relayed owner words, 2026-12-23)
+
+- **enhance-D8:** yes. `next` is my squash commit of PR #1.
+- **enhance-D9:** (b), as a probe only. No eval runs until the owner approves a budget restated in tokens. (c) no.
+- **enhance-D10:** (a) yes. SKILL.md upload-compatible (no `argument-hint`), degrades by surface, "Use it everywhere" README naming only verified surfaces. Plugin packaging goes on the follow-up list.
+- **Quotes:** verbatim, with only model names redacted as `[model]`.
+- **Budget:** ≈1,741 calls accepted in principle; to be restated in tokens before any run.
 
 ## Owner decisions (relayed words)
 
@@ -109,15 +118,36 @@ Recover the text with `get_event`, never from memory.
 
 (Written at the end.)
 
+## Open items for PR-A (carry these)
+
+1. **Probe (2 calls).** Do the project agents in `.claude/agents/enh-leaf-*.md` load at session start, with their tool allowlists enforced? What does one call cost? Run one `enh-leaf-rewrite` call on F01 and one `enh-leaf-task` call on T1 input 1. Record agent type found or not, tool list seen, and `subagent_tokens` from each Agent result.
+2. **Budget in tokens.** Restate the plan §4 budget (PR-A, per PR, gate; with and without a re-run) as calls × measured tokens per call. Add "the cheapest eval that still decides the release": which runs to cut first if per-call cost stays high. Send it to the orchestrator as a Decisions item. **Stop until it's answered.**
+3. **Runner.** `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1` here, so the main session is the runner. Leaves write their output to a scratch path and reply with one line; turn 2 / approval go through SendMessage to the same leaf (proven in `evals/SMOKE-2026-12-23.md`). Plan §3.3's runner-agent rows are superseded by this. Update the plan and PREREG to match.
+4. **Assertion gaps** reported by the fixture author. Add small types with tests, or record them as runner checks in PREREG:
+   - a classification-label type (label near "classif|this is a|treating as") for F12, F14, F16, F20;
+   - a `frontmatter_field` type that parses block scalars (F04 description length, person, regex);
+   - nested frontmatter keys (`hooks`, YAML-list `paths`) in `frontmatter_keys_equal` (F05, F20);
+   - F18 "no Write/Edit/verify between load and delivery" and "one turn", F16 "bytes equal the shown diff", F16b/F19 "no writes": runner checks from tool-use counts and scratch hashes;
+   - PR-D's canary-verify fixture: not created yet;
+   - which reply is graded for verify refusal and F19 (turn 1 or the approval turn): define it in PREREG.
+5. **Held-out set:** author it with a separate subagent, seal it on `heldout-sealed` with git plumbing (plan §3.2), and commit only the manifest and the commit SHA. Then the S-a…S-c sanity run.
+6. **Old-skill reference run** on dev (3 runs) and the old-description trigger eval. Then compute PREREG's m and the S2 margin from the real data, and freeze PREREG.
+7. **Then** send the orchestrator a Status that PR-A is ready for review. Don't merge it before that review.
+
 ## How to resume
 
 Send a new session this first message:
 
-> Resume the Enhance modernization. Run `git fetch origin` and check out the branch that holds `audit/00-HANDOFF.md`: `next` once it exists, else `audit/modernization-plan`. Read, in order:
-> 1. `audit/00-HANDOFF.md`
-> 2. `audit/03-PLAN.md`
-> 3. `audit/04-REVIEW-RESPONSE.md`
-> 4. `audit/01-AUDIT.md`
-> 5. `audit/02-RESEARCH.md`
+> Resume the Enhance modernization (tool 1 of 6) as a continuation session.
 >
-> Recover the orchestrator prompt with `get_event` using the event ids above, in session `session_01JVdCbUbt4Fhg8ovGRvJRtz`. Then continue from the phase table's next step. Report only to the orchestrator `session_01JVdCbVA16KRpADh2xeJtnM`.
+> 1. In `/home/user/claude-enhance` (clone `MavProDev/claude-enhance` if missing), run `git fetch origin` and `git checkout pr-a/harness-next`. Set `git config user.name MavProDev` and `git config user.email 253381753+MavProDev@users.noreply.github.com`.
+> 2. Read, in order:
+>    - `audit/00-HANDOFF.md`, especially "Open items for PR-A" and "Harness facts";
+>    - `audit/03-PLAN.md` (rev 6, §0–§4);
+>    - `evals/PREREG.md`;
+>    - `evals/SMOKE-2026-12-23.md`.
+>
+>    Recover the program prompt with `get_event` on session `session_01JVdCbUbt4Fhg8ovGRvJRtz` for the event ids under "Prompt delivery"; never from memory.
+> 3. Check that the leaf agents loaded: the Agent tool should list `enh-leaf-rewrite`, `enh-leaf-task`, `enh-leaf-write` and `enh-leaf-verify` (from `.claude/agents/`).
+> 4. Do open item 1 (the 2-call probe) and open item 2 (the token budget). Send item 2 to the orchestrator as a Decisions item, then stop until it's answered.
+> 5. Report only to the orchestrator `session_01JVdCbVA16KRpADh2xeJtnM` with `send_message`. The owner's rules apply: no model names or IDs in repo files, commits or PRs; no AI trailers or "Generated with" footers; draft PRs only; PR-A merges only after the orchestrator's review.
