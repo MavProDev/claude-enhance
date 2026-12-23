@@ -212,6 +212,23 @@ class WholeEval(Bench):
         self.assertNotIn("better_than_v1", out)
 
 
+class PreregMatchesCode(unittest.TestCase):
+    """The document people approve must state the rules the code applies."""
+
+    def test_margins_and_rates(self):
+        doc = run.read(os.path.join(ROOT, "evals", "PREREG.md"))
+        soft = json.loads(run.read(os.path.join(ROOT, "evals", "heldout", "SOFT_MARGIN.json")))
+        sizes, m, m1 = soft["soft_checks_per_fixture"] * 3, stats.GB_MARGIN[48], stats.GB_MARGIN[24]
+        self.assertEqual(soft["m"], stats.soft_margin(sizes, stats.SOFT_RATE))
+        pc = lambda x: "%.1f%%" % (100 * x)
+        rows = lambda new, old: " | ".join(pc(stats.gb_fail_probability(new, old, old, i)) for i in (0, 0.1, 0.3))
+        for text in ("at least %d fewer of 48 answers right than v1, **or** at least %d fewer" % (m, m), "24 answers, margin %d. With none" % m1,
+                     "`m` = **%d**" % soft["m"], "has %d of them" % sum(sizes), "at least %d of 24 right" % run.LOW,
+                     "| 95% | " + rows(0.95, 0.95), "| 90% | " + rows(0.9, 0.9), "(from 95%) | " + rows(0.85, 0.95), "(from 95%) | " + rows(0.75, 0.95),
+                     "Catches a 20-point drop | " + " | ".join(pc(stats.soft_fail_probability(sizes, 0.7, 0.9, soft["m"], i)) for i in (0, 0.3))):
+            self.assertIn(text, doc)
+
+
 class Seal(unittest.TestCase):
     def fixture(self, d, bad_reply, plain="Write one poem on {{X}}."):
         f = os.path.join(d, "H-R5")

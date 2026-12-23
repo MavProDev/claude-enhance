@@ -763,7 +763,7 @@ Power against a uniform 20-point drop across both task fixtures:
 - Running the 6 dev task prompts on real inputs: harm to code writing, summaries, bullet formats, dates and tool plans isn't measured.
 - A full dev run on every PR: side effects outside the named fixtures surface only at the release candidate.
 - Dev runs 2 and 3: a defect in 30% of rewrites is seen in 2 runs only 51% of the time.
-- Tuning G-b's margin to measured correlation: its false-alarm rate could reach about 26%.
+- Tuning G-b's margin to measured correlation: its false-alarm rate could reach about 23% if the pass rate is 90%.
 - Basing `m` on 3 dev runs: it rests on one.
 - Separate trigger calls: 20 messages share a call.
 

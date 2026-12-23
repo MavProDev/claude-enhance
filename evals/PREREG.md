@@ -38,8 +38,12 @@ Each check carries a tag. **neutral**: any good rewrite passes, whoever wrote it
 | Check | Rule | If it fails |
 |---|---|---|
 | S-a | on each task, the original's pass rate (24 answers) beats a deliberately worse prompt's (8 answers) by 25 points or more | repair the fixture |
-| S-b | on each task, the original gets 10 to 20 of 24 right, so there is room to get better and worse | repair the fixture |
+| S-b | on each task, the original gets at least 21 of 24 right, so a drop stands out from noise | repair the fixture |
 | S-c | every assertion and grader passes a good answer and fails a bad one; every neutral check also passes a second good reply written without any skill's style | the seal tool refuses the set |
+
+The tasks are built to notice a **damaged prompt**, not to be hard: short inputs, each decided by a specific rule in the prompt. A good prompt scores near 100%, and a rewrite that loses a rule gets the inputs that depend on it wrong.
+
+**Changed on 2026-12-23, before any counted run.** A 16-call pilot of the first two sealed tasks, using only the original prompt, scored 16 of 16: they were long puzzles that couldn't show a damaged prompt. They were replaced (repair commit in `evals/heldout/SEALED_COMMIT`). With scores expected near 95%, the old margin of 8 would have caught a 20-point drop only about 77% of the time, so the margin is now 5. S-b used to ask for 10 to 20 of 24.
 
 A repair is made by a separate agent, sealed as a new commit, and logged by category only. A task that still fails is left out of G-b and of the claims, and that is reported.
 
@@ -51,26 +55,25 @@ v2 is released only if **all three** hold on the held-out set:
 |---|---|
 | **G-a hard** | any neutral hard check fails in any of its 24 rewrites |
 | **G-a soft** | it passes more than `m` fewer neutral soft checks than v1, all fixtures pooled. These are mostly "this requirement survived". Style is reported but can't make up for a lost requirement |
-| **G-b tasks** | it gets at least 8 fewer of 48 answers right than v1, **or** at least 8 fewer than the original prompt |
+| **G-b tasks** | it gets at least 5 fewer of 48 answers right than v1, **or** at least 5 fewer than the original prompt |
 
 - `m` = **10**, fixed before any run: the smallest margin with at most 5% false alarms if v1 and v2 both pass 90% of these checks and checks on one rewrite are correlated (0.3). The sealed set has 99 of them (33 per round of 8 fixtures) per version. If the true rate is lower, false alarms rise; nothing gets easier to pass unnoticed.
 - **A hard failure stands unless the check is wrong.** v1's hard failures are shown next to v2's, but v1 failing too is no excuse. If v2's output looks right, a separate reviewer sees only the check and the output, not the version. If they find the check wrong, it is fixed and every version is regraded from the stored replies. METHOD.md lists each case.
-- With only one usable task: 24 answers, margin 6. With none, the gate gives no verdict and the owner decides. Only the recorded sanity result can leave a task out.
+- With only one usable task: 24 answers, margin 4. With none, the gate gives no verdict and the owner decides. Only the recorded sanity result can leave a task out.
 - The gate gives no verdict unless every version has exactly 3 finished runs per fixture with every check and answer present. It also refuses to run if the fixtures differ from the sealed manifest or v1 from its hash.
 
 **How often each rule is wrong.** Method: exact sums over every possible outcome, treating the 8 answers from one rewrite as either independent or correlated (0.1 and 0.3), because one bad rewrite spoils all of its answers. The two original-vs-v1 comparisons share v2's result, and the sum accounts for that.
 
-| G-b, 48 answers, margin 8 | independent | correlation 0.1 | correlation 0.3 |
+| G-b, 48 answers, margin 5 | independent | correlation 0.1 | correlation 0.3 |
 |---|---|---|---|
-| False alarm, nothing changed, pass rate 50% | 10.9% | 17.6% | 26.0% |
-| 60% | 10.2% | 16.7% | 25.1% |
-| 70% | 8.2% | 14.3% | 22.5% |
-| 80% | 4.8% | 10.0% | 17.7% |
-| **Catches a 10-point drop** (from 70%) | 41.3% | 44.9% | 48.5% |
-| **Catches a 20-point drop** (from 70%) | 81.7% | 78.0% | 74.3% |
-| **Catches a 30-point drop** (from 70%) | 97.9% | 95.3% | 91.1% |
+| False alarm, nothing changed, pass rate 98% | 0.2% | 1.6% | 5.0% |
+| 95% | 2.9% | 7.1% | 13.1% |
+| 90% | 10.1% | 16.1% | 23.1% |
+| **Catches a 10-point drop** (from 95%) | 65.3% | 62.1% | 58.7% |
+| **Catches a 15-point drop** (from 95%) | 88.5% | 83.1% | 76.4% |
+| **Catches a 20-point drop** (from 95%) | 97.3% | 93.9% | 87.9% |
 
-With one task (24 answers, margin 6, independent, 70%): 7.1% false alarms; catches a 20-point drop 57.4% of the time.
+With one task (24 answers, margin 4, from 95%): 1.7% / 5.3% / 10.2% false alarms, and a 20-point drop is caught 79.6% / 73.8% / 66.9% of the time.
 
 | G-a soft, 99 checks, margin 10, v1 passing 90% | independent | correlation 0.3 |
 |---|---|---|
@@ -83,7 +86,7 @@ If both versions pass only 70%, false alarms are 5.2% / 12.4%.
 
 **False alarms on the hard rule.** One wrong hard check in 24 rewrites blocks a sound v2. If good rewrites trip some check by accident 0.5% of the time, that's 11.3% of releases; 1%: 21.4%; 2%: 38.4%. That's why hard checks are limited to failures nobody could argue with, and why the blind review above exists.
 
-**The allowed re-run weakens the test.** If someone re-ran an unchanged v2, a 20-point drop (from 70%) would still be blocked 69.6% / 63.7% / 57.8% of the time (independent / 0.1 / 0.3), down from 81.7% / 78.0% / 74.3%. So the gate refuses a re-run of the same version.
+**The allowed re-run weakens the test.** If someone re-ran an unchanged v2, a 20-point drop (from 95%) would still be blocked 94.7% / 88.4% / 77.6% of the time (independent / 0.1 / 0.3), down from 97.3% / 93.9% / 87.9%. So the gate refuses a re-run of the same version.
 
 A false alarm costs a re-run; it doesn't let a worse version out. The misses are the other direction: they are listed under what this eval can't claim.
 
@@ -126,8 +129,9 @@ Diagnose on dev only. One fix PR, then the release candidate's dev run again. Th
 
 ## What this eval can't claim (goes in the README)
 
-- **It can't say v2 is as good as v1 in every case.** It says no large drop was found. A 10-point drop would be missed more than half the time.
+- **It can't say v2 is as good as v1 in every case.** It says no large drop was found. A 10-point drop would be missed about 4 times in 10 on the tasks, and more than half the time on the requirement checks.
 - **It can miss rare defects.** Something that goes wrong in 1 of 10 rewrites of one kind of file would probably not show up.
+- **It can't say v2 gets more answers right than the original prompt.** The original should already score near 100% on these tasks. They can show harm, not improvement.
 - **It says nothing about prompts unlike the 8 tested,** and nothing about other models than the one that ran it.
 - **"Better than v1" and "beats a plain request" may not be provable with 8 fixtures even if true.** If the rule isn't met, the README gives the counts and makes no claim.
 - **It can miss one kind of broken fence.** If a prompt in a three-backtick fence contains a bare three-backtick block, the reply reads as two separate blocks. It shows up only if the cut-off prompt also lost its input slot or a checked requirement.
@@ -141,7 +145,7 @@ Diagnose on dev only. One fix PR, then the release candidate's dev run again. Th
 | Dev prompts' outputs run on real inputs (6 tasks) | Harm to code writing, summaries, bullet formats, dates or tool plans isn't measured. The held-out tasks cover JSON extraction and label choice only. |
 | Full dev run on every PR | A side effect outside a PR's named fixtures is found only at the release candidate, when it's harder to trace. |
 | v1 and v2 dev runs 2 and 3 | A fix that works most of the time can look solid. A defect in 30% of rewrites is seen in 2 runs only 51% of the time. |
-| Margins tuned to measured pass rates and correlation | False alarms could be more common than planned: up to about 26% for G-b. That errs on the safe side. |
+| Margins tuned to measured pass rates and correlation | False alarms could be more common than planned: up to about 23% for G-b if the pass rate is 90%. That errs on the safe side. |
 | 20 trigger messages in separate calls | Answers within one call may influence each other. It's the same for both versions. |
 
 ## Budget
