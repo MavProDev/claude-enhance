@@ -11,7 +11,7 @@
 - Ran `cmd_prep`, `cmd_collect` and `cmd_grade` on made-up transcripts. Checked the row shape (never the text) of the 15 agent transcripts on this machine.
 - Recomputed the PREREG probabilities with separate code (urn recursion, enumeration), without `stats.py`.
 - Ran the full test suite against 15 deliberate breakages in a scratch copy.
-- No eval leaves were run. Nothing on `heldout-sealed` or in the held-out draft folder was read. Scripts are in `/tmp/claude-0/s/082789037749/scratchpad/review/` (`ext.py`, `gatebreak.py`, `runbreak.py`, `seal2.py`, `prob.py`, `mut.py`).
+- No eval leaves were run. Nothing on `heldout-sealed` or in the held-out draft folder was read. Scripts were kept in the session scratch folder (`ext.py`, `gatebreak.py`, `runbreak.py`, `seal2.py`, `prob.py`, `mut.py`).
 
 CONFIRMED = reproduced. SUSPECTED = not reproduced.
 
