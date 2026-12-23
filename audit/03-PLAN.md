@@ -181,6 +181,7 @@ Then the stages run in order: analyze → ask (interactive), or state assumption
   - the source is an inline primary URL (`https://platform.claude.com/…` or `https://code.claude.com/…`) or an allow comment `<!-- allow: <reason>; <source URL> -->`;
   - the weights table inside `<!-- weights -->…<!-- /weights -->` is exempt.
 - **Internal counts:** "N stages", "N dimensions" and the like must equal the content's actual count.
+- **Frontmatter keys (enhance-D10)** must be a subset of the Agent Skills spec's six: `name`, `description`, `license`, `compatibility`, `metadata`, `allowed-tools` (agentskills.io specification, fetched 2026-12-23). This keeps one SKILL.md valid for local installs, claude.ai upload and repo-committed skills. Doc conflicts (a support page lists `dependencies` and a spaced name) are resolved in favour of the spec.
 - **Banned superlatives** (P6, X10, U11), matched on word boundaries: `maximally`, `bulletproof` (allowed in the description's trigger-verb list), `empirically validated`, `research-backed`, `proven`.
 
 **`models` job:** scans every tracked file for model identifiers, family names and IDs, and lists offending lines. The denylist is stored encoded (ruling 7).
@@ -205,7 +206,7 @@ Then the stages run in order: analyze → ask (interactive), or state assumption
 | PR | Expected status |
 |---|---|
 | PR-0 | No CI exists yet. Verified by fetching the new URL. |
-| PR-A | `skill` red for: statistics at SKILL.md:101, :107, :119, :195 and weight rows :58-63; third person (A4); superlatives at :4, :13, :99, :139, :165. `readme` red: stage mismatch, plus the URL rule unless PR-0 is already merged into `next`. `models` green. |
+| PR-A | `skill` red for: frontmatter key `argument-hint` (:8, enhance-D10); statistics at SKILL.md:101, :107, :119, :195 and weight rows :58-63; third person (A4); superlatives at :4, :13, :99, :139, :165. `readme` red: stage mismatch, plus the URL rule unless PR-0 is already merged into `next`. `models` green. |
 | PR-B | All green. If PR-0 hasn't merged yet, PR-B carries the identical one-line README change, which merges cleanly. |
 | Later | All green, or the PR fails. |
 
@@ -260,6 +261,7 @@ Fix F1–F13 and P6, including SKILL.md:165:
 - add the inline primary URL to the rescoped 30% line;
 - third-person, front-loaded description (keeping the trigger verbs, U11);
 - soften "Gotchas" (F13);
+- remove `argument-hint` so SKILL.md is upload-compatible (enhance-D10, approved 2026-12-23);
 - fix README stage names;
 - reverse the examples guidance (F5: include 3–5 diverse examples in `<example>` tags when format matters).
 
@@ -344,6 +346,7 @@ Done when:
 - A9: no-arg mode names the picked text and confirms it.
 - U6 (ruling 5, R14): inline input that classifies as a skill, command or agent file → ask for the file path (interactive) or warn that `${CLAUDE_…}`-style variables may already be expanded (no-answer). Tier: implemented, not measured.
 - G12: structured question tool where offered, numbered list otherwise.
+- **Surface degradation (enhance-D10):** offer verify only where subagents are available, write-back only where file tools are, the question tool only where it exists; no `!`-injection or `${CLAUDE_…}` variables (already H1). Tier: implemented, not measured, except write-back and verify refusal paths, which are measured.
 - G11: outer fence longer than any inner fence.
 - A5: rubric anchors; markup-neutral Structure.
 - **Write-back (U3):**
@@ -400,6 +403,7 @@ Done when:
   - Claude Code-only note; limits (U6 inline variables; verify residual risk; G12 fallback only in evals);
   - how Enhance relates to `/doctor prompt-audit` and `/claude-api prompt-audit` (S1);
   - a re-run note for anyone who used the old curl command (U9).
+- **"Use it everywhere" (enhance-D10):** local install, claude.ai upload, and committing to a repo's `.claude/skills/`. It names only surfaces verified in `audit/evidence/A5-surfaces.md`; others are marked "not verified". Phase 6 site copy follows the same rule.
 - **No results numbers yet.**
 
 Done when the `readme` job is green and the limits and upgrade sections are present.
@@ -786,8 +790,9 @@ Power against a uniform 20-point drop across both task fixtures:
 
 **Owner decisions (answered, 2026-12-23):** enhance-D1…D6, O1 and O2 skipped, and rulings 1–8, all as listed in the header.
 
+**Answered after rev 6:** enhance-D8 yes (squash; `next` = 4fc3f3c); enhance-D9 (b) as a probe only, (c) no; enhance-D10 (a) yes, plugin packaging on the follow-up list.
+
 **Still open:**
 - enhance-D7: PR-0 merge.
-- enhance-D8: PR #1 squash.
 - Any "skip" gap item the orchestrator rejects.
 

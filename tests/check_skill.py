@@ -30,6 +30,13 @@ DESC_MAX = 1024
 DESC_SOFT = 400
 BODY_MAX_LINES = 500
 RESERVED_NAME_WORDS = ("anthropic", "claude")
+# Frontmatter keys the Agent Skills spec allows (https://agentskills.io/specification,
+# fetched 2026-12-23; the same six that Claude Code says claude.ai upload accepts,
+# code.claude.com/docs/en/skills L449). Keeping SKILL.md to these lets one file
+# serve local installs, claude.ai upload and repo-committed skills (enhance-D10).
+# Doc conflicts: a support page lists `dependencies` and a spaced, capitalised
+# name example; this check follows the spec and rejects both.
+SPEC_KEYS = ("name", "description", "license", "compatibility", "metadata", "allowed-tools")
 
 # Sources that may vouch for a volatile fact on the same line.
 PRIMARY_URL = re.compile(r"https://(platform\.claude\.com|code\.claude\.com|agentskills\.io)/\S*")
@@ -148,6 +155,9 @@ def check_skill_text(text, path="SKILL.md"):
     fields, body, first = parse_frontmatter(text)
     if fields is None:
         return [Finding("frontmatter", path, 1, "no YAML frontmatter at line 1")]
+    for key in fields:
+        if key not in SPEC_KEYS:
+            out.append(Finding("frontmatter-keys", path, 2, "key '%s' is not in the Agent Skills spec (breaks claude.ai upload)" % key))
     for p in name_problems(fields.get("name", "")):
         out.append(Finding("name", path, 2, p))
     if fields.get("name") != "enhance":

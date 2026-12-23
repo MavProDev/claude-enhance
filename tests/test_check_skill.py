@@ -20,7 +20,6 @@ GOOD_FM = (
     "description: >\n"
     "  Rewrites a prompt, skill or instruction file to current Claude guidance.\n"
     "  Use when the user asks to improve, enhance, optimize, refine or bulletproof a prompt.\n"
-    'argument-hint: "[prompt text or file path]"\n'
     "---\n"
 )
 
@@ -61,6 +60,20 @@ class FrontmatterTests(unittest.TestCase):
         # The v1 description starts with a bare imperative verb.
         fm = GOOD_FM.replace("Rewrites a prompt", "Transform any prompt")
         self.assertIn("third-person", rules(cs.check_skill_text(skill("x\n", fm))))
+
+    def test_spec_keys_pass(self):
+        fm = GOOD_FM.replace("---\n", "---\nlicense: MIT\nmetadata:\n  version: \"2.0.0\"\n", 1)
+        self.assertEqual(rules(cs.check_skill_text(skill("x\n", fm))), [])
+
+    def test_claude_code_only_key_fails(self):
+        # argument-hint makes a claude.ai upload fail (enhance-D10).
+        fm = GOOD_FM.replace("---\nname", '---\nargument-hint: "[x]"\nname', 1)
+        self.assertIn("frontmatter-keys", rules(cs.check_skill_text(skill("x\n", fm))))
+
+    def test_support_page_dependencies_key_fails(self):
+        # A support page lists `dependencies`; the spec does not. The spec wins.
+        fm = GOOD_FM.replace("---\nname", "---\ndependencies: x\nname", 1)
+        self.assertIn("frontmatter-keys", rules(cs.check_skill_text(skill("x\n", fm))))
 
     def test_folded_scalar_is_joined(self):
         fm, _, _ = cs.parse_frontmatter(GOOD_FM + "body\n")
