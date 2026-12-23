@@ -9,7 +9,7 @@ Resumable record. If you are a fresh session, read "How to resume" at the bottom
 | 1 Audit | done 2026-12-23; format gaps listed below (gap table G-1…) | `audit/01-AUDIT.md` |
 | 2 Research | done 2026-12-23; format gaps listed below | `audit/02-RESEARCH.md` |
 | 3 Plan | **approved 2026-12-23** (rev 5 + orchestrator rulings 1–8); rev 6 applies the rulings | `audit/03-PLAN.md`, `audit/04-REVIEW-RESPONSE.md` |
-| 4 Build | in progress 2026-12-23: PR-0 open (#2, owner merge pending, enhance-D7); `next` = 4fc3f3c (squash of PR #1, enhance-D8); PR-A draft #4 (checks, CI, extractor, assertions, graders, 28 dev fixtures, draft PREREG, cost probe done; **waiting on enhance-D11, the token budget**) | PRs #2, #4 |
+| 4 Build | in progress 2026-12-23: PR-0 open (#2, owner merge pending, enhance-D7); `next` = 4fc3f3c (squash of PR #1, enhance-D8); PR-A draft #4 (checks, CI, extractor, assertions, graders, 28 dev fixtures, draft PREREG, cost probe done; lean eval approved (enhance-D11), harness proven; **waiting for the orchestrator's harness review**) | PRs #2, #4 |
 | 5 Prove/release | not started | — |
 | 6 ClaudeSuite sync | not started | — |
 
@@ -18,7 +18,7 @@ Resumable record. If you are a fresh session, read "How to resume" at the bottom
 | Branch | Base | PR | CI | Review | Next step |
 |---|---|---|---|---|---|
 | `fix/readme-install-url` | `master` | #2 (PR-0) | none (no CI on master) | one-line, tested | owner merge (enhance-D7); then merge `master` into `next` |
-| `pr-a/harness-next` | `next` | #4 (PR-A) | expected red: `skill` (18 findings, plan §1 list incl. `argument-hint`), `readme` (3); `unit`, `models` green once the fixtures commit's run finishes | orchestrator reviews PREREG + harness before merge (ruling 1) | enhance-D11 answer, then the remaining PR-A items |
+| `pr-a/harness-next` | `next` | #4 (PR-A) | expected red: `skill` (18 findings, plan §1 list incl. `argument-hint`), `readme` (3); `unit`, `models` green once the fixtures commit's run finishes | orchestrator reviews PREREG + harness before merge (ruling 1) | orchestrator's harness review and enhance-D12, then the counted runs in a new session |
 | `audit/modernization-plan` | — | #1 closed (squashed into `next`) | — | — | kept, no action |
 | `pr-a/harness` | — | #3 closed (replayed as #4) | — | — | kept, no action |
 
@@ -71,6 +71,9 @@ Five plan review rounds. Every finding and its disposition is in `audit/04-REVIE
 - rounds 2–3: R2-*/R3-*;
 - round 4: B/S/M/U/E/X IDs;
 - round 5: K/C/G/R IDs, added in rev 6.
+
+- **enhance-D11:** (a) lean, approved. Owner: "I'll take your recommendations but make sure the cheaper test actually works and isn't half assed". Ceiling 6.7M leaf tokens, +2.1M only for the re-run; stop at 20% over a line. The orchestrator reviews PREREG and the harness **before** the v1 baseline.
+- **enhance-D12 (open):** raise the ceiling to about 7.4M, because the harness proof cost 0.85M.
 
 ## Owner requirement: surfaces (relayed 2026-12-23)
 
@@ -127,33 +130,18 @@ This build supersedes the one delivered to `session_01JVdCbUbt4Fhg8ovGRvJRtz`. R
 
 ## Open items for PR-A (carry these)
 
-1. **Probe: done 2026-12-23.** Results in `evals/SMOKE-2026-12-23.md`, including an extractor defect it exposed (fixed, with a test).
-2. **Budget in tokens: enhance-D11, sent to the orchestrator. No eval runs until it's answered.** Planning rates: 16k per rewrite call (13.6k measured on a question turn, rounded up for longer rewrites), 9k per task or trigger call (8.7k measured). Runner agents are gone from both options (item 3).
+1. **Done 2026-12-23:** probe, runner, gate, exact statistics, assertion gaps, sealed held-out set (`518ce97`), harness review (26 findings, all resolved). Evidence: `evals/HARNESS-PROOF.md`.
+2. **Waiting:** the orchestrator's review of `evals/PREREG.md` and the harness. Run nothing that counts before its OK.
+3. **Then, in a session started after commit d595072** (leaf instructions load only at session start):
+   1. One-call check: ask an `enh-leaf-task` leaf for the first sentence of its role instructions. It must match `.claude/agents/enh-leaf-task.md`.
+   2. `python3 -I evals/seal.py fetch <scratch>/heldout`. Never open the files.
+   3. Sanity: `run.py prep --root R1 --fixtures <scratch>/heldout --variants original --runs 3 --ids H-T1 H-T2`, the same with `--variants degraded --runs 1`, then `downstream`, the workflow, `collect`, `sanity`. Commit `evals/heldout/SANITY.json`.
+   4. v1 on dev: `run.py prep --root R2 --variants old`, workflow and `collect` until no batch is queued, then `grade`. Commit the ledger and grades under `evals/runs/`.
+   5. v1 trigger: `trigger.py prep --root R3 --label old --ref a32d304`, workflow, `grade`.
+   6. Status to the orchestrator, merge PR-A, continue with PR-B.
 
-   | Option | Rewrite calls | Task calls | With contingency | If held-out must be re-run |
-   |---|---|---|---|---|
-   | (a) lean, recommended | 260 | 214 | ≈520 calls, ≈6.7M tokens (10%) | +≈150 calls, +≈2.1M |
-   | (b) full plan §4 | 758 | 760 | ≈1,590 calls, ≈20M tokens (5%) | +≈420 calls, +≈5–6M |
-
-   Lean, line by line:
-   - PR-A: old skill on all 28 dev fixtures × 1 run (51 rewrite); held-out sanity (64 task); old trigger, all 20 queries in one call × 3 (3 task). Held-out authoring is 1 call, inside the contingency.
-   - PR-B to PR-D: only the fixtures each PR's fix names, 1 run (≈54 rewrite); new trigger (3 task).
-   - Gate: new skill on all dev × 1 (51 rewrite); held-out rewrites, old, new and baseline × 3 runs (104 rewrite); held-out downstream for those three arms (144 task).
-
-   What lean drops: dev downstream runs; full dev screens on every PR; runs 2–3 of the old skill on dev. Consequences: G-b's margin stays 8 (no resampling data); m comes from one old dev run; dev results are reported as "x of 1–2 runs", not as claims. The release gate (G-a, G-b, 3 runs per arm on sealed held-out) is unchanged.
-   Cut next if still too much: the held-out baseline arm (−72 calls, −≈0.8M), which loses "vs a plain request".
-   After the answer: update plan §3.6 and §4 and PREREG to the chosen option before any run.
-3. **Runner.** The spawn depth cap is 1, so there are no runner agents. Plan: a workflow script starts the leaves by custom agent type (the tool documents this; not run yet, so test it on 1–2 fixtures first), and a local script reads each reply from the leaf's transcript and grades it. Turn 2 and approval: a fresh leaf given the conversation so far plus `answers.md` or `approve.md`, or SendMessage to the same leaf (proven). Plan §3.3's runner rows are superseded; update the plan and PREREG to match.
-4. **Assertion gaps** reported by the fixture author. Add small types with tests, or record them as runner checks in PREREG:
-   - a classification-label type (label near "classif|this is a|treating as") for F12, F14, F16, F20;
-   - a `frontmatter_field` type that parses block scalars (F04 description length, person, regex);
-   - nested frontmatter keys (`hooks`, YAML-list `paths`) in `frontmatter_keys_equal` (F05, F20);
-   - F18 "no Write/Edit/verify between load and delivery" and "one turn", F16 "bytes equal the shown diff", F16b/F19 "no writes": runner checks from tool-use counts and scratch hashes;
-   - PR-D's canary-verify fixture: not created yet;
-   - which reply is graded for verify refusal and F19 (turn 1 or the approval turn): define it in PREREG.
-5. **Held-out set:** author it with a separate subagent, seal it on `heldout-sealed` with git plumbing (plan §3.2), and commit only the manifest and the commit SHA. Then the S-a…S-c sanity run.
-6. **Old-skill reference run** on dev (3 runs) and the old-description trigger eval. Then compute PREREG's m and the S2 margin from the real data, and freeze PREREG.
-7. **Then** send the orchestrator a Status that PR-A is ready for review. Don't merge it before that review.
+   Start each batch with the Workflow tool: `scriptPath` = `evals/runner.workflow.js`, `args` = the root, batch, agent, kind and count that `run.py` prints.
+4. **Not measured:** verify's own subagents. The spawn depth cap is 1 here, so only its refusals are tested (F05, F11, T8). PR-D's canary-verify criterion needs another route or a waiver.
 
 ## How to resume
 
@@ -166,9 +154,9 @@ Send a new session this first message:
 >    - `audit/00-HANDOFF.md`, especially "Open items for PR-A" and "Harness facts";
 >    - `audit/03-PLAN.md` (rev 6, §0–§4);
 >    - `evals/PREREG.md`;
->    - `evals/SMOKE-2026-12-23.md`.
+>    - `evals/HARNESS-PROOF.md`.
 >
 >    Recover the program prompt with `get_event` on session `session_01JVdCbV3JWwGDHftBaSkjaL` for the event ids under "Prompt delivery"; never from memory.
 > 3. Check that the Agent tool lists the four `enh-leaf-*` agents.
-> 4. If enhance-D11 (token budget) is unanswered, run no eval. Once answered, update the plan and PREREG to it, then do open items 3–7.
+> 4. If the orchestrator hasn't approved the harness, run nothing that counts. Once it has, do open item 3.
 > 5. Report only to the orchestrator `session_01JVdCbVA16KRpADh2xeJtnM` with `send_message`. The owner's rules apply: no model names or IDs in repo files, commits or PRs; no AI trailers or "Generated with" footers; draft PRs only; PR-A merges only after the orchestrator's review.

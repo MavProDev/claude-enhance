@@ -43,7 +43,7 @@ Each check carries a tag. **neutral**: any good rewrite passes, whoever wrote it
 
 The tasks are built to notice a **damaged prompt**, not to be hard: short inputs, each decided by a specific rule in the prompt. A good prompt scores near 100%, and a rewrite that loses a rule gets the inputs that depend on it wrong.
 
-**Changed on 2026-12-23, before any counted run.** A 16-call pilot of the first two sealed tasks, using only the original prompt, scored 16 of 16: they were long puzzles that couldn't show a damaged prompt. They were replaced (repair commit in `evals/heldout/SEALED_COMMIT`). With scores expected near 95%, the old margin of 8 would have caught a 20-point drop only about 77% of the time, so the margin is now 5. S-b used to ask for 10 to 20 of 24.
+**Changed on 2026-12-23, before any counted run.** A 16-call pilot of the first two sealed tasks, using only the original prompt, scored 16 of 16: they were long puzzles that couldn't show a damaged prompt. They were replaced (repair commit in `evals/heldout/SEALED_COMMIT`). With scores expected near 95%, the old margin of 8 would have caught a 20-point drop only about 77% of the time, so the margin is now 5. S-b used to ask for 10 to 20 of 24. A second pilot on the new tasks: the original got 16 of 16 and the worse prompt 5 of 16.
 
 A repair is made by a separate agent, sealed as a new commit, and logged by category only. A task that still fails is left out of G-b and of the claims, and that is reported.
 
@@ -150,18 +150,19 @@ Diagnose on dev only. One fix PR, then the release candidate's dev run again. Th
 
 ## Budget
 
-Ceiling: about 6.7M leaf tokens, plus about 2.1M only if the held-out re-run is used. Work stops, and the orchestrator is told, if a batch goes more than 20% over its line. `run.py` writes each call's tokens to a ledger.
+Approved ceiling: about 6.7M leaf tokens, plus about 2.1M only if the held-out re-run is used. Work stops, and the orchestrator is told, if a batch goes more than 20% over its line, or before any batch that would pass the ceiling. `run.py` writes each call's tokens to a ledger. Measured rates: 15.4k per rewrite call (9 calls, all v1 turns included), 9.0k per task call (52 calls on short inputs).
 
-| Line | Calls | Tokens (16k per rewrite call, 9k per task call) |
+| Line | Calls | Tokens |
 |---|---|---|
-| Harness proof (probe and dry run) | 13 | measured: see `evals/HARNESS-PROOF.md` |
+| Harness proof: probe, 2 dry runs, 2 pilots, 1 instruction check | 75 | **0.85M spent** |
 | Held-out sanity: original 3 × 16, worse prompt 1 × 16 | 64 | 0.58M |
-| v1 on dev, 1 run | ≈51 | 0.82M |
+| v1 on dev, 1 run | ≈51 | 0.79M |
 | Trigger, v1 and v2 | 6 | 0.05M |
-| Named fixtures, PR-B to PR-D | ≈54 | 0.86M |
-| Release candidate on dev, 1 run | ≈51 | 0.82M |
-| Held-out rewrites, 3 versions × 3 | ≈104 | 1.66M |
+| Named fixtures, PR-B to PR-D | ≈54 | 0.83M |
+| Release candidate on dev, 1 run | ≈51 | 0.79M |
+| Held-out rewrites, 3 versions × 3 | ≈104 | 1.60M |
 | Held-out task answers, 3 versions × 48 | 144 | 1.30M |
-| Contingency (repairs, retries, 3-run checks, harness proof) | ≈47 | 0.61M |
+| **Forecast** | ≈549 | **≈6.8M, with no contingency left** |
+| 10% contingency on what remains (enhance-D12) | | 0.6M |
 
 Human rating: dropped (enhance-D2). Model judge: none.
