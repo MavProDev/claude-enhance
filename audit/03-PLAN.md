@@ -403,7 +403,7 @@ Done when:
   - Claude Code-only note; limits (U6 inline variables; verify residual risk; G12 fallback only in evals);
   - how Enhance relates to `/doctor prompt-audit` and `/claude-api prompt-audit` (S1);
   - a re-run note for anyone who used the old curl command (U9).
-- **"Use it everywhere" (enhance-D10):** local install, claude.ai upload, and committing to a repo's `.claude/skills/`. It names only surfaces verified in `audit/evidence/A5-surfaces.md`; others are marked "not verified". Phase 6 site copy follows the same rule.
+- **"Use it everywhere" (enhance-D10):** local install, claude.ai upload, and committing to a repo's `.claude/skills/`. It names only surfaces verified in `audit/evidence/A5-surfaces.md`; others are marked "not verified". Phase 6 site copy follows the same rule. Use A5's "Revised reach table": say "Anthropic-hosted cloud sessions", list Remote Control and Desktop scheduled tasks as reached, list VS Code as "likely, not stated", note that repo skills load only in repo-cloning sessions, and describe the upload key rule as "per the Claude Code docs".
 - **No results numbers yet.**
 
 Done when the `readme` job is green and the limits and upgrade sections are present.

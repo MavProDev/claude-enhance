@@ -192,3 +192,26 @@ None of the fetched pages contained instructions that would steer a user's model
 | Claude Code on the web / cloud sessions (also from Desktop or mobile), cloud scheduled tasks, Projects threads | repo `.claude/skills`, claude.ai-enabled skills, claude.ai-added plugins, server-managed settings (F3.1–F3.4, F4.3) | **No.** Only if the skill is also committed to the repo or uploaded/enabled on claude.ai, and that upload must drop `argument-hint` / `disable-model-invocation` (F3.1, F6.1) |
 | Mobile app or claude.ai/code using Remote Control | the session runs on the user's machine (F1.5, F2.8) | **Likely yes** for the machine running the session. Not explicitly documented (F2.8) |
 | Claude app chat (claude.ai web, desktop chat, mobile chat) | upload a ZIP on claude.ai (F6.3) | **No** (F6.1, F6.3). Chat also does not run `` ! `` injection (F5.4) |
+
+## Corrections after the orchestrator's independent re-check (2026-12-23)
+
+These come from a separate verifier and skeptic pass against live docs. Where they differ from the facts above, they win. The line numbers are the re-check's (approximate).
+
+1. **"Cloud sessions" means Anthropic-hosted cloud sessions.** Self-hosted cloud runners seed sessions from the runner host's `~/.claude/skills` (self-hosted-environments-configuration.md, ~L912).
+2. **Remote Control is documented, not "likely".** remote-control.md: "Remote Control sessions run directly on your machine and interact with your local filesystem." VS Code stays "likely": no page states it outright.
+3. **Desktop scheduled tasks load personal skills** (skills.md), so the install reaches them.
+4. **Desktop SSH:** only the remote host's `~/.claude/skills` counts for a local install. Desktop copies claude.ai-synced skills and user plugins to the SSH host (desktop-ssh.md, ~L149), so the upload path covers SSH too.
+5. **Repo `.claude/skills/`** loads only in sessions that clone a repo: Anthropic-hosted cloud sessions, cloud scheduled tasks and most project threads. It does not load in Cowork or Claude app chat.
+6. **The upload key rejection is documented, not tested.** skills.md ("Using skill frontmatter outside Claude Code") and anthropics/skills `quick_validate.py` support it; the claude.ai help center's upload-error list doesn't mention it. Write "per the Claude Code docs". A value like argument-hint could live under `metadata`, which the spec allows.
+7. **Name rules** (platform agent-skills overview, ~L327-330): lowercase letters, numbers and hyphens; "Cannot contain reserved words: `anthropic`, `claude`". `enhance` passes, and the CI check (`name_problems`) already enforces this. The folder names `synced` and `anthropic-skills` are reserved (skills.md).
+8. **Cowork replaces `!` command lines in synced skills with a placeholder.** SKILL.md uses no `!`-injection (H1 check).
+
+**Revised reach table** for the README "Use it everywhere" section and the Phase 6 site copy:
+
+| Surface | Local install (`~/.claude/skills`) | claude.ai upload | Repo `.claude/skills` |
+|---|---|---|---|
+| CLI, JetBrains, Desktop local sessions, Desktop scheduled tasks, Remote Control | yes | yes (synced) | only in that repo |
+| VS Code | likely (not stated) | not verified | not verified |
+| Desktop SSH | only if installed on the remote host | yes (copied to host) | only in that repo |
+| Anthropic-hosted cloud sessions, cloud scheduled tasks | no | yes | yes |
+| Cowork, Claude app chat | no | yes | no |
