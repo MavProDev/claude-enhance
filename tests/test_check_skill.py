@@ -1,0 +1,262 @@
+"""Unit tests for tests/check_skill.py.
+
+Each rule gets at least one input that must pass and one that must fail, so a
+rule that silently stops firing (or fires on everything) is caught.
+
+Run: python3 -I -m unittest discover -s tests -v
+"""
+import os
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import check_skill as cs  # noqa: E402
+
+
+GOOD_FM = (
+    "---\n"
+    "name: enhance\n"
+    "description: >\n"
+    "  Rewrites a prompt, skill or instruction file to current Claude guidance.\n"
+    "  Use when the user asks to improve, enhance, optimize, refine or bulletproof a prompt.\n"
+    'argument-hint: "[prompt text or file path]"\n'
+    "---\n"
+)
+
+
+def skill(body, fm=GOOD_FM):
+    return fm + body
+
+
+def rules(findings):
+    return sorted({f.rule for f in findings})
+
+
+class FrontmatterTests(unittest.TestCase):
+    def test_good_frontmatter_passes(self):
+        self.assertEqual(rules(cs.check_skill_text(skill("# T\n\nBody.\n"))), [])
+
+    def test_missing_frontmatter_fails(self):
+        self.assertIn("frontmatter", rules(cs.check_skill_text("# no frontmatter\n")))
+
+    def test_wrong_name_fails(self):
+        fm = GOOD_FM.replace("name: enhance", "name: enhancer")
+        self.assertIn("name", rules(cs.check_skill_text(skill("x\n", fm))))
+
+    def test_reserved_word_in_name_fails(self):
+        self.assertTrue(cs.name_problems("claude-helper"))
+        self.assertTrue(cs.name_problems("Bad_Name"))
+        self.assertEqual(cs.name_problems("enhance"), [])
+
+    def test_description_too_long_fails(self):
+        fm = GOOD_FM.replace("Use when", "x" * 1100 + " Use when")
+        self.assertIn("description", rules(cs.check_skill_text(skill("x\n", fm))))
+
+    def test_angle_brackets_in_description_fail(self):
+        fm = GOOD_FM.replace("Rewrites a prompt", "Rewrites a <prompt>")
+        self.assertIn("description", rules(cs.check_skill_text(skill("x\n", fm))))
+
+    def test_imperative_description_fails(self):
+        # The v1 description starts with a bare imperative verb.
+        fm = GOOD_FM.replace("Rewrites a prompt", "Transform any prompt")
+        self.assertIn("third-person", rules(cs.check_skill_text(skill("x\n", fm))))
+
+    def test_folded_scalar_is_joined(self):
+        fm, _, _ = cs.parse_frontmatter(GOOD_FM + "body\n")
+        self.assertTrue(fm["description"].startswith("Rewrites a prompt"))
+        self.assertIn("bulletproof a prompt.", fm["description"])
+
+
+class SelfSafetyTests(unittest.TestCase):
+    def test_injection_line_fails(self):
+        self.assertIn("self-safety", rules(cs.check_skill_text(skill("Run !`ls` now\n"))))
+
+    def test_mid_word_bang_passes(self):
+        self.assertEqual(rules(cs.check_skill_text(skill("KEY=!`cmd` is inert\n"))), [])
+
+    def test_bang_fence_fails(self):
+        self.assertIn("self-safety", rules(cs.check_skill_text(skill("```!\nls\n```\n"))))
+
+    def test_unescaped_argument_placeholder_fails(self):
+        self.assertIn("self-safety", rules(cs.check_skill_text(skill("Use $ARGUMENTS here\n"))))
+        self.assertIn("self-safety", rules(cs.check_skill_text(skill("Use $1 here\n"))))
+
+    def test_escaped_placeholder_passes(self):
+        self.assertEqual(rules(cs.check_skill_text(skill("Keep \\$1 and \\$ARGUMENTS as written\n"))), [])
+
+    def test_claude_variable_fails(self):
+        self.assertIn("self-safety", rules(cs.check_skill_text(skill("See ${CLAUDE_SKILL_DIR}/x\n"))))
+
+    def test_long_body_fails(self):
+        self.assertIn("length", rules(cs.check_skill_text(skill("line\n" * 501))))
+
+
+class VolatileFactTests(unittest.TestCase):
+    def test_unsourced_percent_fails(self):
+        self.assertIn("volatile-fact", rules(cs.check_skill_text(skill("Cuts errors by 37%.\n"))))
+
+    def test_percent_word_fails(self):
+        self.assertIn("volatile-fact", rules(cs.check_skill_text(skill("Up to 30 percent better.\n"))))
+
+    def test_inline_primary_url_passes(self):
+        line = "Up to 30 percent for long inputs (https://platform.claude.com/docs/x).\n"
+        self.assertEqual(rules(cs.check_skill_text(skill(line))), [])
+
+    def test_allow_comment_passes(self):
+        line = "Costs \\$5.00. <!-- allow: price example; https://code.claude.com/docs/en/x -->\n"
+        self.assertEqual(rules(cs.check_skill_text(skill(line))), [])
+
+    def test_allow_comment_without_source_fails(self):
+        line = "Costs \\$5.00. <!-- allow: price example -->\n"
+        self.assertIn("volatile-fact", rules(cs.check_skill_text(skill(line))))
+
+    def test_weights_table_is_exempt(self):
+        body = "<!-- weights -->\n| Clarity | 20% |\n<!-- /weights -->\n"
+        self.assertEqual(rules(cs.check_skill_text(skill(body))), [])
+
+    def test_as_of_date_and_cve_fail(self):
+        self.assertIn("volatile-fact", rules(cs.check_skill_text(skill("As of March 2026 it works.\n"))))
+        self.assertIn("volatile-fact", rules(cs.check_skill_text(skill("See CVE-2026-1234.\n"))))
+
+    def test_plain_numbers_pass(self):
+        self.assertEqual(rules(cs.check_skill_text(skill("Ask 2-5 questions in 3 stages.\n"))), [])
+
+
+class CountTests(unittest.TestCase):
+    def test_stage_count_mismatch_fails(self):
+        body = "A 3-stage pipeline.\n### Stage 1: A\n### Stage 2: B\n"
+        self.assertIn("count", rules(cs.check_skill_text(skill(body))))
+
+    def test_stage_count_match_passes(self):
+        body = "A 2-stage pipeline.\n### Stage 1: A\n### Stage 2: B\n"
+        self.assertEqual(rules(cs.check_skill_text(skill(body))), [])
+
+
+class SuperlativeTests(unittest.TestCase):
+    def test_body_superlatives_fail(self):
+        for word in ["maximally effective", "bulletproof the prompt", "proven techniques",
+                     "empirically validated", "research-backed"]:
+            with self.subTest(word=word):
+                self.assertIn("superlative", rules(cs.check_skill_text(skill(word + "\n"))))
+
+    def test_bulletproof_as_trigger_verb_in_description_passes(self):
+        self.assertEqual(rules(cs.check_skill_text(skill("ok\n"))), [])
+
+    def test_word_boundary(self):
+        self.assertEqual(rules(cs.check_skill_text(skill("improven is not a word\n"))), [])
+
+
+class ModelNameTests(unittest.TestCase):
+    def test_model_names_fail_and_clean_text_passes(self):
+        # Built from the encoded denylist so this file never spells a name out.
+        family = cs.model_families()[0]
+        self.assertTrue(cs.model_hits("Use " + family.capitalize() + " 9 for this"))
+        self.assertTrue(cs.model_hits("model: claude-" + family + "-9-9"))
+        self.assertEqual(cs.model_hits("Use the per-model guide for your target model."), [])
+
+    def test_scan_repo_finds_hit(self):
+        with tempfile.TemporaryDirectory() as d:
+            bad = os.path.join(d, "a.md")
+            with open(bad, "w", encoding="utf-8") as f:
+                f.write("ok\nthe " + cs.model_families()[1] + " guide\n")
+            with open(os.path.join(d, "b.md"), "w", encoding="utf-8") as f:
+                f.write("clean\n")
+            hits = cs.check_models_files(d, ["a.md", "b.md"])
+            self.assertEqual([(h.path, h.line) for h in hits], [("a.md", 2)])
+
+
+class ReadmeTests(unittest.TestCase):
+    SKILL = skill("### Stage 1: ANALYZE\n### Stage 2: ASK\n")
+
+    def readme(self, url_line, stages=("Analyze", "Ask")):
+        rows = "".join("| %d. %s | x |\n" % (i + 1, s) for i, s in enumerate(stages))
+        return "# R\n\n```bash\n" + url_line + "\n```\n\n| Stage | What |\n|---|---|\n" + rows
+
+    def run_readme(self, text, files=("SKILL.md",)):
+        with tempfile.TemporaryDirectory() as d:
+            for name in files:
+                with open(os.path.join(d, name), "w", encoding="utf-8") as f:
+                    f.write(self.SKILL)
+            with open(os.path.join(d, "README.md"), "w", encoding="utf-8") as f:
+                f.write(text)
+            return rules(cs.check_readme(d))
+
+    GOOD_URL = "curl -fsSL https://raw.githubusercontent.com/MavProDev/claude-enhance/master/SKILL.md \\"
+
+    def test_good_readme_passes(self):
+        self.assertEqual(self.run_readme(self.readme(self.GOOD_URL)), [])
+
+    def test_main_branch_url_fails(self):
+        self.assertIn("install-url", self.run_readme(self.readme(self.GOOD_URL.replace("/master/", "/main/"))))
+
+    def test_curl_without_f_fails(self):
+        self.assertIn("install-url", self.run_readme(self.readme(self.GOOD_URL.replace("-fsSL", "-sL"))))
+
+    def test_missing_install_path_fails(self):
+        url = self.GOOD_URL.replace("master/SKILL.md", "master/references/x.md")
+        self.assertIn("install-path", self.run_readme(self.readme(url)))
+
+    def test_stage_mismatch_fails(self):
+        self.assertIn("stages", self.run_readme(self.readme(self.GOOD_URL, ("Analyze", "Identify"))))
+
+    def test_broken_relative_link_fails(self):
+        text = self.readme(self.GOOD_URL) + "\nSee [the plan](audit/missing.md).\n"
+        self.assertIn("link", self.run_readme(text))
+
+    def test_results_claim_inactive_without_method(self):
+        self.assertEqual(self.run_readme(self.readme(self.GOOD_URL)), [])
+
+    def test_results_claim_required_once_method_exists(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "evals", "results", "2.0.0-x"))
+            with open(os.path.join(d, "SKILL.md"), "w", encoding="utf-8") as f:
+                f.write(self.SKILL)
+            sha = cs.sha256_file(os.path.join(d, "SKILL.md"))
+            with open(os.path.join(d, "evals", "results", "2.0.0-x", "METHOD.md"), "w", encoding="utf-8") as f:
+                f.write("SKILL.md sha256: " + sha + "\n")
+            with open(os.path.join(d, "README.md"), "w", encoding="utf-8") as f:
+                f.write(self.readme(self.GOOD_URL))
+            self.assertIn("results-claim", rules(cs.check_readme(d)))
+            with open(os.path.join(d, "README.md"), "w", encoding="utf-8") as f:
+                f.write("# R\n\nMeasured: see [METHOD](evals/results/2.0.0-x/METHOD.md).\n"
+                        + self.readme(self.GOOD_URL)[4:])
+            self.assertEqual(rules(cs.check_readme(d)), [])
+            with open(os.path.join(d, "SKILL.md"), "a", encoding="utf-8") as f:
+                f.write("changed after the gate\n")
+            self.assertIn("results-claim", rules(cs.check_readme(d)))
+
+
+class LegacyLintProof(unittest.TestCase):
+    """Standard C: known-bad lines taken verbatim from v1 (a32d304) must be caught."""
+
+    SKILL_LINES = [
+        "Take any prompt and transform it into a maximally effective, Claude-optimized version.",
+        "it bulletproofs structure, fills gaps, and ensures Claude gets the clearest possible instructions.",
+        "| **Clarity** | 20% | Intent is unambiguous; a colleague could follow it cold |",
+        "These are empirically validated, highest-impact techniques.",
+        "Single highest-impact formatting technique for Claude — reduces factual errors by 37% vs unstructured prompts.",
+        "Move all background, reference material, and setup ABOVE the task/question. Up to 30% improvement in response quality.",
+        '"If unsure about X, say so and explain what information would increase certainty rather than guessing." Reduces hallucination by 40-60%.',
+        "These are research-backed anti-patterns. Applying them makes prompts worse.",
+        '- **Sound confidently useful** — "Applies proven techniques" not "attempts to apply some techniques"',
+        '- **Calibrated confidence** — "When confidence is below 80%, say so and explain what would increase certainty"',
+    ]
+
+    def test_every_legacy_skill_line_is_caught(self):
+        caught = [line for line in self.SKILL_LINES if cs.check_skill_text(skill(line + "\n"))]
+        print("\nlint proof: caught %d of %d legacy SKILL.md lines" % (len(caught), len(self.SKILL_LINES)))
+        self.assertEqual(len(caught), len(self.SKILL_LINES))
+
+    def test_legacy_description_is_caught(self):
+        fm = GOOD_FM.replace("Rewrites a prompt, skill or instruction file to current Claude guidance.",
+                             "Transform any prompt into a maximally effective, Claude-optimized version.")
+        self.assertEqual(rules(cs.check_skill_text(skill("ok\n", fm))), ["superlative", "third-person"])
+
+    def test_legacy_readme_install_line_is_caught(self):
+        line = "curl -sL https://raw.githubusercontent.com/MavProDev/claude-enhance/main/SKILL.md \\"
+        self.assertIn("install-url", ReadmeTests().run_readme(ReadmeTests().readme(line)))
+
+
+if __name__ == "__main__":
+    unittest.main()
