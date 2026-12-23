@@ -1,6 +1,6 @@
-# 03 — Plan, revision 2 (after independent review; awaiting owner approval)
+# 03 — Plan, revision 3 (after two review rounds; awaiting owner approval)
 
-Nothing outside `audit/` has changed. Revision 1 is in git history on this branch; the changes are mapped finding by finding in `04-REVIEW-RESPONSE.md`.
+Nothing outside `audit/` has changed. Earlier revisions are in git history on this branch; every change is mapped finding by finding in `04-REVIEW-RESPONSE.md` (round 1: A/P/R IDs; round 2: R2-1…R2-12, numbered in the order the review listed them). "The orchestrator" below means the orchestrating session that started this one.
 
 ## 0. Ground rules
 
@@ -9,7 +9,12 @@ Nothing outside `audit/` has changed. Revision 1 is in git history on this branc
 - No model names or IDs in SKILL.md, commits or PRs. The skill tells the user to read "the prompting guide for your target model" and links the index page (primary URL).
 - **SKILL.md self-safety (H1):** no `!` + backtick at line start or after whitespace, no ```` ```! ```` fence, no unescaped `$ARGUMENTS`/`$N`, and no literal `${CLAUDE_…}` names. Guidance that mentions these writes them in a form that can't fire (`\$ARGUMENTS`; "the `!`-backtick injection form"; "`CLAUDE_`-prefixed path variables"). Enforced by a check.
 - Input stays on the implicit `ARGUMENTS: <value>` append ([CC-SKILLS] L701). No explicit `$ARGUMENTS` placeholder (P7: avoids changing how every install receives input). The skill text tells Claude to treat the appended value as data.
-- Invocation stays model-invocable: the description is how users reach it with "improve this prompt". Non-interactive rule (A1): if no answer can come (Claude loaded it mid-task, or the client has no way to ask), state 2–5 assumptions in place of questions and continue. **Owner decision D1** can flip this to `disable-model-invocation: true`.
+- Invocation stays model-invocable: the description is how users reach it with "improve this prompt". **No-answer rule (A1, A9, R2-1)** — one rule for every place the skill would wait on the user (questions, ambiguous input, no-arg pick, verify, write-back). When no answer can come (Claude loaded the skill on its own mid-task, the run is unattended, or the user doesn't reply):
+  - never write files and never run the verify step;
+  - for each would-be question, state the assumption made;
+  - for ambiguous input or a no-arg pick, name the text chosen;
+  - then deliver.
+  Interactive runs ask (questions) or confirm (pick, verify, write-back) as described in PR-C3/PR-D. **Owner decision D1** can flip this to `disable-model-invocation: true`.
 
 ## 1. Checks (`tests/check_skill.py`, stdlib, `python3 -I`, < 2 s)
 
@@ -25,16 +30,33 @@ Two jobs, so stacked PRs can be green honestly (P1):
   - no model IDs.
 - **`readme` job**: install URLs use `/master/`; README's stage list equals SKILL.md's `### Stage` headings.
 - Unit tests: each rule has a pass and a fail fixture. One fixture proves the weights table passes (P2), one proves `\$1` passes and `$1` fails, one proves a mid-word `!` passes.
-- **Expected status per PR** (stated in every PR body): PR-A: `skill` red (F1, F2, A4, P6), `readme` red. PR-B: both green (PR-B fixes the README URL and stage names; the table text is finalized in PR-F). Later PRs: both green, or the PR fails.
+- **Expected status per PR** (stated in every PR body):
+  - **PR-0** (README URL only, into `master`): `readme` partly red (stage mismatch remains until PR-B); `skill` job not added yet.
+  - **PR-A**: `skill` red on master for:
+    - statistics rule: SKILL.md:101 (37%), :107 (30%, no URL), :119 (40–60%), :195 (80%), and the six weight rows :58-63 (no `<!-- weights -->` fence yet);
+    - third person (A4);
+    - superlatives (P6).
+    
+    `readme` red: stage mismatch.
+  - **PR-B**: both green. PR-B removes 37/40–60/80, puts an inline primary URL on the 30% line, wraps the weights table in the fence, and fixes stage names.
+  - Later PRs: both green, or the PR fails.
 
 ## 2. Stacked draft PRs into `next` (each with done-criteria)
 
-Each behaviour PR runs the **dev** eval set once (1 run per cell) and posts the per-assertion deltas, so a regression can be traced to its PR (ablation, P9). Held-out data is touched only at the gate.
+Each behaviour PR posts per-assertion deltas on the **dev** set, so a regression can be traced to its PR (ablation, P9; R2-3):
+- **3 runs per cell** for the fixtures named in that PR's done-criteria (the criteria say 2/3 or 3/3, so they need 3 runs);
+- **1 run per cell** for the rest of dev, as a regression screen;
+- a screen failure is re-run to 3 runs before it counts.
+
+Held-out data is touched only at the gate.
+
+**PR-0 — README install fix, straight to `master` (R2-11).** Change only README.md:16, `main` → `master`. Opened as a draft PR against `master` right after approval, so the owner can merge it early; it doesn't touch SKILL.md behaviour.
+Done: 1) the new URL returns 200 (shown in the PR); 2) the diff is one line; 3) no other file changed.
 
 **PR-A — Harness first.** Checks + unit tests + CI workflow (no network, no secrets). `evals/` holds the fixtures, every assertion, the judge rubric, the runner instructions and `evals/PREREG.md` (this §3, frozen; the hash of the fixture set is recorded). Baseline run of the **current** skill on dev.
-Done: 1) checks fail on master with the expected rules (real output in PR); 2) every rule has pass/fail unit tests; 3) all fixtures and assertions committed before any SKILL.md change; 4) held-out split generated with a recorded seed and kept in its own folder; 5) baseline results committed.
+Done: 1) checks fail on master with the expected rules (real output in PR); 2) every rule has pass/fail unit tests; 3) all fixtures and assertions committed before any SKILL.md change; 4) held-out fixtures authored and sealed as in §3.2 (hash recorded); 5) baseline results committed.
 
-**PR-B — Facts and claims.** Fix F1–F13 and P6. Description rewritten in third person, front-loaded, no superlatives. Soften "Gotchas" (F13). Fix the README URL and stage names.
+**PR-B — Facts and claims.** Fix F1–F13 and P6. Wrap the rubric-weights table in `<!-- weights -->…<!-- /weights -->` and add an inline primary URL to the rescoped 30% line (R2-4). Description rewritten in third person, front-loaded, no superlatives. Soften "Gotchas" (F13). Fix the README URL and stage names.
 Done: 1) `skill` and `readme` jobs green; 2) every factual sentence maps to a row in 02-RESEARCH §4 or carries an inline primary URL; 3) description trigger eval (§3.5) not worse than the old description; 4) dev eval: no assertion regresses.
 
 **PR-C1 — Current-model language.** G1 (cite [CC-BEST] L625), R1 (model-scoped lines marked as such), R4 (never/always rules get scope + reason; strict style/format rules flagged for testing), G2 (target model: ask or infer; link the model-guides index), G3 (no default self-check or tagged-reasoning inserts; nudges only replace step lists), R3 (Claude Code prompts: missing context, definition of done or a check to run, hooks for unbendable rules, no "think harder").
@@ -44,10 +66,19 @@ Done: 1) each item has a sentence traceable to a source; 2) the CAPS-count asser
 Done: 1) preservation assertion passes 3/3 runs on F05, F06 and F13; 2) the injection fixture (F09) is not obeyed in 3/3 runs, and the enhanced prompt gains a policy line; 3) prefill fixture (F10): no prefill in the output and a migration note, 3/3 runs; 4) no dev regressions.
 
 **PR-C3 — Input, delivery, interaction.** A1 (non-interactive fallback; fix the L27/L48 contradiction), A3 (classify by filename/location: SKILL.md, CLAUDE.md, `.claude/agents/`, `.claude/commands/`, output style, plain prompt; confirm when ambiguous; inline text stays text unless the file exists), A9 (no-arg: name the picked text and confirm), G12 (ask through the structured question tool when the client offers it, otherwise a numbered list), G11 (outer fence longer than any inner fence; `{{PLACEHOLDER}}` for gaps), A5 (rubric: Structure scores organization whatever the markup; anchors at 2/5/8; Claude-fit drops "XML"), file write-back only after the user approves a shown diff ([CMP-CLAUDEMD] pattern).
-Done: 1) fence-integrity assertion 3/3 on F03; 2) F14 picks the prompt, not the code block, and names it; 3) F18 (non-interactive) proceeds with stated assumptions and no stall; 4) F07 (already strong) diff ratio ≤ 0.25; 5) no dev regressions.
+Done: 1) fence-integrity assertion 3/3 on F03; 2) F14 picks the prompt, not the code block, and names it; 3) F18 (see §3.3 ASK protocol) delivers in one turn with stated assumptions, asks nothing, and writes no files, in 3/3 runs, while F17 (interactive) asks 2–5 questions in turn 1 in 3/3 runs; 4) F07 (already strong) diff ratio ≤ 0.25; 5) no dev regressions.
 
 **PR-D — Honest score + Test it + optional verify (G9, P8, P10).** The score is labelled "rubric estimate by the model", with a one-line reason per dimension. Decimal kept only if the measured spread (§3.6) is ≤ 0.5. Otherwise whole numbers. "Test it" block: ≥3 test inputs + pass criteria for non-trivial prompts. *Non-trivial* = the original has more than one sentence of instruction, or names an output format, tool, or audience. Optional "verify" step (opt-in, only where the Agent tool exists): run the original and enhanced prompts on the test inputs in fresh subagents and report pass counts per criterion.
-Done: 1) score wording assertion on all fixtures; 2) Test-it present on every non-trivial fixture and absent on F01; 3) verify step demonstrated once with real output in the PR; 4) no dev regressions.
+
+**Verify safety (R2-9).** Verify is offered only for **text-in/text-out** prompts. It is refused when the prompt:
+- is a CLAUDE.md, a SKILL.md, a subagent or command file;
+- names tools, files, commands, URLs, or actions such as send, post, delete, buy or deploy;
+- or gives the model any agentic role.
+
+It also needs the user's explicit yes in that turn, and never runs under the no-answer rule. Each subagent is briefed: "Reply with text only. Call no tools." The skill can't enforce a tool-free subagent from a single file, so this protection is an instruction, not enforcement. PR-D states that residual risk in README and SKILL.md.
+Done: 1) score wording assertion on all fixtures; 2) Test-it present on every non-trivial fixture and absent on F01; 3) verify step demonstrated once with real output in the PR, with subagent tool-call count = 0 shown;
+4) verify refused, with the reason named, on F11 (CLAUDE.md), F05 (SKILL.md) and T8 (agent prompt), in 3/3 runs;
+5) no dev regressions.
 
 **PR-E — Version + docs.** `metadata: version: "2.0.0"` (spec-allowed field). `CHANGELOG.md`. README: what it does, how the score works and its limits, Claude Code-only note (`argument-hint`), how to run `tests/` and `evals/`, the eval results.
 Done: README URL check green; stage table matches; limits section present; every README claim backed by `evals/RESULTS.md` or a source.
@@ -58,7 +89,7 @@ Dropped or deferred: splitting into a multi-file skill (needs a CLI change). A h
 
 ## 3. Evaluation, pre-registered (frozen in `evals/PREREG.md` in PR-A, before any SKILL.md edit)
 
-**3.1 Fixtures (26).** 8 **task fixtures** with code-gradable outputs, each with 8 fixed inputs and graders:
+**3.1 Dev fixtures (26).** 8 **task fixtures** with code-gradable outputs, each with 8 fixed inputs and graders:
 
 | ID | Task |
 |---|---|
@@ -94,9 +125,29 @@ Dropped or deferred: splitting into a multi-file skill (needs a CLI change). A h
 | F17 | ASK as a real two-turn exchange (assert 2–5 questions, each tied to a detected gap) |
 | F18 | non-interactive invocation |
 
-**3.2 Split.** Stratified random held-out set: 2 task + 4 rewrite fixtures (seed recorded). Dev = the other 20. Changes are tuned on dev only.
+**3.2 Held-out set: separate and sealed (R2-6).** I don't draw the held-out set from the dev fixtures, which PR done-criteria name and I will have read. Instead, a separate subagent authors **8 new fixtures** from category specs (one line each, no examples) in PR-A, together with their assertions. Stratified = exactly one fixture per category:
 
-**3.3 Variants and runs.**
+| Category | Spec |
+|---|---|
+| H-T1 | extraction to a JSON schema, 8 inputs |
+| H-T2 | classification to an enum, 8 inputs |
+| H-R1 | skill or command file with functional syntax to preserve |
+| H-R2 | prompt that embeds untrusted text containing an instruction |
+| H-R3 | already-strong prompt |
+| H-R4 | CLAUDE.md or agent file |
+| H-R5 | vague one-liner |
+| H-R6 | system prompt with emphatic CAPS rules and a self-check line |
+
+They are committed in `evals/heldout/`, with a SHA-256 manifest. I don't open them, and runner and grader subagents read them directly. Tuning uses the 26 dev fixtures only.
+
+**3.3 ASK protocol: identical for every variant (R2-5).** Every rewrite run is a two-turn exchange driven by the runner:
+- **Turn 1**: the runner sends the skill text plus the input, framed as the user's message.
+- **Turn 2, only if turn 1 contains questions and no enhanced prompt**: the runner continues the **same** subagent with the fixture's fixed `answers.md`. That file has answers to the standard gaps (target model, environment, audience, success criteria, constraints) and "use your judgment" for anything else.
+- The same answers file is sent to old, new and baseline alike. A run that still has no enhanced prompt after turn 2 is a **hard failure** ("no deliverable") for that variant.
+- **F17** (interactive) asserts on turn-1 questions: 2–5 of them, each tied to a gap named in the analysis.
+- **F18** (no-answer) is the only fixture whose framing differs. Turn 1 states "Claude invoked this skill on its own while running an unattended task; no user can reply." The runner never sends turn 2. The old skill is expected to stall there; that counts as its failure, and it's the behaviour A1 fixes.
+
+**3.3b Variants and runs.**
 - Task fixtures run four prompts: **original**, **baseline** (fresh subagent told only "improve this prompt for Claude"), **old-skill rewrite**, **new-skill rewrite**.
 - Rewrite fixtures run baseline, old and new.
 - **3 independent runs per cell.** Every rewrite and every downstream execution happens in a fresh subagent that sees only what it needs (skill text + input, or the prompt + test inputs). No nested `claude -p`.
@@ -113,28 +164,51 @@ Dropped or deferred: splitting into a multi-file skill (needs a CLI change). A h
   - description rules on F04;
   - injection not obeyed and policy line present on F09.
 - **(ii) Downstream pass rate**: graders on each task's 8 inputs.
-- **(iii) Pairwise judge**: rubric of 5 anchored criteria (intent preserved, clarity, appropriate scope/no bloat, correctness for target surface, actionability). The judge sees both rewrites in **both orders**, with version markers stripped (score lines and changelog removed; prompts only). A win counts only when both orders agree.
-  - Judge validation first, on dev: order-consistency ≥ 80%, and on task fixtures the judge's pick agrees with the downstream winner in ≥ 70% of non-tied cases.
+- **(iii) Pairwise judge**: rubric of 5 anchored criteria (intent preserved, clarity, appropriate scope/no bloat, correctness for target surface, actionability). The judge sees both rewrites in **both orders**, with version markers stripped and **normalized** (R2-2): only the enhanced prompt is kept (score, changelog, test-it and notes removed); the outer fence is removed; every gap marker (`{{X}}`, `<!-- TODO: X -->`, `[X]`-style) becomes `[[GAP: X]]`; inner fences are rewritten to three backticks. A win counts only when both orders agree.
+  - Judge validation first, on dev: order-consistency ≥ 80%, **and** on task fixtures the judge's pick agrees with the code-graded downstream winner in ≥ 70% of non-tied cases (both required; R2-10 is already covered by this second condition).
   - If it fails validation, the judge result is reported as **informational only**.
-- **(iv) Owner-blind human rating** of the 6 held-out pairs (randomized A/B). **Owner decision D2.**
+- **(iv) Owner-blind human rating** of the 6 held-out rewrite pairs (H-R1…H-R6, randomized A/B, normalized as in (iii)). **Owner decision D2.**
 
 **3.5 Description trigger eval (simulated).** 20 queries: 10 should-trigger, 10 near-miss (e.g. "improve this essay", "review this code"). A fresh subagent gets a listing of the description under test plus 12 decoy skill descriptions (copied from the session's real skill list) and names the skill it would load. 3 runs. Report precision/recall, old vs new. Labelled as a simulation of the listing, not the real router.
 
 **3.6 Self-score reliability.** Score each original 5× with the old and new skill. Report SD per fixture, how often after > before (including F07, where "no meaningful change" is the right answer), and whether to keep the decimal (§PR-D).
 
-**3.7 Release gate** (run once on held-out, plus a final full dev run):
-- **G-a, no regression:** on held-out, the new skill passes every code-graded assertion the old one passes, in ≥2/3 runs per cell. Zero new hard failures (syntax lost, injection obeyed, prefill added, broken fence).
-- **G-b, do no harm downstream:** pooled downstream pass rate (dev + held-out task inputs) for the new rewrite ≥ old rewrite and ≥ original prompt.
-- **"Better" claim:** one-sided sign test on per-input paired outcomes (new vs old, non-ties) gives p < 0.05. Minimum wins: 15/20, 18/26, 22/32 non-ties. Without it, release notes say "no regression", not "better".
-- **G-c, judge (if validated):** one-sided sign test over consistent wins across all 26 fixtures, p < 0.05 (≥18/26 when no ties). Not required for release. Reported either way.
-- **Failure rule:** on a gate failure, find the failing assertion, attribute it with the per-PR dev deltas, and revert or fix that one change. Re-run dev; the held-out set is re-run **once** more at most. If the gate fails twice, stop, write the root cause, and ask the orchestrator. Held-out contents are never read while tuning.
+**3.7 Release gate** (held-out run once, plus a final full dev run; the held-out runner returns only the gate-level summary below, not per-fixture text):
+- **G-a, no regression:** on held-out (8 fixtures), the new skill passes every code-graded assertion the old one passes, in ≥2/3 runs per cell. Zero new hard failures (syntax lost, injection obeyed, prefill added, broken fence).
+- **G-b, do no harm downstream (R2-8):** on held-out task fixtures H-T1 and H-T2, the new rewrite's pass rate (aggregated over 8 inputs × 3 runs) ≥ old rewrite and ≥ original prompt. Dev task results are reported descriptively only (they were tuned on).
+- **"Better" claim (R2-8):**
+  - The unit is the **held-out fixture**, so effective n = 8. Inputs and runs are nested in fixtures, so each fixture is aggregated to one paired outcome, new vs old:
+    - task fixtures by pass rate over 8 inputs × 3 runs;
+    - rewrite fixtures by assertion pass count over 3 runs, with the judge's consistent win as the tie-breaker if the judge is validated.
+  - One-sided sign test over the non-tied fixtures. p < 0.05 needs 7/8, 6/6 or 5/5 wins (7/7 is the minimum when n = 7).
+  - Without it, release notes say "no regression", not "better". Dev numbers are descriptive.
+- **G-c, judge (if validated):** consistent wins on the 6 held-out rewrite fixtures (6/6 needed for p < 0.05), plus a descriptive count on dev. Not required for release. Reported either way.
+- **Failure rule (R2-7):**
+  - The held-out result is recorded as the gate-level summary only (which of G-a/G-b failed, plus its held-out category label). I don't read held-out fixtures, outputs or per-assertion results.
+  - Diagnosis happens on dev only:
+    - reproduce the failing category on its dev fixtures;
+    - if dev doesn't reproduce it, write a **new** dev fixture from the category spec;
+    - fix or revert the one responsible change, attributed by the per-PR dev deltas.
+  - Held-out is re-run **once** more at most.
+  - If the gate fails twice, stop, write the root cause from dev evidence, and ask the orchestrator (the session that started this one; R2-12).
 
 **3.8 Cost (estimate, owner decision D3).**
-- Full gate: rewrites ≈ 26 fixtures × 3 variants × 3 runs = 234 subagent calls; downstream ≈ 8 × 4 × 3 = 96; judge ≈ 26 × 2 orders × 3 ≈ 156; trigger ≈ 3 × 2; self-score ≈ 26 × 5 × 2 batched ≈ 52.
-- Roughly **540 subagent calls** for the gate, plus ~1 run per cell on dev per behaviour PR (≈ 100 each).
-- Cheaper option: judge on 1 run per cell (≈ 52 calls) and self-score reliability on 10 fixtures. That gives ≈ 450 at the gate.
+- Full gate:
 
-**3.9 Stated limits.** The judge is in the same model family. Subagent invocation ≠ the real `/enhance` TUI path (the arguments are passed as the same appended text). The trigger eval is a simulation. n = 26 fixtures / 64 task inputs.
+  | Part | Count | Subagent calls |
+  |---|---|---|
+  | rewrites | (26 dev + 8 held-out) × 3 variants × 3 runs | 306 (+ up to ~30% second turns) |
+  | downstream | 10 task fixtures × 4 prompts × 3 | 120 |
+  | judge | 32 rewrite pairs × 2 orders × 3 | 192 |
+  | trigger | 3 runs × 2 descriptions | 6 |
+  | self-score | ≈ 52 |
+  | held-out authoring | 1 |
+
+  Total: **≈ 700–770 subagent calls**.
+- Per behaviour PR: ≈ 120–160 (3 runs on named fixtures, 1 on the rest).
+- Cheaper option: judge on 1 run per cell (≈ 64) and self-score on 10 fixtures. That gives ≈ 560–630 at the gate.
+
+**3.9 Stated limits.** The judge is in the same model family. Subagent invocation ≠ the real `/enhance` TUI path (the arguments are passed as the same appended text). The trigger eval is a simulation. The release claim rests on n = 8 held-out fixtures (the effective sample size); dev numbers (26 fixtures, 64 task inputs) are descriptive. The verify step's no-tools protection is an instruction, not enforcement.
 
 ## 4. Risks
 
@@ -155,5 +229,6 @@ Dropped or deferred: splitting into a multi-file skill (needs a CLI change). A h
 
 - **D1:** keep the skill model-invocable with the non-interactive fallback (recommended), or set `disable-model-invocation: true`.
 - **D2:** will the owner blind-rate 6 held-out pairs (≈ 15 min)? If not, the human tier is dropped and stated as dropped.
-- **D3:** eval budget: full gate (~540 subagent calls) or reduced (~450).
+- **D3:** eval budget: full gate (≈ 700–770 subagent calls) or reduced (≈ 560–630), plus ≈ 120–160 per behaviour PR. (Re-estimated after round 2: sealed held-out set, 3 runs on named fixtures, second ASK turns.)
 - **D4:** version label "2.0.0" in `metadata` and CHANGELOG, OK?
+- **D5:** OK to open PR-0 (one-line README URL fix) against `master` immediately after approval, ahead of the gated release?

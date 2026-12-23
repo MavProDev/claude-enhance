@@ -35,3 +35,20 @@ I re-fetched every new source the review cited and checked each quoted line befo
 Additions not requested by the reviewers:
 - **H1** (SKILL.md self-execution/substitution hazard), with its source lines and check.
 - **Cost estimate** for the full gate (D3).
+
+## Round 2 (12 items, numbered in the order the review listed them)
+
+| ID | Review item | Verdict | Where applied (03-PLAN) |
+|---|---|---|---|
+| R2-1 | A1/A9: F18 untestable; fallback clashes with "confirm"/write-back | Applied | §0 **No-answer rule**: one rule for questions, ambiguous input, no-arg pick, verify and write-back. Under it: never write, never verify, state assumptions, name the pick, deliver. F18 gets distinct framing and no turn 2 (§3.3). PR-C3 done #3 now asserts F18 vs F17. |
+| R2-2 | P4(e): gap markers and fence lengths reveal the version | Applied | §3.4(iii): only the prompt is kept and the outer fence removed; all gap markers become `[[GAP: X]]`; inner fences become three backticks. The human tier uses the same normalization. |
+| R2-3 | P4(b)/P9: 1 run per PR vs 2/3–3/3 criteria | Applied | §2 intro: 3 runs per cell for fixtures named in the PR's criteria, 1-run screen elsewhere, and a screen failure is re-run to 3 before it counts. Cost in §3.8 updated. |
+| R2-4 | P2: expected-red list incomplete; no PR adds the weights fence | Applied | §1 expected status lists SKILL.md:101, :107, :119, :195 and weight rows :58-63. PR-B adds the `<!-- weights -->` fence and the inline URL on the 30% line. |
+| R2-5 | ASK stage missing from the harness; old/new run under different conditions | Applied | §3.3 ASK protocol: the same two-turn mechanism and the same `answers.md` for old, new and baseline. No deliverable after turn 2 = hard failure. F17 asserts on turn-1 questions; F18 is the only differently framed fixture. |
+| R2-6 | Held-out draw collides with fixtures named in PR criteria; "stratified" undefined | Applied (different fix) | §3.2: the held-out set is **not drawn** from dev. A separate subagent authors 8 new fixtures in PR-A, one per named category (stratified = exactly one per category). They're sealed with a SHA-256 manifest, and I don't open them. This removes the collision and keeps me blind to the contents. |
+| R2-7 | Failure rule reads held-out results | Applied | §3.7 failure rule: the held-out runner returns only a gate-level summary and category label. Diagnosis happens on dev, writing a new dev fixture from the category spec if needed. One held-out re-run at most. |
+| R2-8 | Pooled dev inputs plus nested inputs break the sign test's independence | Applied | §3.7: the claim uses held-out fixtures only, each aggregated over inputs and runs to one paired outcome. Effective n = 8; the required wins are listed (7/8, 6/6, 5/5). G-b also held-out only; dev is descriptive. Limits in §3.9. |
+| R2-9 | Verify step could run agentic prompts | Applied | PR-D: verify only for text-in/text-out prompts, refused for skill/agent/command/CLAUDE.md files and any prompt naming tools, files, commands, URLs or actions. Needs an explicit yes; never under the no-answer rule; subagents are told to reply with text only. Tests: tool-call count 0 shown; refusal 3/3 on F11, F05, T8. The residual risk (instruction, not enforcement) is stated in README, SKILL.md and §3.9. |
+| R2-10 | Judge validation checks only order consistency | **Rejected: already present** | Rev 2 §3.4(iii) already required "on task fixtures the judge's pick agrees with the downstream winner in ≥ 70% of non-tied cases". Rev 3 makes it explicit that both conditions are required and that the winner is code-graded; otherwise the judge is informational. |
+| R2-11 | README 404 stays until the gate passes | Applied | §2 **PR-0**: one-line README URL fix as a draft PR straight to `master`, opened right after approval. Owner decision D5. |
+| R2-12 | Who "the orchestrator" is | Applied | Plan header and failure rule: the orchestrating session that started this one. |
