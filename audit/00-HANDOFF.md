@@ -9,7 +9,7 @@ Resumable record. If you are a fresh session, read "How to resume" at the bottom
 | 1 Audit | done 2026-12-23; format gaps listed below (gap table G-1…) | `audit/01-AUDIT.md` |
 | 2 Research | done 2026-12-23; format gaps listed below | `audit/02-RESEARCH.md` |
 | 3 Plan | **approved 2026-12-23** (rev 5 + orchestrator rulings 1–8); rev 6 applies the rulings | `audit/03-PLAN.md`, `audit/04-REVIEW-RESPONSE.md` |
-| 4 Build | not started (next: PR-0, create `next`, merge PR #1, PR-A, then stop for orchestrator review) | — |
+| 4 Build | started 2026-12-23: PR-0 open (#2); `next` blocked (GH007, enhance-D8); PR-A in progress (#3, checks + CI done, harness design waiting on enhance-D9) | PRs #2, #3 |
 | 5 Prove/release | not started | — |
 | 6 ClaudeSuite sync | not started | — |
 
@@ -17,7 +17,9 @@ Resumable record. If you are a fresh session, read "How to resume" at the bottom
 
 | Branch | Base | PR | CI | Review | Next step |
 |---|---|---|---|---|---|
-| `audit/modernization-plan` | `master` (retarget to `next` once it exists) | #1 | none (repo has no CI) | five plan review rounds done, dispositions in `audit/04-REVIEW-RESPONSE.md` | retarget to `next`, merge (ruling 2) |
+| `audit/modernization-plan` | `master` | #1 | none | five rounds done; dispositions in `audit/04-REVIEW-RESPONSE.md` | squash into new `next` (enhance-D8) |
+| `fix/readme-install-url` | `master` | #2 (PR-0) | none (no CI on master) | one-line, tested | owner merge (enhance-D7) |
+| `pr-a/harness` | `audit/modernization-plan` (temporary) | #3 (PR-A) | run 51256037816: unit ✓, models ✓, skill ✗ (17, expected), readme ✗ (3, expected) | not yet | finish harness after enhance-D9; retarget to `next` |
 
 ## Name mapping (this prompt → this tool)
 
@@ -82,6 +84,14 @@ Recover the text with `get_event`, never from memory.
 | Pin URL `…/a32d304/SKILL.md` serves v1 (`curl -fsSL` exit 0) | orchestrator review, 2026-12-23 |
 | SKILL.md: 206 lines, 11,393 bytes; description 238 chars | measured |
 | Session lineage depth 3 / limit 8; `is_ultracode_active` absent from `get_session` | `get_session` 2026-12-23 |
+
+## Harness facts (smoke test 2026-12-23, `evals/SMOKE-2026-12-23.md` on `pr-a/harness`)
+
+- `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1` in this environment, so depth-1 subagents can't spawn.
+- Custom agent files added mid-session don't load in this session.
+- The main session can spawn a leaf and resume it with SendMessage (pass).
+- A general-purpose leaf costs ≈94k subagent tokens per call.
+- `git push` of a new branch whose tip is a32d304 is refused (GH007, private author email). The proxy refuses API ref creation.
 
 ## Environment and network
 
