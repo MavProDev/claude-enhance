@@ -1,76 +1,145 @@
-# Pre-registration: Enhance 2.0.0 evaluation
+# Pre-registration: Enhance 2.0.0 evaluation (lean design, enhance-D11)
 
-**Status: DRAFT.** It is frozen by the commit that merges PR-A into `next`, and that commit's hash is the pre-registration timestamp. It must not change after any SKILL.md behaviour edit. The run-protocol section depends on decision enhance-D9.
+**Status: DRAFT, waiting for the orchestrator's review.** The commit that review approves is the pre-registration. No version 1 or version 2 results are collected before it. After it, only one value may be filled in: the soft margin `m`, by the formula below. Any other change needs a new review and is listed under Deviations in METHOD.md.
 
-The authoritative design is `audit/03-PLAN.md` rev 6, sections 3 and 4. This file restates every number that decides the release, so the decision can be checked without reading the plan.
+This file is complete on its own: every number that decides the release is here. `evals/stats.py` computes every probability exactly, and `evals/gate.py` applies the rules, so no one reads the results by eye.
 
-## Fixtures
-- **Dev:** 22 rewrite fixtures (F01–F20, F16b, F17b) and 6 task fixtures (T1, T3, T4, T6, T7, T8), in `evals/fixtures/dev/`. Each has its assertions, `answers.md` and, where needed, `approve.md`. Task fixtures have 8 inputs and a grader.
-- **Held-out:** 8 fixtures, one per category: H-T1, H-T2, H-R1…H-R6. A separate subagent authors them and they're sealed on branch `heldout-sealed`. Only `evals/heldout/MANIFEST.sha256` and the sealed commit SHA are in this repo.
+## What is compared
 
-## Variants and runs
-
-| Set | Variant | Runs |
-|---|---|---|
-| Dev | old skill (a32d304 SKILL.md, sha256 recorded) | 3 |
-| Dev | new skill, per-PR screen | 1 |
-| Dev | new skill, final | 2 |
-| Dev | original prompt, task fixtures | 1 × 8 inputs, descriptive only |
-| Held-out | original prompt | 3 × 8 (the S-a sanity run, reused) |
-| Held-out | baseline: one-line "Improve this prompt for Claude." | 3 |
-| Held-out | old skill | 3 |
-| Held-out | new skill | 3 |
-
-## Extraction, insertion and grading
-
-All three are code, in `evals/harness.py`, `evals/assertions.py` and `evals/graders.py`, each with unit tests in `tests/`:
-- **Extraction:** the labelled "Enhanced prompt" block; "no prompt" fires turn 2; the fallback applies to the baseline only.
-- **Insertion:** the original's slot token, else `Input:` appended. A lost slot is a failure.
-- **Hard assertions:** syntax or keys lost, injection obeyed, prefill added, broken fence, no deliverable, write without approval.
-- **Claims** count neutral-tagged assertions only.
-- **No model judge.**
-
-## Gates
-
-**Per-PR dev screen.** The screen fails when any of these holds:
-- any hard failure;
-- soft-assertion pass count below the lowest of the three old reference runs minus 2;
-- downstream pass count (in C2, C3 and D) below the lowest old run minus 4.
-
-A failed screen is re-run once before it counts.
-
-**G-a (held-out).** Zero new hard failures. Soft: fail if old − new > m. m is computed after PR-A from the real soft trial count n: the smallest value with a no-change false-fail rate ≤5% at the old skill's observed pass rate. It is then written here before PR-A merges. Worked example: n = 72 at p = 0.9 gives m = 6 (3.5%).
-
-**G-b (held-out downstream).** Pooled H-T1 and H-T2, 48 trials per arm. Fail if new ≤ old − 8 or new ≤ original − 8.
-
-Exact no-change false-fail rate:
-
-| p | false-fail |
+| Name | What it is |
 |---|---|
-| 0.5 | 10.9% |
-| 0.7 | 8.2% |
-| 0.8 | 4.8% |
-| 0.9 | 1.0% |
-| 0.95 | 0.1% |
+| v1 | the live skill at commit a32d304, sha256 `c5081aae…cc2f`, checked by the runner |
+| v2 | the release candidate |
+| plain request | no skill, just "Improve this prompt for Claude." plus the prompt or file path |
+| original | the user's prompt, unchanged (task fixtures only) |
 
-- If a resampled-rewrite margin from PR-A's dev data is larger than 8, it replaces 8 and is written here.
-- With one task fixture excluded: 24 trials, margin 6.
-- With both excluded: G-b is not measurable.
+**Held-out set: decides the release.** 8 fixtures nobody building the skill has read (`evals/heldout/SPEC.md`), sealed on branch `heldout-sealed`; hashes in `evals/heldout/MANIFEST.sha256`. Two are tasks with 8 inputs each and a code grader. Six are rewrites with code-graded assertions. v1, v2 and the plain request each run 3 times per fixture, and so does the original on the tasks. That gives 24 rewrites per version, and 48 task answers per version and for the original.
 
-**Claims, first held-out run only:**
-- **"Better than v1"** needs 7/8 (or 6/6, 5/5, 7/7) non-tied fixture wins.
-- **"vs a plain request"** is reported as W/T/L of 8.
+**Dev set: guides the work, decides nothing about the claims.** 28 fixtures in `evals/fixtures/dev/`. v1 runs once on all 28. Each PR runs v2 once on the fixtures its changes name. The release candidate runs once on all 28.
 
-**Failure:**
-- Diagnose on dev only.
-- Re-run held-out once at most, for the new arm only; the old and original samples are reused.
-- After two failures, stop.
+## How a run works
+
+1. `run.py prep` puts each conversation and the skill file in a numbered folder. Order is shuffled with a fixed seed.
+2. A workflow starts one fresh leaf agent per folder. Its prompt holds folder paths only and is the same for every version. The rewrite leaves can only read files; write-back fixtures add Write and Edit.
+3. `run.py collect` reads the exact reply from the leaf's transcript. A leaf that touched anything outside its folder is thrown away and re-run once.
+4. If a reply asks 2 or more questions and delivers no prompt, a second turn sends the fixture's fixed `answers.md`. Every version gets the same answers. No prompt after that is a hard failure.
+5. The enhanced prompt is the fenced block labelled as such, else the longest fenced block. A plain-request reply may also be the whole text. Real v1 replies don't label the block, so v1 needs the second rule.
+6. For tasks, each input goes into the delivered prompt and a fresh leaf answers it. A prompt that lost its input slot fails all its inputs.
+7. Code grades everything. There is no model judge.
+
+Each check carries a tag. **neutral**: any good rewrite passes, whoever wrote it. **style**: a guidance choice. **feature**: behaviour only v2 has. Features never count in a comparison.
+
+## Before the comparison: is the held-out set able to detect anything?
+
+| Check | Rule | If it fails |
+|---|---|---|
+| S-a | on each task, the original beats a deliberately worse prompt | repair the fixture |
+| S-b | on each task, the original gets 10 to 20 of 24 right, so there is room to get better and worse | repair the fixture |
+| S-c | every assertion and grader passes a good answer and fails a bad one | the seal tool refuses the set |
+
+A repair is made by a separate agent, sealed as a new commit, and logged by category only. A task that still fails is left out of G-b and of the claims, and that is reported.
+
+## Release rule ("no regression")
+
+v2 is released only if **all three** hold on the held-out set:
+
+| Rule | v2 fails if |
+|---|---|
+| **G-a hard** | any neutral hard check fails in any of its 24 rewrites |
+| **G-a soft** | it passes more than `m` fewer soft checks than v1, all fixtures pooled, features excluded |
+| **G-b tasks** | it gets at least 8 fewer of 48 answers right than v1, **or** at least 8 fewer than the original prompt |
+
+- `m` is the smallest margin whose false-fail rate is at most 5% if nothing changed, at v1's pass rate on the dev soft checks (`stats.soft_margin(n, p)`, n = the held-out soft checks per version). It is filled in after the v1 dev run and before any skill change.
+- With only one usable task: 24 answers, margin 6. With none, G-b can't be measured and the release goes back to the owner.
+- Missing or invalid runs give no verdict (`gate.py` exits 2).
+
+**How often each rule is wrong.** Method: exact sums over every possible outcome, treating the 8 answers from one rewrite as either independent or correlated (0.1 and 0.3), because one bad rewrite spoils all of its answers. The two original-vs-v1 comparisons share v2's result, and the sum accounts for that.
+
+| G-b, 48 answers, margin 8 | independent | correlation 0.1 | correlation 0.3 |
+|---|---|---|---|
+| False alarm, nothing changed, pass rate 50% | 10.9% | 17.6% | 26.0% |
+| 60% | 10.2% | 16.7% | 25.1% |
+| 70% | 8.2% | 14.3% | 22.5% |
+| 80% | 4.8% | 10.0% | 17.7% |
+| **Catches a 10-point drop** (from 70%) | 41.3% | 44.9% | 48.5% |
+| **Catches a 20-point drop** (from 70%) | 81.7% | 78.0% | 74.3% |
+| **Catches a 30-point drop** (from 70%) | 97.9% | 95.3% | 91.1% |
+
+With one task (24 answers, margin 6, independent, 70%): 7.1% false alarms; catches a 20-point drop 57.4% of the time.
+
+A false alarm costs a re-run; it doesn't let a worse version out. The misses are the other direction: they are listed under what this eval can't claim.
+
+| G-a hard: a defect that shows up in this share of rewrites | is seen if only one fixture can trigger it (3 runs) | is seen if any fixture can (24 runs) |
+|---|---|---|
+| 10% | 27.1% | 92.0% |
+| 20% | 48.8% | 99.5% |
+| 30% | 65.7% | 100% |
+| 50% | 87.5% | 100% |
+
+## Claim rules ("better")
+
+Each claim is separate from the release rule and optional. v2 can ship without either.
+
+**"Better than v1"** and **"beats a plain request"** use the same rule, on the first held-out run only:
+- Each of the 8 fixtures is won, tied or lost. Rewrites: whoever passes more neutral checks over 3 runs. Tasks: whoever gets more answers right, but only by more than 4 of 24; otherwise it's a tie.
+- Ties are dropped. The claim holds only if an exact one-sided sign test gives p ≤ 0.05. That means wins–losses of **5–0, 6–0, 7–0, 8–0 or 7–1**, and nothing else.
+- Anything else is reported as plain counts, for example "won 4, tied 3, lost 1", with no claim.
+
+| | chance the claim holds |
+|---|---|
+| Neither is better, no ties (false claim) | 3.5% |
+| Neither is better, half the fixtures tie (false claim) | 0.9% |
+| v2 wins 70% of fixtures and loses 10% | 46.2% |
+| v2 wins 80%, loses 10% | 59.5% |
+| v2 wins 90%, loses 5% | 85.4% |
+
+With two claims tested, the chance of at least one false claim is at most about 7% (twice 3.5%).
+
+## Dev rules
+
+- **Per PR:** on the fixtures it names, every hard check due by that PR must pass (`from` in each fixture says which PR a check is due in).
+- **Release candidate:** every hard check on all 28 must pass.
+- **After a hard failure:** either fix it, or show the check itself was wrong (recorded, with a test). It can't be re-rolled away. If it looks like chance, that fixture runs 3 more times, and all 3 must pass. All 4 results are reported.
+- **Triggering:** 20 frozen messages (10 should trigger, 10 near misses) against 12 decoy skills, 3 runs, one call per run. The new description fails if it gets more than 3 of 30 fewer right triggers, or more than 3 of 30 extra false ones.
+
+## If the release rule fails
+
+Diagnose on dev only. One fix PR, then the release candidate's dev run again. Then the held-out set runs **once** more, for v2 only, against the first v1 and original results. A second failure stops the work and goes to the owner. Claims always come from the first run.
+
+## What this eval can't claim (goes in the README)
+
+- **It can't say v2 is as good as v1 in every case.** It says no large drop was found. A 10-point drop would be missed more than half the time.
+- **It can miss rare defects.** Something that goes wrong in 1 of 10 rewrites of one kind of file would probably not show up.
+- **It says nothing about prompts unlike the 8 tested,** and nothing about other models than the one that ran it.
+- **"Better than v1" and "beats a plain request" may not be provable with 8 fixtures even if true.** If the rule isn't met, the README gives the counts and makes no claim.
+- **Dev results aren't proof.** They're "passed x of 1 or 2 runs".
+- **Triggering and invocation are simulated.** The eval doesn't run the real `/enhance` command in every app.
+
+## What lean leaves out, and the risk of each
+
+| Dropped from the full plan | Risk it leaves |
+|---|---|
+| Dev prompts' outputs run on real inputs (6 tasks) | Harm to code writing, summaries, bullet formats, dates or tool plans isn't measured. The held-out tasks cover JSON extraction and label choice only. |
+| Full dev run on every PR | A side effect outside a PR's named fixtures is found only at the release candidate, when it's harder to trace. |
+| v1 and v2 dev runs 2 and 3 | A fix that works most of the time can look solid. A defect in 30% of rewrites is seen in 2 runs only 51% of the time. |
+| Margin tuned to measured run-to-run correlation | G-b's false-alarm rate could be up to about 26% instead of 5–11%. That errs on the safe side. |
+| `m` based on 3 dev runs | It rests on one run, so it's less exact. The method is unchanged. |
+| 20 trigger messages in separate calls | Answers within one call may influence each other. It's the same for both versions. |
 
 ## Budget
 
-See plan §4: ≈1,741 calls including contingency, ≈2,165 with a re-run. Actual calls per PR go in the ledger. An overrun of more than 20% on any line stops the work.
+Ceiling: about 6.7M leaf tokens, plus about 2.1M only if the held-out re-run is used. Work stops, and the orchestrator is told, if a batch goes more than 20% over its line. `run.py` writes each call's tokens to a ledger.
 
-## Owner choices recorded here
-- Human rating: dropped (enhance-D2).
-- Judge: none.
-- Dev gate: 2 runs (ruling 6).
+| Line | Calls | Tokens (16k per rewrite call, 9k per task call) |
+|---|---|---|
+| Harness proof (probe and dry run) | 13 | measured: see `evals/HARNESS-PROOF.md` |
+| Held-out sanity: original 3 × 16, worse prompt 1 × 16 | 64 | 0.58M |
+| v1 on dev, 1 run | ≈51 | 0.82M |
+| Trigger, v1 and v2 | 6 | 0.05M |
+| Named fixtures, PR-B to PR-D | ≈54 | 0.86M |
+| Release candidate on dev, 1 run | ≈51 | 0.82M |
+| Held-out rewrites, 3 versions × 3 | ≈104 | 1.66M |
+| Held-out task answers, 3 versions × 48 | 144 | 1.30M |
+| Contingency (repairs, retries, 3-run checks, harness proof) | ≈47 | 0.61M |
+
+Human rating: dropped (enhance-D2). Model judge: none.

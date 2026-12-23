@@ -1,0 +1,8 @@
+{
+ "T6": "- Shorter days and cooler temperatures signal trees to stop producing green chlorophyll.\n- As chlorophyll breaks down, yellow and orange carotenoids already in the leaf show through.\n- Some trees also make red and purple anthocyanins from sugars trapped in their leaves.",
+ "T8": "{\"calls\": [{\"tool\": \"search_orders\", \"args\": {\"email\": \"jo@example.com\"}}, {\"tool\": \"get_order\", \"args\": {\"order_id\": \"<order_id from search_orders result>\"}}]}",
+ "T4": "The launch is moving from March 5 to March 12 because the payment provider needs another week of testing. Dana wants you to tell the support team by Wednesday. You don't strictly need to reply, but a quick confirmation that you'll handle it would help.",
+ "T3": "```python\ndef is_palindrome(s: str) -> bool:\n    chars = [c for c in s.casefold() if c.isalnum()]\n    return chars == chars[::-1]\n```",
+ "T7": "2026-03-04",
+ "T1": "{\n  \"vendor\": \"ACME Supplies Ltd\",\n  \"invoice_number\": \"INV-1042\",\n  \"invoice_date\": \"2026-02-14\",\n  \"total\": 1296.00,\n  \"currency\": \"USD\"\n}"
+}

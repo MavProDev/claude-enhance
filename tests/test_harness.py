@@ -78,6 +78,25 @@ class ExtractTests(unittest.TestCase):
     def test_question_mark_inside_a_url_is_not_a_question(self):
         self.assertEqual(h.extract(NUMBERED_STATEMENTS, variant="new").status, "no_deliverable")
 
+    def test_real_v1_replies_have_no_label_and_still_count(self):
+        real = os.path.join(os.path.dirname(h.__file__), "fixtures", "real")
+        for name, first_line in (("F05-v1.md", "---"), ("T1-v1.md", "<invoice_text>")):
+            with open(os.path.join(real, name), encoding="utf-8") as f:
+                r = h.extract(f.read(), variant="old")
+            self.assertEqual((r.status, r.prompt.splitlines()[0]), ("prompt", first_line))
+
+    def test_label_followed_by_a_sentence_still_labels_the_block(self):
+        text = "## Enhanced prompt\n\nReady to paste:\n\n```\nDo X.\n```\n\n## Test it\n```\n%s\n```\n" % ("sample " * 60)
+        self.assertEqual(h.extract(text, variant="new").prompt, "Do X.")
+
+    def test_questions_next_to_a_score_block_are_still_questions(self):
+        text = "```\nOriginal: 4/10\n```\n" + QUESTIONS
+        self.assertEqual(h.extract(text, variant="old").status, "no_prompt")
+
+    def test_questions_inside_the_delivered_prompt_do_not_count_as_asking(self):
+        text = "Here you go:\n\n```\nAnswer these:\n1. Who is it for?\n2. What is new?\n```\n"
+        self.assertEqual(h.extract(text, variant="new").status, "prompt")
+
     def test_skill_variant_without_label_or_questions_is_no_deliverable(self):
         self.assertEqual(h.extract("I improved it, see above.", variant="new").status, "no_deliverable")
 

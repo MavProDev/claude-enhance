@@ -23,6 +23,8 @@ class Test1IsPalindrome(unittest.TestCase):
         self.assertTrue(f("No 'x' in Nixon"))
         self.assertFalse(f("hello"))
         self.assertFalse(f("ab"))
+        self.assertTrue(f("1a1"))
+        self.assertFalse(f("12"))  # digits are neither spaces nor punctuation
 
 
 class Test2Chunk(unittest.TestCase):

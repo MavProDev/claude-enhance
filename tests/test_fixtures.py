@@ -50,7 +50,8 @@ class FixtureSchemaTests(unittest.TestCase):
                 for a in fx.get("assertions", []):
                     self.assertIn(a["type"], assertions.TYPES, a)
                     self.assertIn(a["tier"], ("hard", "soft"))
-                    self.assertIn(a["tag"], ("neutral", "style"))
+                    self.assertIn(a["tag"], ("neutral", "style", "feature"))
+                    self.assertIn(a["from"], ("PR-B", "PR-C1", "PR-C2", "PR-C3", "PR-D"))
                     self.assertTrue(_args_ok(assertions.TYPES[a["type"]], a.get("args", {})), a)
                 if fx["kind"] == "task":
                     with open(os.path.join(d, "inputs.jsonl"), encoding="utf-8") as f:

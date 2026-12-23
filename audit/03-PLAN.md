@@ -420,6 +420,13 @@ Done when the `readme` job is green and the limits and upgrade sections are pres
 
 ## 3. Evaluation (frozen in `evals/PREREG.md` in PR-A)
 
+**Amended 2026-12-23 (enhance-D11, lean, approved).** `evals/PREREG.md` is now the authority for the design, rules and budget. Where §3 or §4 differ, PREREG wins. The main changes:
+- No runner agents: `evals/runner.workflow.js` starts the leaves and `evals/run.py` does everything else (§3.3's agent table and nesting design are history).
+- Dev runs: v1 once, per-PR named fixtures once, release candidate once (§3.6's per-PR screen is replaced by PREREG's dev rules). The "3/3 runs" wording in §2's done lists reads as those runs.
+- Extraction falls back to the longest fenced block for every version, because real v1 replies carry no label.
+- Checks for wording only v2 uses are tagged `feature` and never count in a comparison.
+- Verify fixtures (F05, F11, T8) have no approval turn: turn 1 already asks for verify.
+
 ### 3.1 Dev fixtures (option c, explicit list; B2, U10, E6, X3, X9)
 
 **Rewrite (22):**
@@ -680,6 +687,8 @@ Power against a uniform 20-point drop across both task fixtures:
 
 ## 4. Budget: option (c), trimmed and made safe (ruling 6; G1, G2, G3, G6, G7, G8, K13, R12)
 
+**Superseded by the lean budget in `evals/PREREG.md`** (about 6.7M leaf tokens, plus about 2.1M only for the one held-out re-run). The table below is the full plan, kept for the record.
+
 ### Counting rules
 - **Unit.** One call = one subagent invocation or one continuation (SendMessage).
 - **Turns per skill run:**
@@ -749,6 +758,14 @@ Power against a uniform 20-point drop across both task fixtures:
 - G-b catches a uniform 20-point drop about 70% of the time, and its binomial model ignores clustering unless the S2 resampled margin is used.
 - The dev gate is 2-run (ruling 6). Dev results are descriptive.
 - Per-PR screen margins are regression alarms, not significance tests.
+
+**What the lean design drops, and the risk of each** (enhance-D11)
+- Running the 6 dev task prompts on real inputs: harm to code writing, summaries, bullet formats, dates and tool plans isn't measured.
+- A full dev run on every PR: side effects outside the named fixtures surface only at the release candidate.
+- Dev runs 2 and 3: a defect in 30% of rewrites is seen in 2 runs only 51% of the time.
+- Tuning G-b's margin to measured correlation: its false-alarm rate could reach about 26%.
+- Basing `m` on 3 dev runs: it rests on one.
+- Separate trigger calls: 20 messages share a call.
 
 **Other**
 - The `heldout-sealed` branch is public.
