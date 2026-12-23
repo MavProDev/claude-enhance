@@ -20,6 +20,13 @@ All fetched 2026-12-23 (UTC) from this session. Downloads kept outside the repo;
 | SC | https://raw.githubusercontent.com/anthropics/skills/main/skills/skill-creator/SKILL.md | 2026-12-23 |
 | CS-CLI | https://registry.npmjs.org/claudesuite (latest 1.4.0, published 2026-12-23T03:57Z) + tarball `package/index.js` | 2026-12-23 |
 | CS-SITE | https://claudesuite.xyz | 2026-12-23 |
+| CC-BEST | https://code.claude.com/docs/en/best-practices.md | 2026-12-23 (added after review) |
+| JAILBREAKS | https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks.md | 2026-12-23 (added after review) |
+| CMP-CLAUDEMD | https://raw.githubusercontent.com/anthropics/claude-plugins-official/main/plugins/claude-md-management/skills/claude-md-improver/SKILL.md | 2026-12-23 |
+| CMP-SKILLDEV | https://raw.githubusercontent.com/anthropics/claude-plugins-official/main/plugins/plugin-dev/skills/skill-development/SKILL.md | 2026-12-23 |
+| CMP-SEVERITY1 | https://raw.githubusercontent.com/severity1/claude-code-prompt-improver/main/README.md | 2026-12-23 |
+| CMP-ECC | https://raw.githubusercontent.com/affaan-m/everything-claude-code/main/skills/prompt-optimizer/SKILL.md | 2026-12-23 |
+| CMP-SAMHVW8 | https://raw.githubusercontent.com/samhvw8/dot-claude/main/skills/prompt-enhancer/SKILL.md | 2026-12-23 |
 
 ## 2. Claude Code skill format (facts used by the plan)
 
@@ -30,7 +37,12 @@ All fetched 2026-12-23 (UTC) from this session. Downloads kept outside the repo;
 - Arguments: if no `$ARGUMENTS` placeholder, Claude Code appends `ARGUMENTS: <value>` to the skill content [CC-SKILLS]. Current skill relies on this implicitly; using `$ARGUMENTS` explicitly is clearer.
 - Lifecycle: invoked content enters the conversation once and persists; after compaction the first 5,000 tokens of each recent skill are re-attached [CC-SKILLS] → keep the operational core early in the file.
 - Keep `SKILL.md` under 500 lines [CC-SKILLS], [SKILLS-BEST].
-- Descriptions in third person [SKILLS-BEST]. Skill-creator notes Claude tends to undertrigger skills and suggests slightly "pushy" descriptions [SC].
+- Descriptions in third person [SKILLS-BEST] L206; [CMP-SKILLDEV] L44 ("This skill should be used when…").
+- Frontmatter hard limits [SKILLS-BEST] L150-162: `name` ≤64, lowercase/digits/hyphens, **no XML tags, no reserved words `anthropic`/`claude`**; `description` non-empty, ≤1,024, **no XML tags**. Claude Code shows `<`/`>` in `description`/`when_to_use` as `&lt;`/`&gt;` [CC-SKILLS] L1096.
+- Listing budget: the skill listing's character budget "scales at 1% of the model's context window"; on overflow Claude Code drops descriptions "starting with the skills you invoke least" [CC-SKILLS] L1088 → 1,024 is a ceiling, not a target; keep the description short and front-loaded.
+- Body substitutions [CC-SKILLS] L501-540: `$ARGUMENTS`, `$ARGUMENTS[N]`, `$N`, named `$name`, `${CLAUDE_SKILL_DIR}`/`${CLAUDE_PROJECT_DIR}`/`${CLAUDE_SESSION_ID}`. Escape `$`-placeholders with one backslash; "A backslash doesn't prevent substitution of a `${CLAUDE_*}` variable" (L538). An argument value containing `$1` is inserted literally (L536).
+- Shell injection [CC-SKILLS] L740-770: `!` + backtick command at line start or after whitespace, and ```` ```! ```` fences, **run when the skill loads**; "If `!` follows another character … the command does not run" (L766).
+- Invocation control [CC-SKILLS] L583, L611: `disable-model-invocation: true` = only the user can start it, and its description leaves the listing. Skill-creator notes Claude tends to undertrigger skills and suggests slightly "pushy" descriptions [SC].
 - "Build evaluations first … There is not currently a built-in way to run these evaluations" [SKILLS-BEST].
 
 ## 3. Prompting guidance for current Claude models (domain)
@@ -44,12 +56,22 @@ From [PE-BEST] unless noted:
 - Long context (20k+ tokens): long data at top, query at end — "up to 30 percent in tests, especially with complex, multidocument inputs"; ground in quotes.
 - Formatting: tell Claude what to do instead of what not to do; XML format indicators; match prompt style to desired output; detailed prompts for specific formatting — with model caveats (strict anti-Markdown rules can over-suppress on some models).
 - Prefill on the last assistant turn is unsupported from Claude 4.6 models onward (400 error); migrate to direct instructions, structured outputs, tools.
-- Tool/skill triggering: soften aggressive language ("CRITICAL: You MUST…" → "Use this tool when…"); "If in doubt, use [tool]" causes overtriggering.
+- Tool/skill triggering (**model-scoped**: [PE-BEST] L508 and ~L547 name Opus 4.5/4.6; L35 says such techniques count as measured on that model): soften "CRITICAL: You MUST…"; "If in doubt, use [tool]" overtriggers. The **general** source for de-emphasis is [CC-BEST] L625: "Add IMPORTANT or ALL CAPS … Current ones follow a plainly worded line, and piling on emphasis mostly makes Claude over-apply the rule. If it's a rule that can't bend, turn it into a hook or a deny rule."
 - Reasoning: thinking is on by default for Claude 5 models when omitted; "Prefer general instructions over prescriptive steps"; worked examples shape thinking; self-check instructions help but "On Claude Opus 5, remove such instructions" (over-verification). Models with safety classifiers may decline prompts that ask them to write reasoning in tags (e.g. `<thinking>`).
 - "Techniques that name a model [were] measured on that model … test against your own evaluations."
 - Per-model guides exist for Fable 5/5.1/5.2, Opus 4.8/5/5.5/5.6, Sonnet 5/5.5/5.6, Haiku 5.5 [PE-BEST table]. Model-specific measured snippets in [PE-OPUS-5-6], [PE-FABLE-5-2], [PE-SONNET-5-6] each report trade-offs (e.g. more tokens) — evidence that "add more instructions" is not free.
+- Model guides, scoped points [PE-FABLE-5-2] L161, L174-175; [PE-SONNET-5-6] L254: "never" is treated as absolute — write the scope and reason ("ask for approval before deleting files" vs "never delete files"); strict style rules can make prose choppy; formatting rules written for older models "can do more than you intend". Generic rule drawn from these: when adding or keeping never/always rules, state scope and reason; flag strict style/format rules for testing on the target model.
+- Untrusted input [JAILBREAKS] L77-95: put third-party content in `tool_result` blocks; say what it is and where it came from; state an untrusted-content policy in the system prompt; JSON-encode untrusted strings so an attacker can't close a tag. [PE-SONNET-5-6] L240: "If users can type freely, wrap their text in JSON". XML tags alone are the lighter option.
 - Hallucination: allow "I don't know"; direct quotes for >20k-token docs; verify with citations; best-of-N [REDUCE-HALLUC]. No percentage given.
-- PE presupposes success criteria and a way to test empirically [PE-OVERVIEW], [DEVELOP-TESTS].
+- PE presupposes success criteria and a way to test empirically [PE-OVERVIEW], [DEVELOP-TESTS]. [DEVELOP-TESTS] L135 "Prioritize volume over quality"; L3646-3659: prefer code-based grading; LLM grading "Test to ensure reliability first, then scale"; "Have detailed, clear rubrics".
+
+## 3b. Claude Code prompts specifically [CC-BEST]
+
+- Give what Claude can't see: "name the file, describe the symptom, and say what 'fixed' looks like up front" (L102).
+- "Give Claude a check to run" (L235): a command it can run to verify its work; Stop hook to enforce (L259, L280).
+- Rules that can't have exceptions belong in hooks/deny rules, not emphasis (L75, L182, L304).
+- "`think step by step` or `be thorough` are ordinary prompt text rather than keywords … effort level" is the control (L117, L629).
+- "What you can stop doing" table (L617-631): ALL CAPS emphasis, "think harder", "keep going / don't be lazy", describing file layout in CLAUDE.md.
 
 ## 4. Claims in the current skill checked against sources
 
@@ -62,20 +84,25 @@ From [PE-BEST] unless noted:
 | Examples: 2–3, Tier 3, often omit | **Contradicted** (3–5, highly reliable). Fix. |
 | Role assignment often underperforms task description | **Unsupported/contradicted**. Fix. |
 | Layered priority hierarchy | **No source**. Remove or reframe as optional organization. |
-| Natural nudges > prescriptive steps | **Supported**. Keep, cite. |
+| Natural nudges > prescriptive steps | **Supported only vs hand-written step lists** [PE-BEST]; not as a default insert: [CC-BEST] L117/L629. Move out of Tier 1. |
 | Positive framing | **Supported** for format steering. Keep, scope. |
 | Add WHY | **Supported**. Keep. |
 | Colleague test | **Supported**. Keep. |
 | Skill body <500 lines | **Supported**. Keep. |
 | Gotchas = most valuable section | **Unverified here**: attributed to "Lessons from building Claude Code: How we use skills" (claude.com/blog) by search results; the page redirects to claude.dev, which this environment's network blocks, so the wording was not read first-hand. Soften to guidance, not a quoted fact. |
 
-## 5. Comparable tools
+## 5. Comparable tools (all read as text, none run)
 
 - **Anthropic `skill-creator`** [SC]: interview → draft → run with-skill vs baseline test prompts → grade assertions → iterate; blind comparison option; description-trigger optimization. Strongest comparable for the skill-file mode. Lesson: real test runs beat self-scoring; explain why instead of ALL-CAPS MUSTs.
 - **Anthropic metaprompt / prompt generator notebook** (linked from [PE-OVERVIEW]: claude-cookbooks `misc/metaprompt.ipynb`) — generates first drafts, not improvement of an existing prompt. Not fetched/inspected further.
+- **claude-md-improver** [CMP-CLAUDEMD]: scores CLAUDE.md files (/100 with criteria table), shows a per-change diff, writes only "After … getting user approval" (L11, L114-138). Adopt: per-change diffs and approval before writing to a file.
+- **skill-development** [CMP-SKILLDEV]: third-person descriptions with trigger phrases (L44, L162); imperative body style (L160); progressive disclosure.
+- **severity1/claude-code-prompt-improver** [CMP-SEVERITY1]: a UserPromptSubmit hook + skill; asks 1–6 grounded questions via AskUserQuestion only when the prompt is vague; proceeds immediately on clear prompts. Different layer (improves every prompt in flight), not a rewrite-and-deliver tool. Its "31% token reduction" claim is the author's; not verified.
+- **affaan-m prompt-optimizer** [CMP-ECC]: intent + scope detection, maps to its own ecosystem's commands, outputs full and quick versions with rationale. No tests or evaluation of rewrites.
+- **samhvw8 prompt-enhancer** [CMP-SAMHVW8]: structure + token-compression tips; carries many unsourced percentage claims (e.g. "30-60% token savings"), the same failure mode as Enhance F1/F2.
 - **Console prompt improver**: not present in the current docs index [LLMS-TXT grep for "improver" returned nothing]. Could not verify it still exists; not relied on.
 
-Differentiator Enhance can honestly own: fast, in-session, conversational improvement of an existing prompt with an explicit changelog — plus (new) generated test inputs the user can run to check the improvement, instead of an unverifiable self-score.
+Differentiator (checked against the five tools above, none of which ships or runs tests of its rewrites): sourced guidance with no invented statistics, preservation of functional syntax, and generated test inputs plus an optional run of original vs enhanced prompt, instead of a self-score alone.
 
 ## 6. Distribution facts
 
@@ -85,6 +112,6 @@ Differentiator Enhance can honestly own: fast, in-session, conversational improv
 
 ## 7. Could not verify
 
-- Blog "Gotchas" wording and date (network block on claude.dev).
+- Blog "Gotchas" wording and date (network block on claude.dev). Plan: soften SKILL.md:172 to guidance without attributing a quote.
 - Whether any Anthropic source quantifies XML or confidence-calibration gains (none found in fetched pages; absence across the whole docs site not proven).
 - Behaviour of the live `/enhance` in a real Claude Code TUI (no interactive Claude Code here; nested `claude -p` forbidden). Evaluation must use a different harness — see 03-PLAN.
