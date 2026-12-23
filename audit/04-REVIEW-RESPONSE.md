@@ -52,3 +52,13 @@ Additions not requested by the reviewers:
 | R2-10 | Judge validation checks only order consistency | **Rejected: already present** | Rev 2 §3.4(iii) already required "on task fixtures the judge's pick agrees with the downstream winner in ≥ 70% of non-tied cases". Rev 3 makes it explicit that both conditions are required and that the winner is code-graded; otherwise the judge is informational. |
 | R2-11 | README 404 stays until the gate passes | Applied | §2 **PR-0**: one-line README URL fix as a draft PR straight to `master`, opened right after approval. Owner decision D5. |
 | R2-12 | Who "the orchestrator" is | Applied | Plan header and failure rule: the orchestrating session that started this one. |
+
+## Round 3
+
+| ID | Review item | Verdict | Where applied (03-PLAN) |
+|---|---|---|---|
+| R3-1 | Judge agreement ≥70% has no minimum count | Applied | §3.4(iii): ≥15 non-tied cases are required, otherwise the judge is informational. By chance alone, a coin-flip judge passes 19% of the time at n=5 and 6% at n=15 (computed). |
+| R3-2 | Hash doesn't prove "unread"; held-out exposed in tree/PR; no grader sanity check | Applied | §3.2 Storage: an orphan branch `heldout-sealed` that I never check out; only the manifest is committed. The note says plainly that the hash proves the files are unchanged, not unread. Blind sanity run (discrimination vs a degraded control, reference good/bad outputs, constant-assertion report), counts only, before the gate. |
+| R3-3 | F18 announces that no user can reply | Applied | §3.3: an ordinary model-invoked transcript; the runner just never replies. The skill's rule is keyed on Claude having invoked it mid-task. |
+| R3-4 | Job statuses "on master" (no CI); PR-B repeats PR-0's README edit | Applied | §1: "on master" = script run locally and pasted into PR-A; PR-0 has no CI. PR-B no longer edits the URL; `next` merges `master` after PR-0. |
+| R3-5 | Budget doesn't reconcile; batching breaks independence; PR-A/re-run unbudgeted; low power | Applied | §3.8 rewritten with counting rules and three options, every call counted: (a) ≈2,600 / 2,940 with a re-run, (b) ≈730 / 965, (c) ≈1,350 / 1,680, with the evidence and the claim each supports. Recommended: (c). Power stated: 7/8 at a true 0.8 win rate passes ≈50%. The held-out expansion lever is costed (D6). My (a) total is higher than the reviewer's 1,500–1,800 because I count every downstream input as its own call. |
