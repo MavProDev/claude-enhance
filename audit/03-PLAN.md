@@ -505,7 +505,7 @@ A fixture that fails is reported by category and repaired by a repair subagent b
 - Leaves are briefed to read only the paths they are given.
 - Each run gets its own scratch dir outside the repo. It holds the fixture files and a pinned copy of the skill under test (sha256 checked); the repo copy is never used.
 - Where the runner can see a leaf's transcript, any Skill call or any Read outside the run's allowlist invalidates the run.
-- The git-status snapshot is turned off only if the docs show a real setting for it (A2 evidence file). Otherwise this, and the fact that leaves *could* read the repo, are §5 limits.
+- Git-status snapshot: the docs show the setting `includeGitInstructions` and state "Cloud sessions never include the snapshot" (A2 fact 33). This eval runs in a cloud session, so leaves get no snapshot and no setting change is needed. Leaves *could* still read the repo; that is a §5 limit.
 
 **Outputs (H3)**
 - All outputs go to a scratch root outside the repo.
@@ -736,7 +736,7 @@ Power against a uniform 20-point drop across both task fixtures:
 - Invocation mode is simulated (H7). Subagent invocation is not the real `/enhance` path.
 - The inline-variable expansion question (U6) is not measured. The skill tells users to pass files by path.
 - G12's structured-question path is not exercised (AskUserQuestion is unavailable in subagents). Only the numbered-list fallback is tested.
-- Leaf subagents get a git-status snapshot and *could* read the repo; they're briefed not to. This applies unless a documented setting turns the snapshot off.
+- Leaf subagents *could* read the repo; they're briefed not to. In this cloud session they get no git-status snapshot (A2 fact 33).
 - The trigger eval is a simulation.
 - `/doctor prompt-audit` and `/claude-api prompt-audit` can't be measured baselines without nested `claude -p`.
 

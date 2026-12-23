@@ -32,7 +32,7 @@ Under "Ill take your recommendations for all" (2026-12-23), this is (b).
 | §1 Gap matrix | §4 below (claim → status → source) and `03-PLAN.md` §3.7 (fix → evidence) |
 | §2 Status of every B-claim | `CLAIMS-AND-LIMITS.md` §B |
 | §E Could not verify | §7 below and `CLAIMS-AND-LIMITS.md` §E |
-| Verbatim quotes | `audit/evidence/A1…A4` |
+| Verbatim quotes | `audit/evidence/A1…A4`. Spot-checked ✔︎ against the fetched copies on 2026-12-23: the 30% long-context note (A1), nesting depth (A2), and the `includeGitInstructions` setting (A2). |
 
 **Verdict: MODERNIZE** (03-PLAN §A).
 
