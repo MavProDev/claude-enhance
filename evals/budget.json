@@ -1,16 +1,30 @@
 {
  "ceiling": null,
  "rerun_reserve": 2700000,
- "rates": {"rewrite": 18000, "task": 9200},
+ "rates": {
+  "old": 15800,
+  "new": 18000,
+  "baseline": 9500,
+  "task": 9200
+ },
  "lines": {
-  "harness proof": 853194,
+  "harness proof": 865000,
   "sanity": 590000,
   "v1 on dev": 920000,
-  "trigger": 60000,
+  "trigger": 100000,
   "named fixtures": 1150000,
   "release candidate on dev": 1040000,
   "held-out rewrites": 1920000,
   "held-out answers": 1320000,
-  "repeats and retries": 940000
+  "repeats and retries": 890000
+ },
+ "turns": {
+  "old": 2,
+  "new": 2,
+  "baseline": 1.3
+ },
+ "processed_per_token": {
+  "rewrite": 2.17,
+  "task": 1.44
  }
 }

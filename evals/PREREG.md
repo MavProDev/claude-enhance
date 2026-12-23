@@ -63,12 +63,13 @@ v2 is released only if **all three** hold on the held-out set:
 
 | Rule | v2 fails if |
 |---|---|
-| **Hard** | it fails a neutral hard check that v1 passed in all 3 runs, and fails it again in 3 more rewrites of that fixture. If v1 failed the check too, v2 fails by failing in at least 2 more of the 3 runs than v1 |
+| **Hard** | on a neutral hard check that v1 passed in all 3 runs, v2 fails 2 or 3 of its 3 runs, or fails once and then again in 3 more rewrites of that fixture. If v1 failed the check too, v2 fails by failing in at least 2 more of the 3 runs than v1 |
 | **Soft** | it passes more than `m` fewer neutral soft checks than v1, all fixtures pooled. These are mostly "this requirement survived". Style is reported but can't make up for a lost requirement |
 | **Tasks** | it gets at least 5 fewer of 48 answers right than v1 |
 
 - `m` = **10**, fixed before any run: the smallest margin with at most 5% false alarms if v1 and v2 both pass 90% of these checks and checks on one rewrite are correlated (0.3). The sealed set has 99 of them (33 per round of 8 fixtures) per version. The 90% is an assumption.
-- **Why the hard rule asks for a repeat.** Blocking on a single slip would block a sound v2 about 21% of the time if either version slips in 1% of rewrites. With the repeat it is 0.7%. A slip that doesn't repeat is still reported, and the README must mention it.
+- **Why the hard rule asks for a repeat.** Blocking on a single slip would block a sound v2 about 21% of the time if either version slips in 1% of rewrites. With the repeat it is 0.9%. The README must mention a slip that doesn't repeat, and any other serious slip first seen during the repeats.
+- **v1's own slips.** METHOD.md reports how often v1 fails hard checks on dev, and the whole-gate rate at that figure instead of the assumed 1%.
 - **If the prompts trail the original.** v2 is judged against v1, because v1 is what users have today. v1 and v2 are also compared with the original prompt. If v2 gets at least 5 fewer of 48 right than the original, a passing v2 still waits for the owner's decision, and the README must say so. If v1 trails too, that is reported as a finding about the skill.
 - **Wrong checks.** If v2's output looks right but a check fails it, a separate reviewer sees only the check and the output, not the version. If they find the check wrong, it is removed from the hard rule for every version, in the committed `evals/heldout/CHECK_OVERRIDES.json`. The gate then prints the verdict both before and after. METHOD.md lists each case.
 - With only one usable task: 24 answers, margin 4. With none, hard or soft failures still fail v2; otherwise there is no verdict and the owner decides. Only the recorded sanity result can leave a task out.
@@ -78,10 +79,10 @@ v2 is released only if **all three** hold on the held-out set:
 
 | Whole gate: a v2 no worse than v1 is blocked | |
 |---|---|
-| Central case: tasks 95% (correlation 0.1), soft checks 90% (0.3), hard slips in 1% of rewrites | **9.5%** |
-| Tasks more correlated (0.3) | 14.6% |
-| Hard slips in 2% of rewrites | 11.2% |
-| Task pass rate 90% | 15.6% |
+| Central case: tasks 95% (correlation 0.1), soft checks 90% (0.3), hard slips in 1% of rewrites | **9.7%** |
+| Tasks more correlated (0.3) | 14.8% |
+| Hard slips in 2% of rewrites | 12.0% |
+| Task pass rate 90% | 15.8% |
 
 | Tasks, 48 answers, margin 5 | independent | 0.1 | 0.3 | 0.5 |
 |---|---|---|---|---|
@@ -101,13 +102,29 @@ v2 is released only if **all three** hold on the held-out set:
 | Catches a 15-point drop | 79.7% | 76.4% | 72.2% | 69.5% |
 | Catches a 20-point drop | 95.6% | 93.1% | 88.8% | 85.4% |
 
-| Hard rule: a defect v1 doesn't have, in this share of v2's rewrites | blocked if only one fixture can show it | blocked if any of the 8 can |
-|---|---|---|
-| 10% | 7.3% | 45.7% |
-| 20% | 23.8% | 88.7% |
-| 30% | 43.2% | 98.9% |
-| 50% | 76.6% | 100.0% |
-| 80% | 98.4% | 100.0% |
+| Hard rule: a defect v1 doesn't have, in this share of v2's rewrites | seen at least once in one fixture's 3 runs | blocked if only that fixture can show it | blocked if any of the 8 can |
+|---|---|---|---|
+| 10% | 27.1% | 9.4% | 54.5% |
+| 20% | 48.8% | 29.1% | 93.6% |
+| 30% | 65.7% | 50.6% | 99.6% |
+| 50% | 87.5% | 82.8% | 100.0% |
+| 80% | 99.2% | 99.1% | 100.0% |
+
+**How often the owner has to decide although nothing changed.** The original's score is fixed by the sanity run, so if rewriting in general costs a few points, a v2 no worse than v1 can still trail it.
+
+| Original's score, of 48 | a version right this often | independent | 0.1 | 0.3 |
+|---|---|---|---|---|
+| 48 | 97% | 1.4% | 4.8% | 9.6% |
+| 48 | 95% | 9.1% | 14.2% | 19.2% |
+| 48 | 92% | 33.8% | 34.8% | 35.6% |
+| 47 | 97% | 0.3% | 2.2% | 6.1% |
+| 47 | 95% | 3.2% | 7.6% | 13.2% |
+| 47 | 92% | 18.3% | 22.8% | 26.9% |
+| 46 | 97% | 0.1% | 0.9% | 3.6% |
+| 46 | 95% | 0.9% | 3.9% | 8.7% |
+| 46 | 92% | 8.6% | 14.0% | 19.7% |
+
+In the central case, a v2 no worse than v1 passes with nothing left for the owner to decide 81.8% / 87.0% / 89.2% of the time, if the original scored 48 / 47 / 46.
 
 ## Claim rules ("better")
 
@@ -144,7 +161,8 @@ The README's measured block must hold exactly the sentences the gate writes to `
 | Pass | "On 8 test prompts the author of the skill never read, we found no large drop from version 1 to version 2." plus the three task scores |
 | v2 trails the original | "Version 2's rewrites answered worse than the original prompts on these tasks." |
 | Both trail it | "Both versions' rewrites answered worse than the original prompts on these tasks." |
-| A hard slip that didn't repeat | "N serious slip(s) appeared once in version 2 and did not repeat in 3 more tries." |
+| A hard slip that didn't repeat | "N serious slip(s) in version 2 did not repeat in 3 more tries." |
+| A different hard check failed during the repeats | "N other serious slip(s) showed up during those extra tries." |
 | A claim holds | "Version 2 beat …: it won W prompts, tied T and lost L." |
 | A claim doesn't hold | "Against …, version 2 won W prompts, tied T and lost L, which is not enough to call it better." |
 | Always | "A 10-point drop would have been missed about half the time." |
@@ -181,9 +199,10 @@ A fix shown only on dev is described as "passed x of 1 or 2 runs", never as prov
 
 `evals/budget.json` holds the plan and `run.py budget` shows it against what was used. **No ceiling is set until the owner answers enhance-D12**, and until then prep refuses any counted work.
 
-- **Unit.** A leaf's tokens are the size of its last request: input, cached input and output. The ledger also records `tokens_processed`, which adds up every request and so counts re-read input again; it runs about 1.3 to 2 times higher.
-- **Not included:** the building session itself, the agents that wrote and reviewed fixtures (about 0.6M), an early general-purpose smoke test (about 0.19M), and the orchestrator's reviews.
-- **Stops.** Prep refuses work that would pass the ceiling, or take a line more than 20% over its plan.
-- **Measured rates:** v1 rewrite 15.8k per call (mean of 10), plain request 9.5k (1 call), task answer 8.9k (mean of 13), all in `evals/runs/dry-run-*.csv`. v2 is planned at 18k, because its replies are longer. A rewrite takes 2 calls on average: v1 often asks questions first.
+- **Unit.** A leaf's tokens are the size of its last request: input, cached input and output. The ledger also records `tokens_processed`, which adds up every request and so counts re-read input again.
+- **Both totals.** The plan is about 8.8M leaf tokens, which is about 17M processed tokens; the re-run reserve of 2.7M is about 5.5M processed. In the dry runs, rewrites processed 2.17 times their leaf tokens and task answers 1.44 times.
+- **Not included:** the building session itself, the agents that wrote and reviewed fixtures (about 0.6M), an early general-purpose smoke test (about 0.19M), the one-call instruction checks (about 4k each), and the orchestrator's reviews.
+- **Stops.** Work that is queued but not collected counts as spent. Prep, downstream, confirm, trigger and collect refuse to queue anything that would pass the ceiling, or take a line more than 20% over its plan. The "harness proof" line works only for dev runs, within its plan, and closes once a ceiling is set.
+- **Measured rates:** v1 rewrite 15.8k per call (mean of 10), plain request 9.5k (1 call), task answer 8.9k (mean of 13), all in `evals/runs/dry-run-*.csv`; one trigger call 9.9k (measured with a made-up description). v2 is planned at 18k, because its replies are longer. v1 and v2 are planned at 2 calls per rewrite, since v1 often asks questions first. The plain request is planned at 1.3; its one measured rewrite took 1.
 
 Human rating: dropped (enhance-D2). Model judge: none.

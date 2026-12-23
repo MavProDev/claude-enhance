@@ -73,8 +73,8 @@ Five plan review rounds. Every finding and its disposition is in `audit/04-REVIE
 - round 5: K/C/G/R IDs, added in rev 6.
 
 - **enhance-D11:** (a) lean, approved. Owner: "I'll take your recommendations but make sure the cheaper test actually works and isn't half assed". Ceiling 6.7M leaf tokens, +2.1M only for the re-run; stop at 20% over a line. The orchestrator reviews PREREG and the harness **before** the v1 baseline.
-- **Harness review, round 6 (2026-12-23):** rulings R1–R14, all applied; `audit/reviews/round-6.md` has one row per finding.
-- **enhance-D12 (open, restated):** a ceiling of about 8.8M leaf tokens, plus about 2.7M only for the held-out re-run. The earlier 7.4M figure left out real work. `evals/budget.json` has `"ceiling": null` until the owner answers.
+- **Harness review, rounds 6 and 7 (2026-12-23):** rulings R1–R14 and items G1–G13, all applied; `audit/reviews/round-6.md` and `round-7.md` have one row each.
+- **enhance-D12 (open, restated):** a ceiling of 8.8M leaf tokens (about 17M processed), plus 2.7M (about 5.5M processed) only for the held-out re-run. With the owner. The earlier 7.4M figure left out real work. `evals/budget.json` has `"ceiling": null` until the owner answers.
 - **Approved pre-registration commit:** none yet. Record it here when the orchestrator approves PREREG.
 
 ## Owner requirement: surfaces (relayed 2026-12-23)
@@ -132,19 +132,38 @@ This build supersedes the one delivered to `session_01JVdCbUbt4Fhg8ovGRvJRtz`. R
 
 ## Open items for PR-A (carry these)
 
-1. **Done 2026-12-23:** probe, runner, gate, exact statistics, sealed held-out set (`518ce97`), two harness reviews with all findings addressed. Evidence: `evals/HARNESS-PROOF.md`.
+1. **Done 2026-12-23:** probe, runner, gate, exact statistics, sealed held-out set (`518ce97`), two harness reviews and a re-check, all findings addressed. Evidence: `evals/HARNESS-PROOF.md`.
 2. **Waiting:** the orchestrator's re-check, and enhance-D12. Run nothing that counts before both. Then set `"ceiling"` in `evals/budget.json` and record the approved commit above.
 3. **Counted runs, in a session started after that** (leaf instructions load only at session start). Commit and push `RUNS.log`, `TALLY.csv` and the ledgers after every step.
    0. **Before anything else:** `python3 -I evals/seal.py clean`. If it says "removed", note it here. Never run `git log --all` or an all-refs search before this.
    1. Ask one `enh-leaf-task` and one `enh-leaf-rewrite` leaf for the first sentence of their role instructions. Record each: `run.py leafcheck --agent <type> --said "<sentence>"`. A mismatch means the session is too old. Note any CLAUDE.md files it lists.
-   2. `python3 -I evals/seal.py fetch <scratch>/s1`. Never open the files.
-   3. Sanity, all with `--root <scratch>/r1 --line sanity`: `prep --fixtures <scratch>/s1 --variants original --runs 3`, `prep --fixtures <scratch>/s1 --variants degraded --runs 1`, `downstream`, the workflow, `collect`, then `sanity`. Commit `SANITY.json`, then `seal.py remove` both `r1` and `s1`.
-   4. v1 on dev: `prep --root <scratch>/r2 --variants old --line "v1 on dev"`, then workflow and `collect` until no batch is queued, then `grade`. Copy the grades into `evals/runs/`.
-   5. v1 trigger: `trigger.py prep --root <scratch>/r3 --label old --ref a32d304`, workflow, `trigger.py grade`.
-   6. Status to the orchestrator, merge PR-A, continue with PR-B.
+   2. Run these in order. `S` is your scratch folder; every `run.py` and `trigger.py` line starts with `python3 -I evals/`. After each `prep` or `downstream`, start the batches it prints with the Workflow tool (`scriptPath` = `evals/runner.workflow.js`, `args` = the root, batch, agent, kind and count it prints), then `run.py collect --root …` until nothing is queued. Never open the files in `S/s1`.
 
-   Start each batch with the Workflow tool: `scriptPath` = `evals/runner.workflow.js`, `args` = the root, batch, agent, kind and count that `run.py` prints.
-4. **At the gate:** `prep --variants old new baseline --runs 3 --new-ref <release commit> --line "held-out rewrites"`, `downstream --line "held-out answers"`, then `gate.py`. If it says "repeat needed", `run.py confirm --line "repeats and retries"`. The gate needs the replies in its root, so remove that root and the unpacked set only after a final verdict. After a fail, keep both until the re-run is judged.
+   ```
+   seal.py fetch S/s1
+   run.py prep --root S/r1 --fixtures S/s1 --variants original --runs 3 --line "sanity"
+   run.py prep --root S/r1 --fixtures S/s1 --variants degraded --runs 1 --line "sanity"
+   run.py downstream --root S/r1 --line "sanity"
+   run.py sanity --root S/r1
+   seal.py remove S/r1
+   seal.py remove S/s1
+   run.py prep --root S/r2 --variants old --line "v1 on dev"
+   run.py grade --root S/r2
+   trigger.py prep --root S/r3 --label old --ref a32d304
+   trigger.py grade --root S/r3 --label old
+   ```
+
+   3. Commit `SANITY.json` and copy v1's grades into `evals/runs/`. Send the orchestrator a Status, merge PR-A, continue with PR-B.
+4. **Later, at the gate:**
+
+   ```
+   seal.py fetch S/s2
+   run.py prep --root S/r9 --fixtures S/s2 --variants old new baseline --runs 3 --new-ref RELEASE --line "held-out rewrites"
+   run.py downstream --root S/r9 --line "held-out answers"
+   gate.py --root S/r9
+   ```
+
+   If it says "repeat needed": `run.py confirm --root S/r9 --line "repeats and retries"`. The gate needs the replies in its root, so remove `S/r9` and `S/s2` only after a final verdict. After a fail, keep both until the re-run is judged.
 
 ## How to resume
 

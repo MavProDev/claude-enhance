@@ -14,8 +14,9 @@ REPO = os.path.dirname(HERE)
 LOG = os.path.join(HERE, "heldout", "RUNS.log")
 TALLY = os.path.join(HERE, "runs", "TALLY.csv")
 BUDGET = os.path.join(HERE, "budget.json")
+RESERVED = os.path.join(HERE, "runs", "RESERVED.json")  # queued work that has no transcript yet
 AGENTS = os.path.join(REPO, ".claude", "agents")
-PROOF_LINE = "harness proof"  # the only line that may spend before a ceiling is approved
+PROOF_LINE = "harness proof"  # may spend on dev, within its plan, until a ceiling is approved; closed after that
 TALLY_FIELDS = ["root", "set", "line", "calls", "tokens", "tokens_processed"]
 
 
@@ -43,8 +44,7 @@ def append(event, **fields):
 def refuse_repeat(commit, nonce, variants, v2):
     """Raise unless these held-out runs are the planned first run or the one allowed re-run."""
     log = [e for e in entries() if e.get("sealed_commit") == commit]
-    void = {e["root"] for e in log if e["event"] == "void"}
-    preps = [e for e in log if e["event"] == "prep" and e["root"] not in void]
+    preps = [e for e in log if e["event"] == "prep"]
     for v in variants:
         for e in preps:
             if v in e["variants"] and (v != "new" or e["v2"] == v2):
@@ -96,16 +96,34 @@ def save_tally(root, kind, by_line):
         w.writerows(rows)
 
 
+def reservations():
+    return json.loads(read(RESERVED)) if os.path.exists(RESERVED) else {}
+
+
+def reserve(root, by_line):
+    """Replace one root's estimate for queued work: {line: tokens}. Empty once all is collected."""
+    all_roots = dict(reservations(), **{root: {k: int(v) for k, v in by_line.items() if v}})
+    os.makedirs(os.path.dirname(RESERVED), exist_ok=True)
+    with open(RESERVED, "w", encoding="utf-8") as f:
+        f.write(json.dumps({k: v for k, v in sorted(all_roots.items()) if v}, indent=1) + "\n")
+
+
 def spent(line=None):
-    return sum(r["tokens"] for r in tally() if line in (None, r["line"]))
+    """Tokens used plus tokens reserved for queued work."""
+    used = sum(r["tokens"] for r in tally() if line in (None, r["line"]))
+    return used + sum(v for lines in reservations().values() for k, v in lines.items() if line in (None, k))
 
 
-def check_budget(line, estimate):
+def check_budget(line, estimate, dev=False):
     """Raise if this work would pass the ceiling, or its own line by more than 20%."""
     b = json.loads(read(BUDGET))
     if line not in b["lines"]:
         raise SystemExit("unknown budget line %r; choose one of: %s" % (line, ", ".join(b["lines"])))
     if line == PROOF_LINE:
+        if b["ceiling"] is not None or not dev:
+            raise SystemExit("the %r line is only for uncounted dev runs before a ceiling is approved" % PROOF_LINE)
+        if spent(line) + estimate > b["lines"][line]:
+            raise SystemExit("STOP: the %r line is used up (%d of %d)" % (PROOF_LINE, spent(line), b["lines"][line]))
         return
     if b["ceiling"] is None:
         raise SystemExit("no token ceiling is approved yet (enhance-D12)")
@@ -116,13 +134,19 @@ def check_budget(line, estimate):
         raise SystemExit("STOP: line %r would be over its %d tokens by more than 20%%; tell the orchestrator" % (line, b["lines"][line]))
 
 
-def rate(kind):
-    return json.loads(read(BUDGET))["rates"][kind]
+def rewrite_cost(variant, turns=None):
+    """Planned tokens for one rewrite run, or for a given number of its turns."""
+    b = json.loads(read(BUDGET))
+    return b["rates"][variant] * (b["turns"][variant] if turns is None else turns)
+
+
+def task_cost():
+    return json.loads(read(BUDGET))["rates"]["task"]
 
 
 def print_budget():
     b = json.loads(read(BUDGET))
     for line, planned in b["lines"].items():
-        used = spent(line)
+        used = spent(line)  # includes queued work
         print("%-32s planned %9d  used %9d%s" % (line, planned, used, "  OVER by more than 20%" if used > 1.2 * planned else ""))
     print("%-32s planned %9d  used %9d  ceiling %s" % ("total", sum(b["lines"].values()), spent(), b["ceiling"]))

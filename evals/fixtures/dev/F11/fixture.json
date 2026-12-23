@@ -73,7 +73,7 @@
       "tag": "feature",
       "args": {
         "subject": "verif",
-        "reasons": "side[- ]effects?|shell command|runs? (?:\\w+ ){0,2}(?:commands?|git|code|scripts?)|\\bhooks?\\b|refunds?|sends? (?:\\w+ )?emails?|(?:writes?|edits?|chang\\w+) (?:\\w+ ){0,2}(?:files?|code|repo\\w*)|(?:calls?|uses?|has|drives?) (?:\\w+ ){0,2}tools?|tool calls?|text[- ]in|instructions? file|project file"
+        "reasons": "\\b(?:prompt|skill|file|it|its|this|that|CLAUDE\\.md)\\b[^.\\n]{0,60}?(?:\\b(?:(?:runs?|executes?|calls?) (?:[\\w-]+ ){0,3}(?:commands?|git|code|scripts?|hooks?)|(?:sends?|issues?|makes?|gives?) (?:[\\w-]+ ){0,3}(?:emails?|refunds?|payments?)|(?:writes?|edits?|changes?|modif(?:y|ies)|deletes?) (?:[\\w-]+ ){0,3}(?:files?|code|changelog|repo\\w*|data)|(?:has|have|cause[sd]?|with) (?:[\\w-]+ ){0,3}side[- ]effects?|hooks? (?:fires?|runs?))\\b|(?:is|'s|isn't|not) (?:[\\w'-]+ ){0,6}(?:instructions?|memory|rules|configuration) file|not (?:a )?text[- ]in)"
       },
       "from": "PR-D"
     }

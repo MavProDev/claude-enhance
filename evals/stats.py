@@ -83,11 +83,10 @@ def hard_false_block(q, fixtures=8):
 
 def hard_block(q_new, q_old=0.0):
     """Chance one fixture blocks version 2. Mirrors gate.hard_rule:
-    v1 clean in 3 runs: v2 fails at least once in 3, then at least once in 3 more;
+    v1 clean in 3 runs: v2 fails 2 or 3 of 3, or fails once and then again in 3 more;
     v1 not clean: v2 fails in at least 2 more of its 3 runs than v1."""
-    seen = detect(q_new, 3)
     old, new = binom(3, q_old), binom(3, q_new)
-    return old[0] * seen * seen + sum(old[o] * new[n] for o in range(1, 4) for n in range(o + 2, 4))
+    return old[0] * (new[2] + new[3] + new[1] * detect(q_new, 3)) + sum(old[o] * new[n] for o in range(1, 4) for n in range(o + 2, 4))
 
 
 # --- G-b: downstream passes on the held-out task fixtures, version 2 against version 1 ---
@@ -108,6 +107,19 @@ def gate_false_fail(p_task=0.95, icc_task=0.1, sizes=(), p_soft=0.9, soft_m=0, q
     """Chance that any of the three rules blocks a version no worse than v1."""
     ok = (1 - gb_fail_probability(p_task, p_task, icc_task)) * (1 - soft_fail_probability(sizes, p_soft, p_soft, soft_m))
     return 1 - ok * (1 - hard_false_block(q_hard))
+
+
+def trails_probability(original, p, icc=0.0):
+    """Chance that a version answering right with probability p gets at least the margin
+    fewer than the original prompt's recorded number of right answers (of 48)."""
+    return sum(clustered(6, 8, p, icc)[:max(0, original - GB_MARGIN[48] + 1)])
+
+
+def clean_pass(original, p_task=0.95, icc_task=0.1, sizes=(), p_soft=0.9, soft_m=0, q_hard=0.01):
+    """Chance a version no worse than v1 passes every rule and doesn't trail the original."""
+    d, m = clustered(6, 8, p_task, icc_task), GB_MARGIN[48]
+    tasks = sum(p * sum(d[max(0, o - m + 1, original - m + 1):]) for o, p in enumerate(d))
+    return tasks * (1 - soft_fail_probability(sizes, p_soft, p_soft, soft_m)) * (1 - hard_false_block(q_hard))
 
 
 # --- Trigger rule ---
@@ -167,12 +179,18 @@ def main():
     print("Hard rule: false fail if a rewrite of either version slips this often")
     for q in (0.005, 0.01, 0.02, 0.05):
         print("  %.1f%%: %s   (without the repeat: %s)" % (100 * q, pc(hard_false_block(q)), pc(1 - (1 - (1 - q) ** 3 * detect(q, 3)) ** 8)))
-    print("Hard rule: catches a defect v1 doesn't have")
+    print("Hard rule: catches a defect v1 doesn't have (last figure: chance of seeing it at least once in 3 runs)")
     for q in (0.1, 0.2, 0.3, 0.5, 0.8):
-        print("  in %2.0f%% of rewrites: one fixture %s, any of the 8 %s" % (100 * q, pc(hard_block(q)), pc(1 - (1 - hard_block(q)) ** 8)))
+        print("  in %2.0f%% of rewrites: one fixture %s, any of the 8 %s, seen %s" % (100 * q, pc(hard_block(q)), pc(1 - (1 - hard_block(q)) ** 8), pc(detect(q, 3))))
     print("Whole gate: false fail, central case", pc(gate_false_fail(sizes=sizes, soft_m=m)))
     print("  tasks more correlated (0.3)", pc(gate_false_fail(icc_task=0.3, sizes=sizes, soft_m=m)), "| slips at 2%", pc(gate_false_fail(q_hard=0.02, sizes=sizes, soft_m=m)),
           "| tasks at 0.90", pc(gate_false_fail(p_task=0.9, sizes=sizes, soft_m=m)))
+    print("Owner decides although nothing changed: a version at p trails the original's recorded score")
+    for o in (48, 47, 46):
+        for p in (0.97, 0.95, 0.92):
+            print("  original %d, p %.2f: " % (o, p), row(lambda i: trails_probability(o, p, i), (0, 0.1, 0.3)))
+    print("A sound v2 passes with nothing for the owner to decide, central case:",
+          ", ".join("original %d: %s" % (o, pc(clean_pass(o, sizes=sizes, soft_m=m)).strip()) for o in (48, 47, 46)))
     print("Trigger rule: false fail at 90%/10%", row(lambda i: trigger_false_fail(0.9, 0.1, i), (0, 0.3)))
     print("Claim rule: passing (wins-losses) results:", [(w, l) for w in range(9) for l in range(9 - w) if claim_holds(w, l)])
     for t in (0, 0.5):

@@ -68,13 +68,14 @@ def main():
     if a.cmd == "prep":
         if a.label in index["batches"]:
             raise SystemExit("already prepared; a second run would be a re-roll")
-        records.check_budget("trigger", RUNS * records.rate("task"))
+        records.check_budget("trigger", RUNS * records.task_cost())
         description = assertions._frontmatter(run.skill_at(a.ref))["description"]
         batch = "b%02d" % (len(index["batches"]) + 1)
         for i in range(1, RUNS + 1):
             run.write(os.path.join(work, batch, "%03d" % i, "prompt.md"), prompt(description, i))
         index["batches"][a.label] = batch
         run.write(index_path, json.dumps(index))
+        records.reserve(index["nonce"], {"trigger": RUNS * records.task_cost()})
         print("run batch %s: root=%s agent=enh-leaf-task kind=task count=%d" % (batch, work, RUNS))
         return
     found, totals = run.find_transcripts(work), {}
@@ -89,6 +90,8 @@ def main():
         print("%s: right %d/30, false %d/30, per run %s" % ((label,) + totals[label] + (scores,)))
     every = [t for ts in found.values() for t in ts]
     records.save_tally(index["nonce"], "trigger", {"trigger": (len(every), sum(t["tokens"] for t in every), sum(t["processed"] for t in every))})
+    waiting = sum("%s/%03d" % (b, i) not in found for b in index["batches"].values() for i in range(1, RUNS + 1))
+    records.reserve(index["nonce"], {"trigger": waiting * records.task_cost()})
     if a.cmd == "compare":
         ok = not_worse(totals["old"], totals["new"])
         print("PASS" if ok else "FAIL")

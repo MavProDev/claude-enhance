@@ -273,6 +273,7 @@ class LegacyLintProof(unittest.TestCase):
 
 class MeasuredBlockTests(unittest.TestCase):
     def test_block_must_equal_the_gates_sentences(self):
+        import hashlib
         import json
         import os
         import tempfile
@@ -282,10 +283,15 @@ class MeasuredBlockTests(unittest.TestCase):
             self.assertEqual(len(cs.check_measured(d, block % "Faster!\n")), 1)
             os.makedirs(os.path.join(d, "evals", "results"))
             with open(os.path.join(d, "evals", "results", "gate.json"), "w") as f:
-                json.dump({"sentences": ["A.", "B."]}, f)
+                json.dump({"sentences": ["A.", "B."], "v2_sha256": hashlib.sha256(b"skill").hexdigest()}, f)
+            with open(os.path.join(d, "SKILL.md"), "w") as f:
+                f.write("skill")
             self.assertEqual(cs.check_measured(d, block % "- A.\n- B.\n"), [])
             for text in ("nothing", block % "A.\n", block % "A.\nB, and better!\n"):
                 self.assertEqual(len(cs.check_measured(d, text)), 1)
+            with open(os.path.join(d, "SKILL.md"), "w") as f:
+                f.write("edited after the gate")
+            self.assertIn("another SKILL.md", cs.check_measured(d, block % "- A.\n- B.\n")[0].msg)
 
 
 if __name__ == "__main__":

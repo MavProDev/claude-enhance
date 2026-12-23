@@ -296,7 +296,10 @@ def check_measured(root, text):
     allowed = []
     if os.path.exists(result):
         with open(result, encoding="utf-8") as f:
-            allowed = json.load(f)["sentences"]
+            gate = json.load(f)
+        allowed = gate["sentences"]
+        if allowed and gate["v2_sha256"] != sha256_file(os.path.join(root, "SKILL.md")):
+            return [Finding("measured", "evals/results/gate.json", 1, "the result is for another SKILL.md")]
     m = MEASURED.search(text)
     said = [l.strip().lstrip("- ") for l in m.group(1).splitlines() if l.strip()] if m else []
     if said == allowed:

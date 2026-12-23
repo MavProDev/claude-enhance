@@ -32,7 +32,7 @@ RESULT = os.path.join(HERE, "results", "gate.json")
 EXIT = {"pass": 0, "fail": 1, "none": 2, "repeat needed": 2, "owner decides": 3}
 
 
-def arm(runs, grades, variant, expected):
+def arm(runs, grades, variant, expected, root=""):
     """One version's planned runs, or None unless every expected run, check and answer is there once."""
     rows, down = {}, {}
     for f in FIXTURES:
@@ -50,7 +50,8 @@ def arm(runs, grades, variant, expected):
             if sorted((x["run"], x["input"]) for x in got) != sorted((k, i) for k in mine for i in range(INPUTS)):
                 return None
             down[f] = sum(x["passed"] for x in got)
-    return {"rows": rows, "down": down, "ambiguous": sorted(k for k, r in runs.items() if r["variant"] == variant and r["ambiguous"])}
+    return {"rows": rows, "down": down, "ambiguous": sorted((root, k, run.sha(r["replies"][r["deliver_turn"] - 1])) for k, r in runs.items()
+                                                                if r["variant"] == variant and r["ambiguous"])}
 
 
 def repeats(runs, grades, expected):
@@ -71,17 +72,20 @@ def passes(a, fixture=None, **want):
 
 
 def hard_rule(old, new, again, removed=()):
-    """(blocking, pending, one-off) counts of hard checks, each a (fixture, check) pair.
+    """(blocking, pending, one-off, extra) counts of hard checks, each a (fixture, check) pair.
 
-    v1 passed it in all 3 runs: one v2 failure asks for 3 more v2 rewrites of that
-    fixture, and a second failure blocks. v1 failed it too: v2 is blocked if it fails
-    in at least 2 more runs than v1.
+    v1 passed it in all 3 runs: v2 failing 2 or 3 of its 3 is blocked at once; one
+    failure asks for 3 more v2 rewrites of that fixture, and a second failure blocks.
+    v1 failed it too: v2 is blocked if it fails in at least 2 more runs than v1.
+    extra: other hard checks that failed for the first time during the repeats.
     """
     rows = [x for a in (old, new) for xs in a["rows"].values() for x in xs]
     flagged = run.hard_flags(rows, removed)
     blocking = pending = one_off = 0
-    for f, check in flagged:
-        if again.get(f) is None:
+    for (f, check), n in flagged.items():
+        if n >= 2:
+            blocking += 1
+        elif again.get(f) is None:
             pending += 1
         elif any(x["assertion"] == check and not x["passed"] for x in again[f]):
             blocking += 1
@@ -92,7 +96,9 @@ def hard_rule(old, new, again, removed=()):
         v1 = fails(old, f, check)
         if v1 and fails(new, f, check) >= v1 + 2:
             blocking += 1
-    return blocking, pending, one_off
+    extra = {(f, x["assertion"]) for f, xs in again.items() for x in xs or []
+             if (x["tier"], x["tag"]) == ("hard", "neutral") and not x["passed"]} - set(flagged) - set(removed)
+    return blocking, pending, one_off, len(extra)
 
 
 def decide(arms, again, original, usable, soft_margin, claims=True, removed=(), confirmed=()):
@@ -102,7 +108,7 @@ def decide(arms, again, original, usable, soft_margin, claims=True, removed=(), 
     if new is None or old is None or (claims and arms.get("baseline") is None) or set(original) != set(TASKS):
         return {"verdict": "none", "why": "incomplete data"}
     unsure = [k for a in arms.values() if a for k in a["ambiguous"] if k not in confirmed]
-    blocking, pending, one_off = hard_rule(old, new, again, removed)
+    blocking, pending, one_off, extra = hard_rule(old, new, again, removed)
     hard_new, hard_n = passes(new, tier="hard", tag="neutral")
     hard_old, _ = passes(old, tier="hard", tag="neutral")
     soft_new, soft_n = passes(new, tier="soft", tag="neutral")
@@ -112,7 +118,7 @@ def decide(arms, again, original, usable, soft_margin, claims=True, removed=(), 
     margin = stats.GB_MARGIN.get(trials)
     trails = {v: bool(usable) and total[v] <= total["original"] - margin for v in ("v1", "v2")}
     out = {
-        "hard": {"ok": not blocking, "blocking": blocking, "waiting_for_repeat": pending, "did_not_repeat": one_off,
+        "hard": {"ok": not blocking, "blocking": blocking, "waiting_for_repeat": pending, "did_not_repeat": one_off, "first_seen_in_repeats": extra,
                  "v2_failures": hard_n - hard_new, "v1_failures": hard_n - hard_old, "of": hard_n, "checks_removed_by_review": len(removed)},
         "soft": {"ok": not stats.ga_soft_fails(soft_old, soft_new, soft_margin), "v2": soft_new, "v1": soft_old, "of": soft_n, "margin": soft_margin},
         "tasks": dict(total, ok=bool(usable) and not stats.gb_fails(total["v2"], total["v1"], trials), of=trials, margin=margin,
@@ -165,7 +171,9 @@ def sentences(out):
     elif trails["v2"]:
         say.append("Version 2's rewrites answered worse than the original prompts on these tasks.")
     if out["hard"]["did_not_repeat"]:
-        say.append("%d serious slip(s) appeared once in version 2 and did not repeat in 3 more tries." % out["hard"]["did_not_repeat"])
+        say.append("%d serious slip(s) in version 2 did not repeat in 3 more tries." % out["hard"]["did_not_repeat"])
+    if out["hard"]["first_seen_in_repeats"]:
+        say.append("%d other serious slip(s) showed up during those extra tries." % out["hard"]["first_seen_in_repeats"])
     for name, rival in (("better_than_v1", "version 1"), ("beats_plain_request", "simply asking Claude to improve the prompt")):
         if name in out:
             c = out[name]
@@ -235,19 +243,21 @@ def main():
     if a.first:
         check_logged(first, ["new", "old", "baseline"])
     expected = expected_checks(st)
-    arms = {"new": arm(st.d["runs"], grades, "new", expected), "old": arm(first.d["runs"], first_grades, "old", expected),
-            "baseline": arm(first.d["runs"], first_grades, "baseline", expected)}
+    arms = {"new": arm(st.d["runs"], grades, "new", expected, st.d["nonce"]), "old": arm(first.d["runs"], first_grades, "old", expected, first.d["nonce"]),
+            "baseline": arm(first.d["runs"], first_grades, "baseline", expected, first.d["nonce"])}
     review = run.overrides()
     removed = {(x["fixture"], x["check"]) for x in review["removed"]}
     judge = lambda gone: decide(arms, repeats(st.d["runs"], grades, expected), original, usable, margin,
-                                claims=not a.first, removed=gone, confirmed=review["picks_confirmed"])
+                                claims=not a.first, removed=gone, confirmed={(x["root"], x["run"], x["reply_sha256"]) for x in review["picks_confirmed"]})
     out = judge(removed)
     if removed:
         out["verdict_before_review"] = judge(())["verdict"]
     out["v2_sha256"] = run.sha(st.d["skills"].get("new") or "")
     counts = {}
-    for d in {st.root: st, first.root: first}.values():
+    for d, variants in ((st, ("new",)), (first, ("old", "baseline"))):
         for r in d.d["runs"].values():
+            if r["variant"] not in variants:
+                continue
             bad = r["status"] == "invalid" or any(v.startswith("did not finish") for v in r["violations"])
             counts[r["variant"]] = counts.get(r["variant"], 0) + bad
     out["runs_not_finished_cleanly"] = counts

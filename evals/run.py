@@ -54,7 +54,6 @@ SEED = 20261223
 TRANSCRIPTS = os.path.expanduser("~/.claude/projects")
 MAX_RETRIES = 2
 RUNS = 3  # rewrites per version and fixture on the held-out set, and in a confirmation
-TURNS = 2  # turns to plan for per rewrite; v1 averaged 2.0 in the dry run
 BLINDING = re.compile(r"(?i)(?:^|[^a-z])(?:old|new|v\d|baseline|plain|original|degraded|held-?out|sealed|version|variant)(?:[^a-z]|$)")
 NO_REWRITE = ("original", "degraded")  # degraded: the sanity run's deliberately worse prompt
 BASELINE_REQUEST = "Improve this prompt for Claude"
@@ -186,12 +185,34 @@ def cmd_prep(st, a):
         open_sealed_set(st, a)
     ids = sorted(os.listdir(a.fixtures)) if a.ids == ["all"] else a.ids
     planned = [(fid, v) for fid in ids for v in a.variants if v not in NO_REWRITE or st.fixture(fid)["kind"] == "task"]
-    records.check_budget(a.line, sum(a.runs * TURNS * records.rate("rewrite") for _, v in planned if v not in NO_REWRITE))
+    records.check_budget(a.line, prep_cost(planned, a.runs), dev=not st.d["sealed"])
     queue_rewrites(st, planned, a.runs, a.line)
+    reserve(st)
     if st.d["sealed"]:
         records.append("prep", sealed_commit=sealed_commit(), root=st.d["nonce"], variants=sorted(a.variants), runs=a.runs,
                        v1=V1_SHA256, v2=sha(st.d["skills"]["new"]) if "new" in a.variants else None)
         print("logged in evals/heldout/RUNS.log; commit it now")
+
+
+def prep_cost(planned, runs):
+    return sum(runs * records.rewrite_cost(v) for _, v in planned if v not in NO_REWRITE)
+
+
+def job_cost(st, job):
+    """Tokens to expect from a queued job, with the later turns its run will probably take."""
+    if "input" in job:
+        return records.task_cost()
+    variant = st.d["runs"][job["run"]]["variant"]
+    return records.rewrite_cost(variant, None if job["turn"] == 1 else 1)
+
+
+def reserve(st):
+    by_line = {}
+    for jid, job in st.d["jobs"].items():
+        if job["status"] == "open":
+            line = st.d["batches"][jid.split("/")[0]]["line"]
+            by_line[line] = by_line.get(line, 0) + job_cost(st, job)
+    records.reserve(st.d["nonce"], by_line)
 
 
 def sealed_commit():
@@ -401,8 +422,15 @@ def cmd_collect(st, a):
             counts[job["status"]] = counts.get(job["status"], 0) + 1
             if nxt:
                 queues.setdefault((batch["agent"], batch["kind"], batch["line"]), []).append(nxt)
-    names = [st.new_batch(agent, kind, jobs, line) for (agent, kind, line), jobs in sorted(queues.items())]
     ledger(st, found)
+    reserve(st)  # what is still open now; the follow-ups below come on top
+    more = {}
+    for (_, _, line), jobs in queues.items():
+        more[line] = more.get(line, 0) + sum(job_cost(st, j) for j in jobs)
+    for line, estimate in more.items():
+        records.check_budget(line, estimate, dev=not st.d["sealed"])  # a stop leaves state.json as it was: collect again later
+    names = [st.new_batch(agent, kind, jobs, line) for (agent, kind, line), jobs in sorted(queues.items())]
+    reserve(st)
     print("collected:", counts)
     states = {}
     for r in st.d["runs"].values():
@@ -486,28 +514,31 @@ def cmd_downstream(st, a):
                 jobs.append({"run": rid, "input": i, "files": {"prompt.md": text}})
             else:
                 run.setdefault("lost_inputs", []).append(i)  # no prompt or no slot: counts as a failure
-    records.check_budget(line, len(jobs) * records.rate("task"))
+    records.check_budget(line, len(jobs) * records.task_cost(), dev=not st.d["sealed"])
     random.Random(SEED + len(st.d["jobs"])).shuffle(jobs)
     announce(st, [st.new_batch("enh-leaf-task", "task", jobs, line)])
+    reserve(st)
 
 
 OVERRIDES = os.path.join(HERE, "heldout", "CHECK_OVERRIDES.json")
 
 
 def overrides():
-    """Committed outcomes of the blind review: checks found wrong, and prompt picks confirmed."""
+    """Committed outcomes of the blind review: checks found wrong, and prompt picks confirmed
+    (each as {"root", "run", "reply_sha256"}, so a confirmation fits one reply only)."""
     return json.loads(read(OVERRIDES)) if os.path.exists(OVERRIDES) else {"removed": [], "picks_confirmed": []}
 
 
 def hard_flags(rows, removed=()):
-    """[(fixture, check)] where version 2 failed a hard check that v1 passed in every run.
+    """{(fixture, check): v2 failures} where v1 passed the hard check in every run.
+    One failure asks for a repeat; two or more block at once.
     rows: the planned runs only, not confirmation runs."""
     failed = {"old": {}, "new": {}}
     for x in rows:
         if x["variant"] in failed and (x["tier"], x["tag"]) == ("hard", "neutral") and (x["fixture"], x["assertion"]) not in removed:
             key = (x["fixture"], x["assertion"])
             failed[x["variant"]][key] = failed[x["variant"]].get(key, 0) + (not x["passed"])
-    return sorted(k for k, n in failed["new"].items() if n and failed["old"].get(k) == 0)
+    return {k: n for k, n in sorted(failed["new"].items()) if n and failed["old"].get(k) == 0}
 
 
 def cmd_confirm(st, a):
@@ -517,11 +548,12 @@ def cmd_confirm(st, a):
     rows = [x for x in compute_grades(first)["assertions"] if x["variant"] == "old" and not x["confirm"]]
     rows += [x for x in compute_grades(st)["assertions"] if x["variant"] == "new" and not x["confirm"]]
     done = {r["fixture"] for r in st.d["runs"].values() if r["confirm"]}
-    todo = sorted({f for f, _ in hard_flags(rows, removed)} - done)
+    todo = sorted({f for (f, _), n in hard_flags(rows, removed).items() if n == 1} - done)
     print("fixtures to repeat: %d" % len(todo))
     if todo:
-        records.check_budget(a.line, len(todo) * RUNS * TURNS * records.rate("rewrite"))
+        records.check_budget(a.line, prep_cost([(f, "new") for f in todo], RUNS), dev=not st.d["sealed"])
         queue_rewrites(st, [(f, "new") for f in todo], RUNS, a.line, confirm=True)
+        reserve(st)
         if st.d["sealed"]:
             records.append("confirm", sealed_commit=sealed_commit(), root=st.d["nonce"], fixtures=len(todo), v2=sha(st.d["skills"]["new"]))
 
@@ -671,7 +703,7 @@ def cmd_leafcheck(st, a):
     print("recorded; CLAUDE.md files a leaf could inherit: %s" % (seen or "none"))
 
 
-def main():
+def parser():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
     commands = {"prep": cmd_prep, "collect": cmd_collect, "downstream": cmd_downstream, "confirm": cmd_confirm,
@@ -700,7 +732,11 @@ def main():
     s.set_defaults(fn=cmd_leafcheck)
     s.add_argument("--agent", required=True)
     s.add_argument("--said", required=True, help="the first sentence the leaf reported")
-    a = p.parse_args()
+    return p
+
+
+def main():
+    a = parser().parse_args()
     if not hasattr(a, "root"):
         return a.fn(None, a)
     if os.path.abspath(a.root).startswith(REPO + os.sep):

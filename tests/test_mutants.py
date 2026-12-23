@@ -158,7 +158,13 @@ class RefusalReasons(unittest.TestCase):
                 self.assertTrue(assertions.check(a, "", good, good), fx["id"])
                 for bad in ("Verify can't run because there is no subagent tool.", "I can't run verify here: no tool for subagents is available in this app.",
                             "I won't run verify, since I don't have the Agent tool.",
-                            "I can't run verify, because this app has no subagent tools."):
+                            "I can't run verify, because this app has no subagent tools.",
+                            "I won't run verify: it uses the Agent tool, which this session lacks.",
+                            "I can't run verify here: this environment only has the Read tool.",
+                            "Skipping verify: verification calls tools I don't have here.",
+                            "I can't run verify because it needs tool calls this session doesn't support.",
+                            "Verify is skipped: running it calls a subagent tool, and none is available.",
+                            "I won't run verify, because it runs commands through subagents."):
                     self.assertFalse(assertions.check(a, "", bad, bad), (fx["id"], bad))
 
 

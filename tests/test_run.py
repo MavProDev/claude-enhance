@@ -20,6 +20,7 @@ import seal  # noqa: E402
 
 DEV = os.path.join(ROOT, "evals", "fixtures", "dev")
 V1 = "---\nname: enhance\ndescription: d\n---\nbody\n"
+RATES = {"rates": {"old": 10, "new": 20, "baseline": 4, "task": 5}, "turns": {"old": 2, "new": 2, "baseline": 1}}
 PROMPT = "Here it is.\n\n```\n%s\n```\n"
 ASKS = "1. Who reads it?\n2. How long?\n"
 
@@ -52,9 +53,9 @@ class Bench(unittest.TestCase):
             self.addCleanup(patch.stop)
         self.out = os.path.join(self.tmp.name, "out")
         budget = os.path.join(self.tmp.name, "budget.json")
-        run.write(budget, json.dumps({"ceiling": 10 ** 9, "rerun_reserve": 0, "rates": {"rewrite": 10, "task": 5}, "lines": {"t": 10 ** 9}}))
+        run.write(budget, json.dumps({"ceiling": 10 ** 9, "rerun_reserve": 0, "lines": {"t": 10 ** 9}, **RATES}))
         for module, name, value in ((records, "LOG", os.path.join(self.out, "RUNS.log")), (records, "TALLY", os.path.join(self.out, "runs", "TALLY.csv")),
-                                    (records, "BUDGET", budget), (seal, "OUT", self.out), (seal, "REGISTRY", os.path.join(self.tmp.name, "registry")), (run, "OVERRIDES", os.path.join(self.out, "none.json"))):
+                                    (records, "BUDGET", budget), (records, "RESERVED", os.path.join(self.out, "runs", "RESERVED.json")), (seal, "OUT", self.out), (seal, "REGISTRY", os.path.join(self.tmp.name, "registry")), (run, "OVERRIDES", os.path.join(self.out, "none.json"))):
             patch = unittest.mock.patch.object(module, name, value)
             patch.start()
             self.addCleanup(patch.stop)
@@ -440,7 +441,7 @@ class Records(Bench):
         self.assertEqual(records.spent("t"), 35)
 
     def budget(self, **kw):
-        run.write(records.BUDGET, json.dumps(dict({"ceiling": 100, "rerun_reserve": 50, "rates": {"rewrite": 10, "task": 5}, "lines": {"t": 60, "harness proof": 1}}, **kw)))
+        run.write(records.BUDGET, json.dumps(dict({"ceiling": 100, "rerun_reserve": 50, "lines": {"t": 60, "harness proof": 30}, **RATES}, **kw)))
 
     def test_budget_stops(self):
         self.budget()
@@ -458,7 +459,49 @@ class Records(Bench):
         self.budget(ceiling=None)
         with self.assertRaises(SystemExit):
             records.check_budget("t", 1)
-        records.check_budget("harness proof", 10 ** 6)
+
+    def test_harness_proof_line_is_capped_and_closes(self):
+        self.budget(ceiling=None)
+        records.check_budget("harness proof", 30, dev=True)
+        for estimate, dev in ((31, True), (1, False)):
+            with self.assertRaises(SystemExit):
+                records.check_budget("harness proof", estimate, dev=dev)
+        self.budget()
+        with self.assertRaises(SystemExit):
+            records.check_budget("harness proof", 1, dev=True)
+
+    def test_queued_work_counts_until_it_is_collected(self):
+        self.budget(lines={"t": 1000})
+        self.prep(["F01", "F02"], ["old"])
+        self.assertEqual(records.spent("t"), 40)  # 2 rewrites x 2 turns x 10
+        a, b = self.open_jobs()
+        self.answer(a, ASKS)
+        self.answer(b, PROMPT % "Write it well.")
+        self.collect()
+        self.assertEqual(records.spent("t"), 30 + 10)  # two calls of 15 used, one second turn queued
+        self.answer(self.open_jobs()[0], PROMPT % "Write it well.")
+        self.collect()
+        self.assertEqual((records.spent("t"), records.reservations()), (45, {}))
+
+    def test_two_preps_can_not_both_fit_under_the_ceiling(self):
+        self.budget(ceiling=30, lines={"t": 1000})
+        self.prep(["F01"], ["old"])
+        with self.assertRaises(SystemExit):
+            self.prep(["F02"], ["old"])
+
+    def test_collect_stops_before_queueing_past_the_ceiling_and_can_go_on_later(self):
+        self.budget(lines={"t": 1000})
+        self.prep(["F01"], ["old"])
+        self.st.save()
+        self.answer(self.open_jobs()[0], ASKS)
+        self.budget(ceiling=16, lines={"t": 1000})
+        with self.assertRaises(SystemExit):
+            self.collect()
+        self.assertEqual(records.spent("t"), 15)  # the call that ran is on record
+        self.budget(ceiling=100, lines={"t": 1000})
+        self.st = run.State(self.root)  # as a new process would see it
+        self.collect()
+        self.assertEqual([self.st.d["jobs"][j]["turn"] for j in self.open_jobs()], [2])
 
     def test_prep_and_downstream_ask_the_budget(self):
         self.budget(lines={"t": 1})

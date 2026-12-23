@@ -4,7 +4,7 @@ What was checked before any counted run. Commands assume the repo root.
 
 ## 1. Graders can fail
 
-`python3 -I -m unittest discover -s tests` : 183 tests, all pass. Among them:
+`python3 -I -m unittest discover -s tests` : 193 tests, all pass. Among them:
 
 | What | Count | Source of the good text |
 |---|---|---|
@@ -23,6 +23,7 @@ One mutant found a weak dev grader: T3's unit tests accepted a palindrome functi
 | Before the orchestrator's review | 31 | 26 | all (2 were faulty sabotages) |
 | Orchestrator's review | see `audit/reviews/round-6.md` | 12 got through | repeated below |
 | After its fixes, including those 12 | 43 | 40 | 42; the last one behaves the same as the correct code |
+| After its re-check (`audit/reviews/round-7.md`) | 18 | 15 | all |
 
 An unchanged control copy passed each time.
 
@@ -52,7 +53,7 @@ old      hard-neutral 21/21  soft-neutral 0/0  style 4/5  feature 2/14  downstre
   failed: F01-old-1 tagset_subset_empty hard style
 ```
 
-Ledgers: `evals/runs/dry-run-1.csv` (11 calls, 111,030 tokens, an older runner; source of the real outputs in section 1) and `evals/runs/dry-run-2.csv` (this one). Totals for every run so far, pilots included: `evals/runs/TALLY.csv`, 75 calls and 853,194 tokens. These files were rebuilt from the leaf transcripts after the runs.
+Ledgers: `evals/runs/dry-run-1.csv` (11 calls, 111,030 tokens, an older runner; source of the real outputs in section 1) and `evals/runs/dry-run-2.csv` (this one). Totals for every run so far, pilots and one later cost check included: `evals/runs/TALLY.csv`, 76 calls and 863,052 tokens. The dry-run files were rebuilt from the leaf transcripts after the runs.
 
 The extraction code changed after these runs. Replayed on all 7 stored rewrites, the final code picks the same prompt each time.
 
@@ -62,7 +63,7 @@ What it exercised: a reply with questions, then fixed answers, then a prompt (F0
 - v1's questions weren't recognised, because each had a hint after the "?".
 - Neither of v1's first two rewrites labelled its prompt. The old rule scored both as "no deliverable".
 
-**Reviews.** A separate reviewer found 26 problems (`audit/reviews/harness-eval-soundness.md`). The orchestrator's review then found 43 more, some of them in those fixes (`audit/reviews/round-6.md`).
+**Reviews.** A separate reviewer found 26 problems (`audit/reviews/harness-eval-soundness.md`). The orchestrator's review then found 43 more, some of them in those fixes (`audit/reviews/round-6.md`), and its re-check 13 smaller ones (`audit/reviews/round-7.md`).
 
 **Not yet run with real leaves:** the repeat step (`run.py confirm`), the retry path, `sanity` and `gate.py`. They are tested from transcript files only.
 

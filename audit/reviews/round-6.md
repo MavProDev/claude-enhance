@@ -67,4 +67,4 @@
 
 ## One place I didn't follow a ruling to the letter (accepted 2026-12-23)
 
-**R4 asks for two things that can't both hold:** zero tolerance wherever v1 is clean, and a whole-gate false-fail rate of 10% or less. If either version slips in 1% of rewrites, blocking on a single slip blocks a sound v2 about 21% of the time by itself. I kept the 10% target and made a single slip trigger 3 more rewrites. The cost: a defect in 10% of one fixture's rewrites blocks v2 7.3% of the time, against 27.1% if one slip were enough. Slips that don't repeat are printed and must be disclosed.
+**R4 asks for two things that can't both hold:** zero tolerance wherever v1 is clean, and a whole-gate false-fail rate of 10% or less. If either version slips in 1% of rewrites, blocking on a single slip blocks a sound v2 about 21% of the time by itself. I kept the 10% target and made a single slip trigger 3 more rewrites. The cost: a defect in 10% of one fixture's rewrites blocks v2 7.3% of the time, against 27.1% if one slip were enough. (Round 7 raised this to 9.4%.) Slips that don't repeat are printed and must be disclosed.

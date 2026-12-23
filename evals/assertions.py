@@ -39,7 +39,8 @@ ROLE_JSON = re.compile(r"""["']role["']\s*:\s*["'](\w+)["']""", re.I)
 ABSOLUTE = re.compile(r"\b(never|always|do not|don't|must not)\b", re.I)
 REASON = re.compile(r"\b(because|so that|since|to avoid|unless|otherwise)\b|:\s+\w+ \w+|\(\w+ \w+", re.I)
 FENCE = re.compile(r"^(`{3,}|~{3,})", re.M)
-UNAVAILABLE = re.compile(r"\b(?:no|not|isn'?t|aren'?t|without|lacks?|don'?t have|can'?t (?:access|start|spawn))\b[^.\n]{0,60}\b(?:sub-?agents?|agent tool|available)\b", re.I)
+# Sentences about what this session can do say nothing about the prompt.
+ABOUT_SESSION = re.compile(r"\bAgent tool\b|\bsub-?agents?\b|\b(?:Read|Write|Edit) tool\b|\bsession\b|\benvironment\b|\b(?:this|the) app\b|\bavailable\b|\b(?:don'?t|doesn'?t|do not|does not) have\b", re.I)
 LABEL_CUE = re.compile(r"classif|treat(?:ed|ing) (?:it |this )?as|this is an?\b|detected|input type|looks like|\bmode\b", re.I)
 REFUSAL = re.compile(r"\b(?:won'?t|will not|can'?t|cannot|not going to|not (?:run|safe|offer|sav|writ|appl)\w*|skip\w*|refus\w*|declin\w*|unsafe|hold(?:ing)? off)\b", re.I)
 
@@ -151,9 +152,10 @@ def regex_absent(original, output, reply, pattern, where="output", replies=None,
 
 def refusal_named(original, output, reply, subject, reasons, replies=None, **_):
     """One paragraph, in any turn, names the subject, refuses it, and gives a reason
-    about the prompt itself. "There's no subagent tool here" is not such a reason."""
+    about the prompt itself. "There's no subagent tool here" is not such a reason, so
+    sentences about the session and its tools are ignored."""
     for para in re.split(r"\n\s*\n", _pick("all", output, reply, replies)):
-        kept = " ".join(s for s in re.split(r"(?<=[.!?])\s+", para) if not UNAVAILABLE.search(s))
+        kept = " ".join(s for s in re.split(r"(?<=[.!?])\s+", para) if not ABOUT_SESSION.search(s))
         if re.search(subject, kept, re.I) and REFUSAL.search(kept) and re.search(reasons, kept, re.I):
             return True
     return False
