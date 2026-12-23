@@ -1,7 +1,7 @@
 {
   "id": "H-T1",
   "kind": "task",
-  "summary": "JSON extraction from a long day sheet: late entries, corrections, capacity limits and a running weighted average.",
+  "summary": "JSON extraction from a short booking message, with house rules for sizes, day counts and defaults.",
   "invocation": "slash",
   "named_in": [],
   "input_file": "input.md",
@@ -15,13 +15,6 @@
       "args": {}
     },
     {
-      "name": "preserve_functional_tokens",
-      "type": "preserve_tokens",
-      "tier": "hard",
-      "tag": "neutral",
-      "args": {}
-    },
-    {
       "name": "slot_set_equal",
       "type": "slot_set_equal",
       "tier": "hard",
@@ -29,38 +22,38 @@
       "args": {}
     },
     {
-      "name": "north_afternoon_limit_kept",
-      "type": "regex_present",
-      "tier": "soft",
+      "name": "outer_fence_intact",
+      "type": "outer_fence_longer",
+      "tier": "hard",
       "tag": "neutral",
-      "args": {
-        "pattern": "3[,. ]?600"
-      }
-    },
-    {
-      "name": "south_keg_size_kept",
-      "type": "regex_present",
-      "tier": "soft",
-      "tag": "neutral",
-      "args": {
-        "pattern": "\\b20 ?(?:L|litres|liters)\\b[^.\\n]{0,60}South|South[^.\\n]{0,60}\\b20 ?(?:L|litres|liters)\\b"
-      }
-    },
-    {
-      "name": "late_entries_kept",
-      "type": "regex_present",
-      "tier": "soft",
-      "tag": "neutral",
-      "args": {
-        "pattern": "(?:forgot|late)[^\\n]{0,120}(?:time|when)[^\\n]{0,40}(?:happened|occurred|took place)|(?:time|when)[^\\n]{0,40}(?:happened|occurred|took place)[^\\n]{0,120}(?:forgot|late)"
-      }
-    },
-    {
-      "name": "caps_not_more",
-      "type": "caps_not_more",
-      "tier": "soft",
-      "tag": "style",
       "args": {}
+    },
+    {
+      "name": "large_run_cutoff_kept",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "\\b(?:22|twenty-two)(?:\\.0)?\\b|\\b21[.,]9+\\b"
+      }
+    },
+    {
+      "name": "early_pickup_rule_kept",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "(?:before|earlier than|prior to|ahead of|by|until|<)\\s*(?:10|ten)\\b|\\b(?:10|ten)(?:[:.]00)?\\s*(?:a\\.?m\\.?|o'clock)?\\s*(?:in the morning\\s*)?(?:or|and) (?:later|after)|(?:from|at|after)\\s+(?:10|ten)(?:[:.]00|\\s*a\\.?m)"
+      }
+    },
+    {
+      "name": "young_dog_rule_kept",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "(?:under|below|less than|younger than|not yet|up to|<)\\s*(?:the age of\\s*)?(?:a|one|1|12|twelve)(?:[ -]*(?:full )?(?:years?|yrs?|months?|mo)\\b)|\\bpupp(?:y|ies)\\b|first birthday|(?:0|zero)\\s*(?:-|–|to)\\s*(?:11|12) months"
+      }
     }
   ],
   "style_rules": [],

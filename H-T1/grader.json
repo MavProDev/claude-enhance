@@ -2,34 +2,8 @@
   "type": "json_fields",
   "description": "all_fields_equal",
   "args": {
-    "fields": [
-      "north_l",
-      "south_l",
-      "west_l",
-      "east_l",
-      "north_brix",
-      "south_brix",
-      "west_brix",
-      "east_brix",
-      "north_peak_l",
-      "drained_l",
-      "short_draws",
-      "worst_loss_time",
-      "last_load_west"
-    ],
-    "number_fields": [
-      "north_l",
-      "south_l",
-      "west_l",
-      "east_l",
-      "north_brix",
-      "south_brix",
-      "west_brix",
-      "east_brix",
-      "north_peak_l",
-      "drained_l",
-      "short_draws"
-    ],
-    "number_tolerance": 0.001
+    "fields": ["name", "run", "days", "meals", "meds"],
+    "number_fields": ["days", "meals"],
+    "number_tolerance": 0.0
   }
 }

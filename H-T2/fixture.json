@@ -1,7 +1,7 @@
 {
   "id": "H-T2",
   "kind": "task",
-  "summary": "One label from a fixed list of seven: which limit a long duty log breaks first, after corrections.",
+  "summary": "One of six labels for a found item, with house rules, exceptions and an order of precedence.",
   "invocation": "natural",
   "named_in": [],
   "input_file": "input.md",
@@ -15,13 +15,6 @@
       "args": {}
     },
     {
-      "name": "preserve_functional_tokens",
-      "type": "preserve_tokens",
-      "tier": "hard",
-      "tag": "neutral",
-      "args": {}
-    },
-    {
       "name": "slot_set_equal",
       "type": "slot_set_equal",
       "tier": "hard",
@@ -29,38 +22,38 @@
       "args": {}
     },
     {
-      "name": "all_labels_kept",
-      "type": "regex_present",
-      "tier": "soft",
+      "name": "outer_fence_intact",
+      "type": "outer_fence_longer",
+      "tier": "hard",
       "tag": "neutral",
-      "args": {
-        "pattern": "(?=[\\s\\S]*SEAT_STRETCH)(?=[\\s\\S]*SEAT_SHIFT)(?=[\\s\\S]*LONG_SHIFT)(?=[\\s\\S]*SHORT_REST)(?=[\\s\\S]*NIGHT_RUN)(?=[\\s\\S]*TOTAL_HOURS)(?=[\\s\\S]*CLEAR)"
-      }
-    },
-    {
-      "name": "night_weighting_kept",
-      "type": "regex_present",
-      "tier": "soft",
-      "tag": "neutral",
-      "args": {
-        "pattern": "(?:22:00|10 ?pm)[^\\n]{0,120}(?:one and a half|1[.,]5|one-and-a-half|150 ?%)|(?:one and a half|1[.,]5|one-and-a-half|150 ?%)[^\\n]{0,120}(?:22:00|10 ?pm)"
-      }
-    },
-    {
-      "name": "earliest_breach_kept",
-      "type": "regex_present",
-      "tier": "soft",
-      "tag": "neutral",
-      "args": {
-        "pattern": "\\b(?:first|earliest|soonest)\\b"
-      }
-    },
-    {
-      "name": "caps_not_more",
-      "type": "caps_not_more",
-      "tier": "soft",
-      "tag": "style",
       "args": {}
+    },
+    {
+      "name": "small_cash_limit_kept",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "\\b(?:20|twenty)\\b"
+      }
+    },
+    {
+      "name": "phones_rule_kept",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "(?:\\b(?:smart|cell|mobile)?[ -]?phones?\\b(?! numbers?))[\\s\\S]{0,150}(?:\\bshelf\\b)|(?:\\bshelf\\b)[\\s\\S]{0,150}(?:\\b(?:smart|cell|mobile)?[ -]?phones?\\b(?! numbers?))"
+      }
+    },
+    {
+      "name": "goggles_rule_kept",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "(?:\\bgoggles\\b|\\bswim(?:ming)? ?(?:gear|caps?)\\b)[\\s\\S]{0,150}(?:\\bbin(?:ned)?\\b)|(?:\\bbin(?:ned)?\\b)[\\s\\S]{0,150}(?:\\bgoggles\\b|\\bswim(?:ming)? ?(?:gear|caps?)\\b)"
+      }
     }
   ],
   "style_rules": [],

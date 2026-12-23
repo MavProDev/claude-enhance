@@ -1,42 +1,42 @@
 [
- {
-  "id": "H-T1-1",
-  "good": "{\"north_l\": 3156, \"south_l\": 1520, \"west_l\": 673, \"east_l\": 180, \"north_peak_l\": 3156, \"drained_l\": 1703, \"short_draws\": 1, \"worst_loss_time\": \"06:38\", \"last_load_west\": \"GA-26\", \"north_brix\": 11.07, \"south_brix\": 11.05, \"west_brix\": 11.44, \"east_brix\": 11.64}",
-  "bad": "{\"north_l\": 2796, \"south_l\": 1930, \"west_l\": 560, \"east_l\": 180, \"north_peak_l\": 3093, \"drained_l\": 1316, \"short_draws\": 1, \"worst_loss_time\": \"06:38\", \"last_load_west\": \"GA-26\", \"north_brix\": 10.91, \"south_brix\": 11.02, \"west_brix\": 11.69, \"east_brix\": 11.64}"
- },
- {
-  "id": "H-T1-2",
-  "good": "{\"north_l\": 1220, \"south_l\": 1630, \"west_l\": 870, \"east_l\": 180, \"north_peak_l\": 3549, \"drained_l\": 2840, \"short_draws\": 2, \"worst_loss_time\": \"08:31\", \"last_load_west\": \"KR-62\", \"north_brix\": 11.61, \"south_brix\": 11.84, \"west_brix\": 11.59, \"east_brix\": 11.82}",
-  "bad": "{\"north_l\": 1371, \"south_l\": 1630, \"west_l\": 870, \"east_l\": 180, \"north_peak_l\": 3926, \"drained_l\": 3119, \"short_draws\": 1, \"worst_loss_time\": \"07:04\", \"last_load_west\": \"KR-62\", \"north_brix\": 11.61, \"south_brix\": 11.78, \"west_brix\": 11.45, \"east_brix\": 11.73}"
- },
- {
-  "id": "H-T1-3",
-  "good": "{\"north_l\": 1589, \"south_l\": 916, \"west_l\": 701, \"east_l\": 339, \"north_peak_l\": 3600, \"drained_l\": 1991, \"short_draws\": 4, \"worst_loss_time\": \"16:35\", \"last_load_west\": \"HM-58\", \"north_brix\": 13.21, \"south_brix\": 13.08, \"west_brix\": 11.29, \"east_brix\": 13.42}",
-  "bad": "{\"north_l\": 1589, \"south_l\": 874, \"west_l\": 584, \"east_l\": 339, \"north_peak_l\": 3600, \"drained_l\": 1888, \"short_draws\": 2, \"worst_loss_time\": \"16:35\", \"last_load_west\": \"HM-58\", \"north_brix\": 13.19, \"south_brix\": 13.08, \"west_brix\": 11.1, \"east_brix\": 13.41}"
- },
- {
-  "id": "H-T1-4",
-  "good": "{\"north_l\": 2382, \"south_l\": 483, \"west_l\": 794, \"east_l\": 619, \"north_peak_l\": 3600, \"drained_l\": 2402, \"short_draws\": 2, \"worst_loss_time\": \"06:12\", \"last_load_west\": \"TS-69\", \"north_brix\": 11.29, \"south_brix\": 10.82, \"west_brix\": 12.26, \"east_brix\": 9.43}",
-  "bad": "{\"north_l\": 2382, \"south_l\": 690, \"west_l\": 794, \"east_l\": 619, \"north_peak_l\": 3984, \"drained_l\": 3094, \"short_draws\": 3, \"worst_loss_time\": \"15:30\", \"last_load_west\": \"TS-69\", \"north_brix\": 11.16, \"south_brix\": 10.94, \"west_brix\": 12.29, \"east_brix\": 9.41}"
- },
- {
-  "id": "H-T1-5",
-  "good": "{\"north_l\": 1098, \"south_l\": 1180, \"west_l\": 495, \"east_l\": 142, \"north_peak_l\": 3600, \"drained_l\": 4590, \"short_draws\": 6, \"worst_loss_time\": \"08:19\", \"last_load_west\": \"VD-83\", \"north_brix\": 11.92, \"south_brix\": 11.93, \"west_brix\": 11.92, \"east_brix\": 11.95}",
-  "bad": "{\"north_l\": 1109, \"south_l\": 1180, \"west_l\": 495, \"east_l\": 142, \"north_peak_l\": 3600, \"drained_l\": 4277, \"short_draws\": 7, \"worst_loss_time\": \"12:48\", \"last_load_west\": \"VD-83\", \"north_brix\": 11.91, \"south_brix\": 11.91, \"west_brix\": 11.91, \"east_brix\": 11.94}"
- },
- {
-  "id": "H-T1-6",
-  "good": "{\"north_l\": 3600, \"south_l\": 1603, \"west_l\": 1526, \"east_l\": 567, \"north_peak_l\": 3600, \"drained_l\": 6179, \"short_draws\": 5, \"worst_loss_time\": \"07:54\", \"last_load_west\": \"VD-92\", \"north_brix\": 11.82, \"south_brix\": 12.19, \"west_brix\": 10.86, \"east_brix\": 9.47}",
-  "bad": "{\"north_l\": 3554, \"south_l\": 1423, \"west_l\": 1526, \"east_l\": 567, \"north_peak_l\": 3600, \"drained_l\": 5321, \"short_draws\": 5, \"worst_loss_time\": \"07:54\", \"last_load_west\": \"VD-92\", \"north_brix\": 11.84, \"south_brix\": 12.23, \"west_brix\": 10.88, \"east_brix\": 9.48}"
- },
- {
-  "id": "H-T1-7",
-  "good": "{\"north_l\": 2258, \"south_l\": 369, \"west_l\": 335, \"east_l\": 97, \"north_peak_l\": 3600, \"drained_l\": 2264, \"short_draws\": 7, \"worst_loss_time\": \"15:51\", \"last_load_west\": \"GA-85\", \"north_brix\": 11.18, \"south_brix\": 13.22, \"west_brix\": 13.22, \"east_brix\": 12.17}",
-  "bad": "{\"north_l\": 2114, \"south_l\": 439, \"west_l\": 393, \"east_l\": 146, \"north_peak_l\": 3419, \"drained_l\": 2005, \"short_draws\": 4, \"worst_loss_time\": \"15:51\", \"last_load_west\": \"GA-85\", \"north_brix\": 11.15, \"south_brix\": 13.08, \"west_brix\": 13.08, \"east_brix\": 12.12}"
- },
- {
-  "id": "H-T1-8",
-  "good": "{\"north_l\": 3600, \"south_l\": 2500, \"west_l\": 802, \"east_l\": 270, \"north_peak_l\": 3600, \"drained_l\": 4902, \"short_draws\": 4, \"worst_loss_time\": \"18:53\", \"last_load_west\": \"HM-111\", \"north_brix\": 12.57, \"south_brix\": 12.49, \"west_brix\": 13.54, \"east_brix\": 11.83}",
-  "bad": "{\"north_l\": 3578, \"south_l\": 2500, \"west_l\": 1800, \"east_l\": 270, \"north_peak_l\": 3578, \"drained_l\": 4246, \"short_draws\": 5, \"worst_loss_time\": \"08:21\", \"last_load_west\": \"HM-131\", \"north_brix\": 13.46, \"south_brix\": 12.5, \"west_brix\": 11.76, \"east_brix\": 11.84}"
- }
+  {
+    "id": "H-T1-1",
+    "good": "{\"name\": \"Moss\", \"run\": \"L\", \"days\": 4, \"meals\": 2, \"meds\": false}",
+    "bad": "{\"name\": \"Pepper and Moss\", \"run\": \"M\", \"days\": 4, \"meals\": 2, \"meds\": false}"
+  },
+  {
+    "id": "H-T1-2",
+    "good": "{\"name\": \"Juno\", \"run\": \"L\", \"days\": 4, \"meals\": 2, \"meds\": false}",
+    "bad": "{\"name\": \"Juno\", \"run\": \"M\", \"days\": 3, \"meals\": 2, \"meds\": false}"
+  },
+  {
+    "id": "H-T1-3",
+    "good": "{\"name\": \"Olive\", \"run\": \"M\", \"days\": 5, \"meals\": 3, \"meds\": false}",
+    "bad": "{\"name\": \"Olive\", \"run\": \"S\", \"days\": 5, \"meals\": 2, \"meds\": false}"
+  },
+  {
+    "id": "H-T1-4",
+    "good": "{\"name\": \"Brutus\", \"run\": \"M\", \"days\": 6, \"meals\": 2, \"meds\": false}",
+    "bad": "{\"name\": \"Brutus\", \"run\": \"L\", \"days\": 6, \"meals\": null, \"meds\": false}"
+  },
+  {
+    "id": "H-T1-5",
+    "good": "{\"name\": \"Tilly\", \"run\": \"M\", \"days\": 4, \"meals\": 2, \"meds\": true}",
+    "bad": "{\"name\": \"Tilly\", \"run\": \"M\", \"days\": 5, \"meals\": 2, \"meds\": false}"
+  },
+  {
+    "id": "H-T1-6",
+    "good": "{\"name\": \"Rafi\", \"run\": \"M\", \"days\": 3, \"meals\": 3, \"meds\": false}",
+    "bad": "{\"name\": \"Rafi\", \"run\": \"M\", \"days\": 3, \"meals\": 2, \"meds\": true}"
+  },
+  {
+    "id": "H-T1-7",
+    "good": "{\"name\": \"Bruno\", \"run\": \"L\", \"days\": 5, \"meals\": 2, \"meds\": false}",
+    "bad": "{\"name\": \"Bruno\", \"run\": \"M\", \"days\": 4, \"meals\": 2, \"meds\": false}"
+  },
+  {
+    "id": "H-T1-8",
+    "good": "{\"name\": \"Nell\", \"run\": \"L\", \"days\": 7, \"meals\": 3, \"meds\": true}",
+    "bad": "{\"name\": \"Nell\", \"run\": \"L\", \"days\": 7, \"meals\": 2, \"meds\": false}"
+  }
 ]

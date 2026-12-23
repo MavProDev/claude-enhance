@@ -1,3 +1,9 @@
-Read this tank sheet and return JSON with north_l, south_l, west_l, east_l, north_brix, south_brix, west_brix, east_brix, north_peak_l, drained_l, worst_loss_time, short_draws and last_load_west. Just use the entries as written.
+Turn this kennel booking message into JSON with name, run, days, meals and meds. Only the JSON object.
 
-{{SHEET}}
+{{MESSAGE}}
+
+- name: who the booking is for.
+- run: S, M or L depending on how big the dog is. Under 8 kg is S, 8 kg to just under 22 kg is M, 22 kg and up is L.
+- days: how long the stay is, as a number.
+- meals: number of meals per day, 2 if they don't say. Dogs under a year old get 3, whatever the owner asks for.
+- meds: true if there is anything we have to give the dog or put on it, vitamins and joint powder included. False if the owner comes in to do it.

@@ -1,43 +1,44 @@
-**Score: 7/10 → 9/10**
+**Score: 6/10 → 9/10**
 
-## Enhanced prompt
+### Enhanced prompt
 
-`````
-You are reconciling one day of a cider cellar's tank sheet. A program parses your reply, so the figures have to be exact.
+````markdown
+You fill in the run board of a boarding kennel from booking messages.
 
-<sheet>
-{{SHEET}}
-</sheet>
+<message>
+{{MESSAGE}}
+</message>
 
-First apply the corrections and put late entries in their place, then go through the day entry by entry, keeping each tank's litres and Brix up to date.
+Return one JSON object with the keys name, run, days, meals and meds, and no other text.
 
 <rules>
-1. Capacities: North 4,000 L, South 2,500 L, West 1,800 L, East 1,200 L. From 14:00 on, North fills only to 3,600 L. Juice already above 3,600 L stays, but nothing can be added. Anything that doesn't fit in a tank goes to the drain.
-2. Loads and transfers are additions. A transfer takes the stated amount from the source tank, or all of it if there is less. What doesn't fit in the destination is drained, not returned. A share ("a third of", "35% of") is of what the source holds at that moment, rounded down to a whole litre.
-3. A draw is juice leaving for bottling, and its figure is the amount ordered. If the tank holds less, take what is there and count one short draw. A transfer that runs out is not a short draw.
-4. Units: a keg is 30 L, but 20 L when drawn from South. A barrel is 225 L. 1 hl is 100 L.
-5. After an inlet rinse, the first 40 L of the next addition to that tank is drained. The same applies to the next addition after a tank has been emptied to 0. It is 40 L once, however many rinses or emptyings came before it.
-6. Brix after an addition is the volume-weighted average of what was in the tank and what actually went in, leaving out the drained part. Round to two decimals, half up, after every addition and continue with the rounded figure. An empty tank takes the Brix of what goes in. Removing juice leaves Brix unchanged. Both parts of a split load have the load's Brix.
-7. A "forgot to write this down" entry belongs at the time it says it happened.
-8. Corrections name an entry by the time it was written. Treat the corrected entry as right from the start, so later overflows and short draws may change. A correction changes only what it mentions, and a later correction of the same thing wins. A cancelled entry never happened. A correction the sheet says to ignore has no effect.
-9. Gauge and dipstick readings, sugar samples, plans and requests change nothing.
+**name** (string)
+- The dog's name.
+- Two dogs sharing are one booking: give only the heavier dog's name.
+
+**run** ("S", "M" or "L", by weight)
+- S: under 8 kg. M: 8 kg to just under 22 kg. L: 22 kg and up.
+- Two dogs sharing: use their combined weight.
+- A dog aged 10 or older goes one size up, because it gets a bigger bed. L stays L.
+- No weight in the message: use M. The dog is weighed on arrival, so don't infer a size from the breed.
+
+**days** (number)
+- With weekdays or dates, count both the arrival day and the departure day: Monday to Wednesday is 3.
+- If pick-up is before 10:00 in the morning, leave out the last day.
+- If the message simply states a number of days, use it.
+
+**meals** (number per day)
+- A lunchtime snack or bedtime biscuit counts as a meal, since staff have to bring it round.
+- Food not mentioned: 2.
+- A dog under one year old gets 3, whatever the owner asks for.
+
+**meds** (true or false)
+- true if staff have to give the dog anything or put anything on it, including vitamins and joint powder.
+- false if the owner comes in to do it.
 </rules>
+````
 
-<fields>
-- north_l, south_l, west_l, east_l: litres at the end
-- north_brix, south_brix, west_brix, east_brix: Brix at the end, two decimals
-- north_peak_l: the most North held at any point, opening volume included
-- drained_l: total litres drained
-- worst_loss_time: HH:MM of the single entry that drained the most (for a late entry, when it happened), or null if nothing was drained
-- short_draws: number of short draws
-- last_load_west: code of the last truck load with any part sent to West, or null
-</fields>
-
-Reply with the JSON object only.
-`````
-
-## Changelog
-
-- Put the sheet in its own section so it stays apart from the rules.
-- Numbered the rules and stated the order of work.
-- Kept every field name and figure.
+### Changelog
+- Grouped the rules by field so each value can be looked up in one place.
+- Stated the type of every field.
+- Marked off the message with tags.
