@@ -452,12 +452,12 @@ def cmd_grade(st, a):
 
 
 SANITY = os.path.join(HERE, "heldout", "SANITY.json")
-LOW, HIGH = 10, 20  # S-b: original passes, of 24
+LOW = 21  # S-b: original passes, of 24
 
 
 def sanity_verdict(original, degraded):
     """original: passes of 24. degraded: passes of 8. S-a needs a 25-point gap in pass rate."""
-    return {"S-a": original / 24 - degraded / 8 >= 0.25, "S-b": LOW <= original <= HIGH}
+    return {"S-a": original / 24 - degraded / 8 >= 0.25, "S-b": original >= LOW}
 
 
 def cmd_sanity(st, a):
@@ -469,7 +469,7 @@ def cmd_sanity(st, a):
             raise SystemExit("%s: needs 24 original and 8 degraded answers, has %d and %d" % (fid, len(got["original"]), len(got["degraded"])))
         o, d = sum(got["original"]), sum(got["degraded"])
         out[fid] = dict(sanity_verdict(o, d), original=o, degraded=d)
-        print(fid, {k: out[fid][k] for k in ("S-a", "S-b")}, "" if out[fid]["S-b"] else "too easy" if o > HIGH else "too hard")
+        print(fid, {k: out[fid][k] for k in ("S-a", "S-b")})
     if st.d["sealed"]:
         write(SANITY, json.dumps({"sealed_commit": read(os.path.join(HERE, "heldout", "SEALED_COMMIT")).strip(), "tasks": out}, indent=1) + "\n")
 

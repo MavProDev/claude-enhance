@@ -318,8 +318,8 @@ class Downstream(Bench):
 
     def test_sanity_rule(self):
         v = run.sanity_verdict
-        self.assertEqual([v(o, 0)["S-b"] for o in (9, 10, 20, 21)], [False, True, True, False])
-        self.assertEqual([v(12, d)["S-a"] for d in (2, 3)], [True, False])
+        self.assertEqual([v(o, 0)["S-b"] for o in (20, 21, 24)], [False, True, True])
+        self.assertEqual([v(24, d)["S-a"] for d in (6, 7)], [True, False])
 
     def test_original_prompt_skips_the_rewrite(self):
         self.prep(["T1", "F01"], ["original"])

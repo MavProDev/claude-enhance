@@ -53,7 +53,7 @@ v2 is released only if **all three** hold on the held-out set:
 | **G-a soft** | it passes more than `m` fewer neutral soft checks than v1, all fixtures pooled. These are mostly "this requirement survived". Style is reported but can't make up for a lost requirement |
 | **G-b tasks** | it gets at least 8 fewer of 48 answers right than v1, **or** at least 8 fewer than the original prompt |
 
-- `m` = **MARGIN_M**, fixed before any run: the smallest margin with at most 5% false alarms if v1 and v2 both pass 90% of these checks and checks on one rewrite are correlated (0.3). The sealed set has SOFT_N of them per version. If the true rate is lower, false alarms rise; nothing gets easier to pass unnoticed.
+- `m` = **10**, fixed before any run: the smallest margin with at most 5% false alarms if v1 and v2 both pass 90% of these checks and checks on one rewrite are correlated (0.3). The sealed set has 99 of them (33 per round of 8 fixtures) per version. If the true rate is lower, false alarms rise; nothing gets easier to pass unnoticed.
 - **A hard failure stands unless the check is wrong.** v1's hard failures are shown next to v2's, but v1 failing too is no excuse. If v2's output looks right, a separate reviewer sees only the check and the output, not the version. If they find the check wrong, it is fixed and every version is regraded from the stored replies. METHOD.md lists each case.
 - With only one usable task: 24 answers, margin 6. With none, the gate gives no verdict and the owner decides. Only the recorded sanity result can leave a task out.
 - The gate gives no verdict unless every version has exactly 3 finished runs per fixture with every check and answer present. It also refuses to run if the fixtures differ from the sealed manifest or v1 from its hash.
@@ -71,6 +71,15 @@ v2 is released only if **all three** hold on the held-out set:
 | **Catches a 30-point drop** (from 70%) | 97.9% | 95.3% | 91.1% |
 
 With one task (24 answers, margin 6, independent, 70%): 7.1% false alarms; catches a 20-point drop 57.4% of the time.
+
+| G-a soft, 99 checks, margin 10, v1 passing 90% | independent | correlation 0.3 |
+|---|---|---|
+| False alarm, nothing changed | 0.6% | 3.9% |
+| Catches a 10-point drop | 45.1% | 46.3% |
+| Catches a 15-point drop | 79.7% | 72.2% |
+| Catches a 20-point drop | 95.6% | 88.8% |
+
+If both versions pass only 70%, false alarms are 5.2% / 12.4%.
 
 **False alarms on the hard rule.** One wrong hard check in 24 rewrites blocks a sound v2. If good rewrites trip some check by accident 0.5% of the time, that's 11.3% of releases; 1%: 21.4%; 2%: 38.4%. That's why hard checks are limited to failures nobody could argue with, and why the blind review above exists.
 
@@ -121,6 +130,7 @@ Diagnose on dev only. One fix PR, then the release candidate's dev run again. Th
 - **It can miss rare defects.** Something that goes wrong in 1 of 10 rewrites of one kind of file would probably not show up.
 - **It says nothing about prompts unlike the 8 tested,** and nothing about other models than the one that ran it.
 - **"Better than v1" and "beats a plain request" may not be provable with 8 fixtures even if true.** If the rule isn't met, the README gives the counts and makes no claim.
+- **It can miss one kind of broken fence.** If a prompt in a three-backtick fence contains a bare three-backtick block, the reply reads as two separate blocks. It shows up only if the cut-off prompt also lost its input slot or a checked requirement.
 - **Dev results aren't proof.** They're "passed x of 1 or 2 runs".
 - **Triggering and invocation are simulated.** The eval doesn't run the real `/enhance` command in every app.
 

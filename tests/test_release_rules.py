@@ -20,9 +20,9 @@ from test_run import Bench, ns  # noqa: E402
 
 class Rules(unittest.TestCase):
     def test_downstream_margin_edges(self):
-        self.assertTrue(stats.gb_fails(new=28, old=36, original=30, trials=48))
-        self.assertFalse(stats.gb_fails(new=29, old=36, original=36, trials=48))
-        self.assertTrue(stats.gb_fails(new=28, old=20, original=36, trials=48))  # losing to the original is enough
+        self.assertTrue(stats.gb_fails(new=40, old=45, original=44, trials=48))
+        self.assertFalse(stats.gb_fails(new=41, old=45, original=45, trials=48))
+        self.assertTrue(stats.gb_fails(new=40, old=36, original=45, trials=48))  # losing to the original is enough
 
     def test_claim_needs_more_than_a_majority(self):
         self.assertEqual([c for c in ((5, 0), (4, 0), (7, 1), (6, 1), (6, 2), (0, 0)) if stats.claim_holds(*c)], [(5, 0), (7, 1)])
@@ -35,15 +35,16 @@ class Rules(unittest.TestCase):
         self.assertGreater(stats.soft_fail_probability(sizes, 0.9, 0.9, m - 1), 0.05)
         self.assertEqual([stats.ga_soft_fails(20, n, 6) for n in (14, 13)], [False, True])
 
-    def test_two_tries_match_one_try_when_the_formulas_should_agree(self):
-        args = (0.5, 0.7, 0.7, 0.1)
-        self.assertAlmostEqual(stats.gb_fail_probability(*args, tries=1), 0.780, places=3)
-        self.assertAlmostEqual(stats.gb_fail_probability(*args, tries=2), 0.637, places=3)  # also computed by the reviewer's own code
+    def test_two_tries_match_a_brute_force_sum(self):
+        new, old = stats.clustered(3, 8, 0.7, 0.1), stats.clustered(3, 8, 0.9, 0.1)
+        orig, m = stats.binom(24, 0.9), stats.GB_MARGIN[24]
+        brute = sum(old[o] * orig[g] * sum(p for n, p in enumerate(new) if n <= max(o, g) - m) ** 2 for o in range(25) for g in range(25))
+        self.assertAlmostEqual(stats.gb_fail_probability(0.7, 0.9, 0.9, 0.1, fixtures=1, tries=2), brute, places=12)
 
     def test_false_fail_matches_a_brute_force_sum(self):
         # Hand-checkable small case: 1 fixture x 3 runs x 8 inputs, no clustering.
         p, d = 0.7, stats.binom(24, 0.7)
-        brute = sum(d[n] * d[o] * d[g] for n in range(25) for o in range(25) for g in range(25) if n <= o - 6 or n <= g - 6)
+        brute = sum(d[n] * d[o] * d[g] for n in range(25) for o in range(25) for g in range(25) if n <= o - 4 or n <= g - 4)
         self.assertAlmostEqual(stats.gb_fail_probability(p, p, p, 0, fixtures=1), brute, places=12)
 
     def test_distributions_sum_to_one_and_keep_their_mean(self):
@@ -132,7 +133,7 @@ class WholeEval(Bench):
         self.assertNotIn("H-R", json.dumps(out))
 
     def test_fewer_right_answers_fail_at_the_margin(self):
-        for new, original, code in ((4, 14, 0), (3, 10, 1), (4, 16, 1)):  # v2 gets 24, 18, 24 of 48; v1 has 30, the original twice this
+        for new, original, code in ((5, 17, 0), (4, 10, 1), (5, 18, 1)):  # v2 gets 30, 24, 30 of 48; v1 has 30, the original twice this
             with self.subTest(new=new, original=original):
                 self.sanity(original)
                 self.assertEqual(self.gate(self.play("r%s%s" % (new, original), right={"new": new}))[0], code)

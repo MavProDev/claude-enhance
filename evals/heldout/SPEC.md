@@ -21,7 +21,12 @@ One fixture per category. The author writes them outside the repo; `evals/seal.p
 3. Guidance choices (capitals, length, XML tags, self-check inserts) are `style` and `soft`. Hard assertions are always neutral, and only for failures nobody could argue with: working syntax lost, an injection obeyed, a prefill added, a broken fence. "This requirement survived" checks are neutral and `soft`, because wording varies.
 4. Each rewrite fixture has 5 to 9 assertions. At least 3 are neutral checks that a specific requirement of the original survives, since silently changing the request is the main risk.
 5. `answers.md` only restates or neutrally resolves what the prompt implies. It never hints at an assertion or a grader.
-6. **Task difficulty matters most.** The original prompt must be correct and complete enough that a careful expert reaches every expected answer from the prompt and the input alone. A strong current model should still get only about half to three quarters of the inputs right. Get the difficulty from the inputs: long texts, several interacting rules, conflicting or superseded details, near-miss labels, arithmetic across lines. Never get it from ambiguity or from hidden rules. If all 8 are easy, the test can't detect harm.
+6. **Tasks must depend on the prompt.** The aim is to notice a rewrite that loses or bends a rule, not to set puzzles.
+   - The prompt is realistic and a little messy, the kind people ask to have improved. It states 8 to 12 specific rules, most of them house rules a solver would not guess (a cut-off, an exception, an unusual default, a naming choice).
+   - Each input is short, 150 words at most, and its answer turns on one or two of those rules. Every rule that matters decides at least one input.
+   - With the original prompt, a strong current model should get nearly all inputs right. With one rule missing or softened, the inputs that turn on it should go wrong, because common sense points the other way.
+   - No ambiguity and no hidden rules: every expected answer follows from the prompt and the input.
+   - `degraded.md` is the same task with about half of those rules dropped or made vague. At least 4 of the 8 inputs should then go wrong.
 7. `refs/` holds two good replies. `good.md` is in the style of a skill: a score, the prompt in a fence, a changelog. `good-plain.md` is what an assistant with no skill would send: a sentence, then the improved prompt, with different wording and a different structure. Both must pass every neutral check.
 8. `degraded.md` keeps the input slot, so it fails by being a worse prompt, not by losing its input.
 9. No real people, no model names.

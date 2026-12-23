@@ -7,7 +7,7 @@ Run `python3 -I evals/stats.py` to print the tables quoted in PREREG.md.
 """
 from math import comb, exp, lgamma
 
-GB_MARGIN = {48: 8, 24: 6}  # trials per arm -> margin
+GB_MARGIN = {48: 5, 24: 4}  # trials per arm -> margin
 
 
 def binom(n, p):
@@ -119,23 +119,23 @@ def detect(rate, runs):
 def main():
     pc = lambda x: "%5.1f%%" % (100 * x)
     print("G-b false-fail (no change), by pass rate p and within-rewrite correlation")
-    for p in (0.5, 0.6, 0.7, 0.8):
-        print("  p=%.1f" % p, *("icc=%.1f %s" % (i, pc(gb_fail_probability(p, p, p, i))) for i in (0, 0.1, 0.3)))
+    for p in (0.85, 0.9, 0.95, 0.98):
+        print("  p=%.2f" % p, *("icc=%.1f %s" % (i, pc(gb_fail_probability(p, p, p, i))) for i in (0, 0.1, 0.3)))
     print("G-b power: old and original at p, new lower by the drop")
-    for p in (0.6, 0.7, 0.8):
-        for drop in (0.10, 0.20, 0.30):
-            print("  p=%.1f drop=%.0f pts" % (p, drop * 100), *("icc=%.1f %s" % (i, pc(gb_fail_probability(p - drop, p, p, i))) for i in (0, 0.1, 0.3)))
-    print("G-b: chance a 20-point drop from 70% is still blocked if the one re-run is used on an unchanged version")
-    print("  ", *("icc=%.1f %s" % (i, pc(gb_fail_probability(0.5, 0.7, 0.7, i, tries=2))) for i in (0, 0.1, 0.3)))
+    for p in (0.9, 0.95):
+        for drop in (0.10, 0.15, 0.20):
+            print("  p=%.2f drop=%.0f pts" % (p, drop * 100), *("icc=%.1f %s" % (i, pc(gb_fail_probability(p - drop, p, p, i))) for i in (0, 0.1, 0.3)))
+    print("G-b: chance a 20-point drop from 95% is still blocked if the one re-run is used on an unchanged version")
+    print("  ", *("icc=%.1f %s" % (i, pc(gb_fail_probability(0.75, 0.95, 0.95, i, tries=2))) for i in (0, 0.1, 0.3)))
     print("G-a hard: chance a sound version is blocked, if a good rewrite trips some check this often")
     for q in (0.005, 0.01, 0.02, 0.05):
         print("  %.1f%%:" % (q * 100), pc(detect(q, 24)))
     print("G-a soft: margin m (at most 5% false-fail at correlation 0.3), for 24 rewrites of 4 checks")
     for p in (0.8, 0.9, 0.95):
         print("  p=%.2f m=%d" % (p, soft_margin([4] * 24, p)))
-    print("G-b with one task fixture (24 trials, margin 6): false-fail and power for a 20-point drop")
-    for p in (0.6, 0.7, 0.8):
-        print("  p=%.1f" % p, pc(gb_fail_probability(p, p, p, 0, fixtures=1)), pc(gb_fail_probability(p - 0.2, p, p, 0, fixtures=1)))
+    print("G-b with one task fixture (24 trials, margin 4): false-fail and power for a 20-point drop")
+    for p in (0.9, 0.95):
+        print("  p=%.2f" % p, *(pc(gb_fail_probability(q, p, p, i, fixtures=1)) for q in (p, p - 0.2) for i in (0, 0.1, 0.3)))
     print("G-a hard: chance a defect is seen at least once")
     for r in (0.05, 0.1, 0.2, 0.3, 0.5):
         print("  %3.0f%% of runs:" % (r * 100), "one category, 3 runs", pc(detect(r, 3)), "| all 24 runs", pc(detect(r, 24)), "| dev, 2 runs", pc(detect(r, 2)))
