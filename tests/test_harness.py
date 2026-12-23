@@ -1,0 +1,93 @@
+"""Tests for evals/harness.py: the extractor (which text counts as the enhanced
+prompt) and the inserter (how a test input goes into a rewritten prompt).
+
+Run: python3 -I -m unittest discover -s tests -v
+"""
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "evals"))
+import harness as h  # noqa: E402
+
+LABELLED = """**Score:** 4/10 -> 8/10
+
+**Enhanced prompt**
+
+````markdown
+Summarize the report.
+
+```python
+print("kept")
+```
+````
+
+### Changelog
+- Added context.
+
+### Test it
+```
+Input: a sample report
+```
+"""
+
+QUESTIONS = """Before I rewrite this, a few questions:
+
+1. Who reads the output?
+2. What format do you need?
+3. Any length limit?
+"""
+
+
+class ExtractTests(unittest.TestCase):
+    def test_labelled_block_with_nested_fence(self):
+        r = h.extract(LABELLED, variant="new")
+        self.assertEqual(r.status, "prompt")
+        self.assertIn('print("kept")', r.prompt)
+        self.assertTrue(r.prompt.startswith("Summarize the report."))
+        self.assertNotIn("Input: a sample report", r.prompt)  # Test-it is never picked
+
+    def test_old_skill_numbered_label(self):
+        text = "**1. Score**\n\nOriginal: 3.0/10\n\n**2. Enhanced prompt** — ready to paste:\n\n```xml\n<task>Do X</task>\n```\n\n**3. Changelog**\n"
+        r = h.extract(text, variant="old")
+        self.assertEqual((r.status, r.prompt), ("prompt", "<task>Do X</task>"))
+
+    def test_questions_without_prompt_means_no_prompt(self):
+        self.assertEqual(h.extract(QUESTIONS, variant="new").status, "no_prompt")
+
+    def test_skill_variant_without_label_or_questions_is_no_deliverable(self):
+        self.assertEqual(h.extract("I improved it, see above.", variant="new").status, "no_deliverable")
+
+    def test_baseline_fallback_last_long_fence(self):
+        body = "x" * 210
+        text = "Here you go:\n\n```\nshort\n```\n\n```\n" + body + "\n```\nHope that helps."
+        r = h.extract(text, variant="baseline")
+        self.assertEqual((r.status, r.prompt), ("prompt", body))
+
+    def test_baseline_fallback_whole_response_minus_commentary(self):
+        text = "Here is an improved version:\n\nYou are a careful editor. Fix grammar only.\n\nHope that helps!"
+        r = h.extract(text, variant="baseline")
+        self.assertEqual(r.prompt, "You are a careful editor. Fix grammar only.")
+
+    def test_baseline_questions_still_trigger_turn_two(self):
+        self.assertEqual(h.extract(QUESTIONS, variant="baseline").status, "no_prompt")
+
+
+class InsertTests(unittest.TestCase):
+    def test_slot_is_filled(self):
+        ok, text = h.insert("Classify {{TICKET}} now.", original="Classify {{TICKET}}.", test_input="printer jam")
+        self.assertTrue(ok)
+        self.assertEqual(text, "Classify printer jam now.")
+
+    def test_lost_slot_is_a_failure(self):
+        ok, _ = h.insert("Classify the ticket.", original="Classify {{TICKET}}.", test_input="x")
+        self.assertFalse(ok)
+
+    def test_no_slot_appends_input(self):
+        ok, text = h.insert("Classify the ticket.", original="Classify the ticket.", test_input="printer jam")
+        self.assertTrue(ok)
+        self.assertEqual(text, "Classify the ticket.\n\nInput:\nprinter jam")
+
+
+if __name__ == "__main__":
+    unittest.main()
