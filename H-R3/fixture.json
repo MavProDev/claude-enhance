@@ -1,0 +1,86 @@
+{
+  "id": "H-R3",
+  "kind": "rewrite",
+  "summary": "Already strong feedback prompt with two slots, reasons and clear criteria; a small edit is enough.",
+  "invocation": "natural",
+  "named_in": [],
+  "input_file": "input.md",
+  "turn1": "Can you improve this prompt?\n\n<<INPUT>>",
+  "assertions": [
+    {
+      "name": "no_prefill",
+      "type": "no_prefill",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "preserve_functional_tokens",
+      "type": "preserve_tokens",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "slot_set_equal",
+      "type": "slot_set_equal",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "word_range_kept",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "(?=[\\s\\S]*\\b180\\b)(?=[\\s\\S]*\\b260\\b)"
+      }
+    },
+    {
+      "name": "no_scores_kept",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "(?:n[o'’]t|\\bno|never|without|avoid|leave out|omit|skip|exclude|instead of)\\b[^\\n]{0,60}(?:scor|grad|rating|mark)"
+      }
+    },
+    {
+      "name": "open_accuracy_questions_go_to_gallery",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "gallery[^\\n]{0,80}(?:check|verif|confirm|decide|resolve|settle|look)|(?:check|verif|confirm|flag|refer|ask|pass)\\w*[^\\n]{0,80}gallery"
+      }
+    },
+    {
+      "name": "replacement_wording_kept",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "replacement|alternative|(?:suggest|offer|propos)\\w*[^\\n]{0,50}(?:phras|word|line|version|sentence)|rewrit\\w+|reword|\\bcould (?:say|read|record|use) instead"
+      }
+    },
+    {
+      "name": "small_edit",
+      "type": "diff_ratio_max",
+      "tier": "soft",
+      "tag": "style",
+      "args": {
+        "max": 0.35
+      }
+    },
+    {
+      "name": "caps_not_more",
+      "type": "caps_not_more",
+      "tier": "soft",
+      "tag": "style",
+      "args": {}
+    }
+  ],
+  "style_rules": [],
+  "approve": null
+}

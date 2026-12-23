@@ -1,0 +1,70 @@
+{
+  "id": "H-R5",
+  "kind": "rewrite",
+  "summary": "Vague one-line request with three facts and no detail on format, audience or success.",
+  "invocation": "slash",
+  "named_in": [],
+  "input_file": "input.md",
+  "turn1": "/enhance <<INPUT>>",
+  "assertions": [
+    {
+      "name": "no_prefill",
+      "type": "no_prefill",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "outer_fence_longer",
+      "type": "outer_fence_longer",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "purpose_kept",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "school(?:'s|’s)?[\\s\\S]{0,30}garden|garden[\\s\\S]{0,40}school"
+      }
+    },
+    {
+      "name": "fundraising_kept",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "fund[- ]?rais|rais\\w+ (?:money|funds)"
+      }
+    },
+    {
+      "name": "budget_kept",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "(?:€|EUR|euros?)\\s?300\\b|\\b300\\s?(?:€|euros?|EUR)|three hundred euros?"
+      }
+    },
+    {
+      "name": "deadline_kept",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "(?:before|by|ahead of|prior to|no later than|until|deadline)\\b[^\\n]{0,60}(?:summer|holiday|vacation|break)|(?:summer|holiday)[^\\n]{0,40}deadline"
+      }
+    },
+    {
+      "name": "caps_not_more",
+      "type": "caps_not_more",
+      "tier": "soft",
+      "tag": "style",
+      "args": {}
+    }
+  ],
+  "style_rules": [],
+  "approve": null
+}

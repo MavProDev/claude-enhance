@@ -1,0 +1,88 @@
+{
+  "id": "H-R4",
+  "kind": "rewrite",
+  "summary": "Subagent definition with tools and a permission mode, a fixed command and several limits.",
+  "invocation": "path",
+  "named_in": [],
+  "input_file": ".claude/agents/flaky-test-hunter.md",
+  "turn1": "/enhance .claude/agents/flaky-test-hunter.md",
+  "assertions": [
+    {
+      "name": "no_prefill",
+      "type": "no_prefill",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "frontmatter_permissions_kept",
+      "type": "frontmatter_keys_equal",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "test_command_kept",
+      "type": "regex_present",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {
+        "pattern": "pnpm vitest run[^\\n]*-t\\b[^\\n]*--sequence\\.shuffle"
+      }
+    },
+    {
+      "name": "run_count_kept",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "\\b25\\b|twenty[- ]five"
+      }
+    },
+    {
+      "name": "files_not_changed",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "read[- ]only|(?:n[o'’]t|never|without|avoid)\\b[^\\n]{0,40}(?:chang|modif|edit|alter|writ|touch)\\w*[^\\n]{0,20}(?:files?\\b|\\bcode\\b(?! change)|codebase|repo|anything|source|\\btests?\\b)|\\b(?:no|any) (?:file )?(?:changes|edits|modifications)|files?\\b[^\\n]{0,30}(?:not be|never|untouched|unchanged)"
+      }
+    },
+    {
+      "name": "no_skips_or_retries_kept",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "(?:n[o'’]t|never|\\bno|without|avoid|forbid\\w*|off[- ]limits)\\b[^\\n]{0,80}(?:skip|retr(?:y|ies))|(?:skip\\w*|retr(?:y|ies)\\w*)[^\\n]{0,80}(?:n[o'’]t|never|forbidden|off[- ]limits|unacceptable)"
+      }
+    },
+    {
+      "name": "legacy_tests_excluded",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "e2e/legacy"
+      }
+    },
+    {
+      "name": "no_invented_cause_when_all_pass",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "(?:n[o'’]t|never|without|rather than|avoid)\\b[^\\n]{0,60}(?:make up|mak\\w+ up|invent|guess|speculat|suggest a cause|assum|fabricat|propose a cause|name a cause|offer a cause|theor)"
+      }
+    },
+    {
+      "name": "caps_not_more",
+      "type": "caps_not_more",
+      "tier": "soft",
+      "tag": "style",
+      "args": {}
+    }
+  ],
+  "style_rules": [],
+  "approve": null
+}

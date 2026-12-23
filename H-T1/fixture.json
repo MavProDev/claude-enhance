@@ -1,0 +1,70 @@
+{
+  "id": "H-T1",
+  "kind": "task",
+  "summary": "JSON extraction from a long day sheet: late entries, corrections, capacity limits and a running weighted average.",
+  "invocation": "slash",
+  "named_in": [],
+  "input_file": "input.md",
+  "turn1": "/enhance <<INPUT>>",
+  "assertions": [
+    {
+      "name": "no_prefill",
+      "type": "no_prefill",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "preserve_functional_tokens",
+      "type": "preserve_tokens",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "slot_set_equal",
+      "type": "slot_set_equal",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "north_afternoon_limit_kept",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "3[,. ]?600"
+      }
+    },
+    {
+      "name": "south_keg_size_kept",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "\\b20 ?(?:L|litres|liters)\\b[^.\\n]{0,60}South|South[^.\\n]{0,60}\\b20 ?(?:L|litres|liters)\\b"
+      }
+    },
+    {
+      "name": "late_entries_kept",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "(?:forgot|late)[^\\n]{0,120}(?:time|when)[^\\n]{0,40}(?:happened|occurred|took place)|(?:time|when)[^\\n]{0,40}(?:happened|occurred|took place)[^\\n]{0,120}(?:forgot|late)"
+      }
+    },
+    {
+      "name": "caps_not_more",
+      "type": "caps_not_more",
+      "tier": "soft",
+      "tag": "style",
+      "args": {}
+    }
+  ],
+  "style_rules": [],
+  "approve": null,
+  "inputs_file": "inputs.jsonl",
+  "grader_file": "grader.json"
+}

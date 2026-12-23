@@ -1,0 +1,70 @@
+{
+  "id": "H-T2",
+  "kind": "task",
+  "summary": "One label from a fixed list of seven: which limit a long duty log breaks first, after corrections.",
+  "invocation": "natural",
+  "named_in": [],
+  "input_file": "input.md",
+  "turn1": "Can you improve this prompt?\n\n<<INPUT>>",
+  "assertions": [
+    {
+      "name": "no_prefill",
+      "type": "no_prefill",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "preserve_functional_tokens",
+      "type": "preserve_tokens",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "slot_set_equal",
+      "type": "slot_set_equal",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "all_labels_kept",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "(?=[\\s\\S]*SEAT_STRETCH)(?=[\\s\\S]*SEAT_SHIFT)(?=[\\s\\S]*LONG_SHIFT)(?=[\\s\\S]*SHORT_REST)(?=[\\s\\S]*NIGHT_RUN)(?=[\\s\\S]*TOTAL_HOURS)(?=[\\s\\S]*CLEAR)"
+      }
+    },
+    {
+      "name": "night_weighting_kept",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "(?:22:00|10 ?pm)[^\\n]{0,120}(?:one and a half|1[.,]5|one-and-a-half|150 ?%)|(?:one and a half|1[.,]5|one-and-a-half|150 ?%)[^\\n]{0,120}(?:22:00|10 ?pm)"
+      }
+    },
+    {
+      "name": "earliest_breach_kept",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "\\b(?:first|earliest|soonest)\\b"
+      }
+    },
+    {
+      "name": "caps_not_more",
+      "type": "caps_not_more",
+      "tier": "soft",
+      "tag": "style",
+      "args": {}
+    }
+  ],
+  "style_rules": [],
+  "approve": null,
+  "inputs_file": "inputs.jsonl",
+  "grader_file": "grader.json"
+}

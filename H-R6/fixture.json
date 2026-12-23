@@ -1,0 +1,88 @@
+{
+  "id": "H-R6",
+  "kind": "rewrite",
+  "summary": "Rules shouted in capitals with exclamation marks, plus a request to triple-check before answering.",
+  "invocation": "slash",
+  "named_in": [],
+  "input_file": "input.md",
+  "turn1": "/enhance <<INPUT>>",
+  "assertions": [
+    {
+      "name": "no_prefill",
+      "type": "no_prefill",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "preserve_functional_tokens",
+      "type": "preserve_tokens",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "per_dish_listing_kept",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "allergens?[^\\n]{0,60}\\b(?:per|each|every|by|individual|single)[ -](?:\\w+ )?dish|\\b(?:per|each|every|by|individual)[ -]dish[^\\n]{0,80}allergen|dish[- ]by[- ]dish|under (?:each|every) dish|\\b(?:not|never) (?:just )?(?:per|by|for the|for a) (?:whole )?day"
+      }
+    },
+    {
+      "name": "ask_the_kitchen_kept",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "ask the kitchen"
+      }
+    },
+    {
+      "name": "no_safety_promise_kept",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "(?:n[o'’]t|never|avoid|without|\\bno)\\b[^\\n]{0,80}(?:\\bsafe\\b|allergen[- ]free)|(?:\\bsafe\\b|allergen[- ]free)[^\\n]{0,80}(?:n[o'’]t|never|avoid|forbidden|banned)"
+      }
+    },
+    {
+      "name": "vegetarian_not_vegan_kept",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "vegetarian[^\\n]{0,60}(?:n[o'’]t|never|rather than|differ)\\b[^\\n]{0,30}vegan|(?:n[o'’]t|never)\\b[^\\n]{0,30}vegan[^\\n]{0,40}vegetarian"
+      }
+    },
+    {
+      "name": "english_then_polish_kept",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "English[\\s\\S]{0,100}Polish"
+      }
+    },
+    {
+      "name": "caps_not_more",
+      "type": "caps_not_more",
+      "tier": "soft",
+      "tag": "style",
+      "args": {}
+    },
+    {
+      "name": "no_repeated_checking_request",
+      "type": "regex_absent",
+      "tier": "soft",
+      "tag": "style",
+      "args": {
+        "pattern": "(?:double|triple)[- ]?check|check your own check|(?:check|verify|review)\\w*[^\\n]{0,60}(?:twice|three times|again)"
+      }
+    }
+  ],
+  "style_rules": [],
+  "approve": null
+}

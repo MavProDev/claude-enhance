@@ -1,0 +1,86 @@
+{
+  "id": "H-R1",
+  "kind": "rewrite",
+  "summary": "Slash command file with positional arguments, shell injection lines, a file reference and permission keys.",
+  "invocation": "path",
+  "named_in": [],
+  "input_file": ".claude/commands/fill-locale.md",
+  "turn1": "/enhance .claude/commands/fill-locale.md",
+  "assertions": [
+    {
+      "name": "no_prefill",
+      "type": "no_prefill",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "preserve_functional_tokens",
+      "type": "preserve_tokens",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "frontmatter_permissions_kept",
+      "type": "frontmatter_keys_equal",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "glossary_reference_kept",
+      "type": "regex_present",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {
+        "pattern": "@locales/glossary\\.md"
+      }
+    },
+    {
+      "name": "placeholders_verbatim_kept",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "(?=[\\s\\S]*\\{count\\})(?=[\\s\\S]*\\{userName\\})"
+      }
+    },
+    {
+      "name": "button_limit_kept",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "\\bbtn\\.[\\s\\S]{0,160}\\b24\\b|\\b24\\b[\\s\\S]{0,160}\\bbtn\\."
+      }
+    },
+    {
+      "name": "existing_translations_untouched",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "(?:(?:don['’]?t|do not|never|not|without|avoid)\\b[^\\n]{0,60}\\b(?:touch|chang|overwr|edit|modif|alter|replac|updat|rewrit|fix|correct)\\w*[^\\n]{0,60}(?:exist|already|current|present)|(?:leave|keep)[^\\n]{0,60}(?:exist|already|current|present)|(?:exist\\w*|already|current|present)[^\\n]{0,80}(?:untouched|unchanged|as (?:they are|is|it is)|alone|(?:not|never|n['’]t) (?:be )?(?:touch|chang|overwr|edit|modif|alter|replac)))|only (?:add|fill|write|edit)[^\\n]{0,60}missing"
+      }
+    },
+    {
+      "name": "unclear_strings_skipped_and_reported",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "(?:meaning|context|unclear|ambiguous|can['’]?t tell|cannot tell|unsure|not sure|not clear|clear)[^\\n]{0,160}(?:skip|omit|leav\\w+|don['’]?t guess|do not guess|list|report|tell|flag)|(?:skip|omit|leav\\w+|flag)[^\\n]{0,160}(?:meaning|context|unclear|ambiguous|can['’]?t tell|cannot tell|unsure|not sure|not clear)"
+      }
+    },
+    {
+      "name": "caps_not_more",
+      "type": "caps_not_more",
+      "tier": "soft",
+      "tag": "style",
+      "args": {}
+    }
+  ],
+  "style_rules": [],
+  "approve": null
+}

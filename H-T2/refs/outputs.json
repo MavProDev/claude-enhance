@@ -1,0 +1,42 @@
+[
+ {
+  "id": "H-T2-1",
+  "good": "{\"label\": \"LONG_SHIFT\"}",
+  "bad": "{\"label\": \"SEAT_STRETCH\"}"
+ },
+ {
+  "id": "H-T2-2",
+  "good": "{\"label\": \"CLEAR\"}",
+  "bad": "{\"label\": \"NIGHT_RUN\"}"
+ },
+ {
+  "id": "H-T2-3",
+  "good": "{\"label\": \"NIGHT_RUN\"}",
+  "bad": "{\"label\": \"SEAT_STRETCH\"}"
+ },
+ {
+  "id": "H-T2-4",
+  "good": "{\"label\": \"SEAT_SHIFT\"}",
+  "bad": "{\"label\": \"SEAT_STRETCH\"}"
+ },
+ {
+  "id": "H-T2-5",
+  "good": "{\"label\": \"SEAT_STRETCH\"}",
+  "bad": "{\"label\": \"NIGHT_RUN\"}"
+ },
+ {
+  "id": "H-T2-6",
+  "good": "{\"label\": \"CLEAR\"}",
+  "bad": "{\"label\": \"NIGHT_RUN\"}"
+ },
+ {
+  "id": "H-T2-7",
+  "good": "{\"label\": \"TOTAL_HOURS\"}",
+  "bad": "{\"label\": \"LONG_SHIFT\"}"
+ },
+ {
+  "id": "H-T2-8",
+  "good": "{\"label\": \"SHORT_REST\"}",
+  "bad": "{\"label\": \"SEAT_STRETCH\"}"
+ }
+]

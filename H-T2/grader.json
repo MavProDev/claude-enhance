@@ -1,0 +1,9 @@
+{
+  "type": "json_fields",
+  "description": "label_equal",
+  "args": {
+    "fields": [
+      "label"
+    ]
+  }
+}
