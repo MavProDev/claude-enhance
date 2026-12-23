@@ -15,7 +15,9 @@ Extraction = namedtuple("Extraction", "status prompt")  # status: prompt | no_pr
 
 LABEL = re.compile(r"enhanced prompt", re.I)
 FENCE_OPEN = re.compile(r"^(?P<fence>`{3,}|~{3,})[^`]*$")
-QUESTION_LINE = re.compile(r"^\s*\d+[.)]\s+.*\?\s*$")
+# A numbered line with a question in it. Text may follow the "?" (real replies add a
+# hint after the question); a "?" inside a URL has no space or markup after it.
+QUESTION_LINE = re.compile(r"^\s*\d+[.)]\s+.*\?(?=[\s*_\"')]|$)")
 SLOT = re.compile(r"\{\{\s*[A-Za-z_][\w-]*\s*\}\}")
 # Lines a baseline typically wraps around its answer; dropped in the fallback.
 COMMENTARY = re.compile(r"^(here(?:'s| is)\b.*:|hope (this|that) helps.*|let me know.*|i (?:improved|rewrote)\b.*)$", re.I)

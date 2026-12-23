@@ -39,6 +39,23 @@ QUESTIONS = """Before I rewrite this, a few questions:
 """
 
 
+# Shortened from a real v1 reply to F01 (cost probe, 2026-12-23): each question is
+# followed by a hint on the same line, so the line doesn't end in "?".
+QUESTIONS_WITH_HINTS = """A few questions before I score and rewrite it:
+
+1. **What's the job?** Give me the title, the company, and the type of marketing.
+2. **What's your background?** Share your current role and years of experience.
+3. **Why this role or company?** Even one honest sentence helps.
+"""
+
+NUMBERED_STATEMENTS = """I changed three things:
+
+1. Added context (see https://example.com/guide?page=2 for why).
+2. Set a length limit.
+3. Named the audience (see https://example.com/guide?page=3).
+"""
+
+
 class ExtractTests(unittest.TestCase):
     def test_labelled_block_with_nested_fence(self):
         r = h.extract(LABELLED, variant="new")
@@ -54,6 +71,12 @@ class ExtractTests(unittest.TestCase):
 
     def test_questions_without_prompt_means_no_prompt(self):
         self.assertEqual(h.extract(QUESTIONS, variant="new").status, "no_prompt")
+
+    def test_questions_followed_by_hints_mean_no_prompt(self):
+        self.assertEqual(h.extract(QUESTIONS_WITH_HINTS, variant="old").status, "no_prompt")
+
+    def test_question_mark_inside_a_url_is_not_a_question(self):
+        self.assertEqual(h.extract(NUMBERED_STATEMENTS, variant="new").status, "no_deliverable")
 
     def test_skill_variant_without_label_or_questions_is_no_deliverable(self):
         self.assertEqual(h.extract("I improved it, see above.", variant="new").status, "no_deliverable")
