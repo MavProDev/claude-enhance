@@ -13,7 +13,7 @@ npx claudesuite install enhance
 Or manually:
 
 ```bash
-curl -sL https://raw.githubusercontent.com/MavProDev/claude-enhance/main/SKILL.md \
+curl -fsSL https://raw.githubusercontent.com/MavProDev/claude-enhance/master/SKILL.md \
   --create-dirs -o ~/.claude/skills/enhance/SKILL.md
 ```
 
