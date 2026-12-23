@@ -1,5 +1,6 @@
 """Tests for evals/run.py: blinding, isolation, turn logic and grading, on fake transcripts."""
 import contextlib
+import csv
 import io
 import json
 import os
@@ -13,7 +14,9 @@ import unittest.mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "evals"))
+import records  # noqa: E402
 import run  # noqa: E402
+import seal  # noqa: E402
 
 DEV = os.path.join(ROOT, "evals", "fixtures", "dev")
 V1 = "---\nname: enhance\ndescription: d\n---\nbody\n"
@@ -47,11 +50,25 @@ class Bench(unittest.TestCase):
             patch = unittest.mock.patch.object(run, name, value)
             patch.start()
             self.addCleanup(patch.stop)
+        self.out = os.path.join(self.tmp.name, "out")
+        budget = os.path.join(self.tmp.name, "budget.json")
+        run.write(budget, json.dumps({"ceiling": 10 ** 9, "rerun_reserve": 0, "rates": {"rewrite": 10, "task": 5}, "lines": {"t": 10 ** 9}}))
+        for module, name, value in ((records, "LOG", os.path.join(self.out, "RUNS.log")), (records, "TALLY", os.path.join(self.out, "runs", "TALLY.csv")),
+                                    (records, "BUDGET", budget), (seal, "OUT", self.out), (run, "OVERRIDES", os.path.join(self.out, "none.json"))):
+            patch = unittest.mock.patch.object(module, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+        run.write(os.path.join(self.out, "SEALED_COMMIT"), "abc\n")
+        for agent in ("enh-leaf-rewrite", "enh-leaf-task"):
+            records.append("leafcheck", agent=agent, sha256=records.agent_file(agent)[0])
         self.n = 0
         self.st = run.State(self.root)
 
+    def seal_as_is(self, folder):
+        run.write(os.path.join(self.out, "MANIFEST.sha256"), seal.manifest(folder))
+
     def prep(self, ids, variants, runs=1, fixtures=DEV):
-        run.cmd_prep(self.st, ns(fixtures=fixtures, variants=variants, ids=ids, runs=runs, new_ref="HEAD"))
+        self.quiet(run.cmd_prep, self.st, ns(fixtures=fixtures, variants=variants, ids=ids, runs=runs, new_ref="HEAD", line="t"))
 
     def open_jobs(self):
         return [j for j, v in self.st.d["jobs"].items() if v["status"] == "open"]
@@ -87,7 +104,7 @@ class Bench(unittest.TestCase):
         return out.getvalue()
 
     def collect(self):
-        return self.quiet(run.cmd_collect, self.st, None)
+        return self.quiet(run.cmd_collect, self.st, ns(give_up=False))
 
 
 def tool(name, path):
@@ -124,10 +141,12 @@ class Blinding(Bench):
     def test_any_set_but_dev_prints_counts_only(self):
         other = os.path.join(self.tmp.name, "set")
         shutil.copytree(os.path.join(DEV, "F05"), os.path.join(other, "F05"))
+        self.seal_as_is(other)
         for where, details in ((DEV, True), (other, False)):
             self.st = run.State(self.root + str(details))
-            self.prep(["F05"], ["old"], fixtures=where)
-            self.answer(self.open_jobs()[0], PROMPT % "nothing kept")
+            self.prep(["F05"] if details else ["all"], ["old"], runs=3, fixtures=where)
+            for jid in self.open_jobs():
+                self.answer(jid, PROMPT % "nothing kept")
             self.collect()
             text = self.quiet(run.cmd_grade, self.st, None)
             self.assertEqual("F05" in text and "failed:" in text, details, text)
@@ -198,20 +217,20 @@ class Turns(Bench):
 
 
 class Isolation(Bench):
-    def test_reading_outside_the_folder_is_retried_once_then_invalid(self):
+    def test_leaving_the_folder_is_the_versions_failure(self):
         self.prep(["F01"], ["old"])
-        for _ in range(2):
-            jid, = self.open_jobs()
-            self.answer(jid, PROMPT % "x", extra=[tool("Read", os.path.join(ROOT, "README.md"))])
-            self.collect()
-        self.assertEqual(self.open_jobs(), [])
-        self.assertEqual(self.st.d["runs"]["F01-old-1"]["status"], "invalid")
+        jid, = self.open_jobs()
+        self.answer(jid, PROMPT % "Write it well.", extra=[tool("Read", os.path.join(ROOT, "README.md"))])
+        self.collect()
+        self.assertEqual(self.open_jobs(), [])  # no second chance
+        rows = {r[0]: r[4] for r in run.grade_run(self.st.fixture("F01"), self.st.d["runs"]["F01-old-1"])}
+        self.assertEqual((self.st.d["runs"]["F01-old-1"]["status"], rows["deliverable"], rows["clean_finish"]), ("done", False, False))
 
     def test_paths(self):
         folder = os.path.join(self.root, "b01", "001")
         self.assertEqual(run.outside([("Read", os.path.join(folder, "SKILL.md"))], folder), [])
         for bad in (("Read", folder + "2/SKILL.md"), ("Read", folder + "/../002/SKILL.md"), ("Read", "SKILL.md"),
-                    ("Write", "CLAUDE.md"), ("Bash", None), ("Skill", None)):
+                    ("Write", "CLAUDE.md"), ("Bash", None), ("Skill", None), ("Glob", None), ("Grep", folder + "/SKILL.md")):
             self.assertEqual(run.outside([bad], folder), [bad[0]])
 
 
@@ -226,14 +245,15 @@ class Transcripts(Bench):
 
     def test_only_a_finished_reply_from_the_right_leaf_counts(self):
         ask = lambda j: runner_prompt("chat", self.folder(j))
-        back = {"type": "tool_use", "name": "SubagentHandback", "input": {"message": PROMPT % "x"}}
-        text = {"type": "text", "text": PROMPT % "x"}
+        back = {"type": "tool_use", "name": "SubagentHandback", "input": {"message": PROMPT % "Write it well."}}
+        text = {"type": "text", "text": PROMPT % "Write it well."}
         cases = {
-            "ok": [lambda j: self.answer(j, PROMPT % "x"), lambda j: self.transcript(ask(j), self.reads(j) + [text], stop="end_turn") or None],
-            "invalid: no finished reply": [
-                lambda j: self.transcript(ask(j), [text] + self.reads(j)),              # still working
-                lambda j: self.transcript(ask(j), [text], stop="max_tokens"),            # cut off
-                lambda j: self.transcript(ask(j), [text], stop="end_turn", error=True)], # API error
+            "ok": [lambda j: self.answer(j, PROMPT % "Write it well."), lambda j: self.transcript(ask(j), self.reads(j) + [text], stop="end_turn") or None],
+            "invalid: unfinished": [lambda j: self.transcript(ask(j), [text] + self.reads(j))],
+            "invalid: API error": [lambda j: self.transcript(ask(j), self.reads(j) + [text], stop="end_turn", error=True)],
+            "failed: cut off": [lambda j: self.transcript(ask(j), self.reads(j) + [text], stop="max_tokens")],
+            "failed: empty answer": [lambda j: self.transcript(ask(j), self.reads(j) + [dict(back, input={"message": " "})])],
+            "failed: left its folder": [lambda j: self.transcript(ask(j), self.reads(j) + [tool("Read", "SKILL.md"), back])],
             "invalid: wrong agent type": [lambda j: self.transcript(ask(j), self.reads(j) + [back], agent="general-purpose")],
             "invalid: did not read its files": [lambda j: self.transcript(ask(j), self.reads(j)[:1] + [back])],
             "open": [lambda j: None, lambda j: self.transcript("Please look at " + self.folder(j) + "/conversation.md and report", self.reads(j) + [back])],
@@ -250,18 +270,18 @@ class Transcripts(Bench):
                                                   "content": [{"type": "text", "text": "reading"}]}},
                 {"type": "assistant", "message": {"id": "a", "stop_reason": "tool_use", "usage": {"input_tokens": 1, "cache_creation_input_tokens": 9, "output_tokens": 2},
                                                   "content": [tool("Read", "/x")]}}]
-        self.assertIsNone(run.parse_transcript(rows)["reply"])
+        self.assertEqual((run.parse_transcript(rows)["reply"], run.parse_transcript(rows)["end"]), (None, "unfinished"))
         rows.append({"type": "assistant", "message": {"id": "b", "stop_reason": "end_turn", "usage": {"cache_read_input_tokens": 10, "output_tokens": 5},
                                                       "content": [{"type": "text", "text": "final"}]}})
-        self.assertEqual(run.parse_transcript(rows), {"reply": "final", "tools": [("Read", "/x")], "tokens": 15, "processed": 27})
+        self.assertEqual(run.parse_transcript(rows), {"end": "finished", "reply": "final", "tools": [("Read", "/x")], "tokens": 15, "processed": 27})
 
     def test_running_a_batch_twice_keeps_the_first_reply(self):
         self.prep(["F01"], ["old"])
         jid, = self.open_jobs()
-        self.answer(jid, PROMPT % "first")
-        self.answer(jid, PROMPT % "second")
+        self.answer(jid, PROMPT % "first reply")
+        self.answer(jid, PROMPT % "second reply")
         self.collect()
-        self.assertEqual(self.st.d["runs"]["F01-old-1"]["prompt"], "first")
+        self.assertEqual(self.st.d["runs"]["F01-old-1"]["prompt"], "first reply")
 
     def test_a_reused_root_ignores_old_replies(self):
         self.prep(["F01"], ["old"])
@@ -282,9 +302,9 @@ class Transcripts(Bench):
     def test_a_failed_write_leaf_does_not_block_the_rest(self):
         self.prep(["F16", "F16b"], ["old"])
         bad, good = self.open_jobs()
-        run.write(os.path.join(self.folder(bad), "work", "stray.md"), "half done")
+        run.write(os.path.join(self.folder(bad), "work", "stray.md"), "half done")  # so it can't be retried
         self.transcript(runner_prompt("chat", self.folder(bad)), self.reads(bad), "enh-leaf-write")
-        self.answer(good, PROMPT % "x")
+        self.answer(good, PROMPT % "Write it well.")
         self.collect()
         self.assertEqual(sorted(r["status"] for r in self.st.d["runs"].values()), ["invalid", "open"])
 
@@ -294,13 +314,13 @@ class Downstream(Bench):
         self.prep(["T1"], ["old"])
         self.answer(self.open_jobs()[0], PROMPT % "Extract the invoice.")
         self.collect()
-        run.cmd_downstream(self.st, ns(ids=["all"], inputs=0))
+        run.cmd_downstream(self.st, ns(ids=["all"], inputs=0, line="t"))
         self.assertEqual(self.open_jobs(), [])
         self.assertEqual(self.st.d["runs"]["T1-old-1"]["lost_inputs"], list(range(8)))
 
     def test_answers_are_really_graded(self):
         self.prep(["T1"], ["original"])
-        run.cmd_downstream(self.st, ns(ids=["all"], inputs=2))
+        run.cmd_downstream(self.st, ns(ids=["all"], inputs=2, line="t"))
         rows = [json.loads(l) for l in run.read(os.path.join(DEV, "T1", "inputs.jsonl")).splitlines()]
         for jid in self.open_jobs():
             i = self.st.d["jobs"][jid]["input"]
@@ -313,19 +333,153 @@ class Downstream(Bench):
         self.prep(["T1"], ["old"])
         self.answer(self.open_jobs()[0], PROMPT % "Extract the invoice.")
         self.collect()
-        run.cmd_downstream(self.st, ns(ids=["all"], inputs=0))
+        run.cmd_downstream(self.st, ns(ids=["all"], inputs=0, line="t"))
         self.assertEqual([x["passed"] for x in run.compute_grades(self.st)["downstream"]], [False] * 8)
 
-    def test_sanity_rule(self):
+    def test_sanity_rule_edges(self):
         v = run.sanity_verdict
         self.assertEqual([v(o, 0)["S-b"] for o in (20, 21, 24)], [False, True, True])
         self.assertEqual([v(24, d)["S-a"] for d in (6, 7)], [True, False])
+        self.assertEqual([v(o, 6)["S-a"] for o in (24, 23)], [True, False])  # gaps of 25.0 and 20.8 points
+        self.assertEqual([v(o, 5)["S-a"] for o in (21, 20)], [True, False])  # gaps of 25.0 and 20.8 points
 
     def test_original_prompt_skips_the_rewrite(self):
         self.prep(["T1", "F01"], ["original"])
-        run.cmd_downstream(self.st, ns(ids=["all"], inputs=0))
+        run.cmd_downstream(self.st, ns(ids=["all"], inputs=0, line="t"))
         self.assertEqual(len(self.open_jobs()), 8)
         self.assertNotIn("F01-original-1", self.st.d["runs"])
+
+
+class Causes(Bench):
+    """R5: who caused a failure decides what it costs."""
+
+    def test_harness_failures_are_retried_then_give_no_result(self):
+        self.prep(["F01"], ["old"])
+        for left in (2, 1, 0):
+            jid, = self.open_jobs()
+            self.transcript(runner_prompt("chat", self.folder(jid)), self.reads(jid) + [{"type": "text", "text": "x"}], error=True)
+            self.collect()
+            self.assertEqual(len(self.open_jobs()), 1 if left else 0)
+        self.assertEqual(self.st.d["runs"]["F01-old-1"]["status"], "invalid")
+
+    def task_answers(self):
+        self.prep(["T1"], ["old"])
+        self.answer(self.open_jobs()[0], PROMPT % "Extract the invoice from {{INPUT}}")
+        self.collect()
+        self.quiet(run.cmd_downstream, self.st, ns(ids=["all"], inputs=2, line="t"))
+        return self.open_jobs()
+
+    def test_a_failed_task_answer_is_wrong_and_leaves_the_rewrite_alone(self):
+        bad, other = self.task_answers()
+        self.transcript(runner_prompt("task", self.folder(bad)), self.reads(bad) + [{"type": "text", "text": "x"}], "enh-leaf-task", stop="max_tokens")
+        self.answer(other, "{}")
+        self.collect()
+        self.assertEqual(self.st.d["runs"]["T1-old-1"]["status"], "done")
+        g = run.compute_grades(self.st)
+        self.assertEqual([x["passed"] for x in g["downstream"]], [False, False])
+        self.assertTrue(next(x["passed"] for x in g["assertions"] if x["assertion"] == "deliverable"))
+
+    def test_a_task_answer_lost_by_the_harness_stays_missing(self):
+        for _ in range(3):
+            for jid in (self.open_jobs() or self.task_answers()):
+                if self.st.d["jobs"][jid]["input"] == 0:
+                    self.transcript(runner_prompt("task", self.folder(jid)), self.reads(jid), "enh-leaf-task", error=True)
+                else:
+                    self.answer(jid, "{}")
+            self.collect()
+        self.assertEqual([x["input"] for x in run.compute_grades(self.st)["downstream"]], [1])
+
+    def test_leaves_not_started_yet_are_waited_for(self):
+        self.prep(["F01", "F02"], ["old"])
+        a, b = self.open_jobs()
+        self.answer(a, PROMPT % "Write it well.")
+        self.assertIn("1 of 2 leaves have no transcript", self.collect())
+        self.assertEqual(self.open_jobs(), [a, b])
+
+
+class Records(Bench):
+    """R6, R8, R9, R10: logs, ledger, budget and code pinning."""
+
+    def test_ledger_has_every_leaf_including_duplicates_and_retries(self):
+        self.prep(["F01"], ["old"])
+        jid, = self.open_jobs()
+        self.transcript(runner_prompt("chat", self.folder(jid)), self.reads(jid), error=True)
+        self.collect()
+        jid2, = self.open_jobs()
+        self.answer(jid2, PROMPT % "first reply")
+        self.answer(jid2, PROMPT % "second reply")
+        self.collect()
+        with open(os.path.join(self.root, "ledger.csv"), newline="") as f:
+            rows = list(csv.DictReader(f))
+        self.assertEqual([(r["job"], r["used"], r["status"], r["tokens"]) for r in rows],
+                         [(jid, "yes", "invalid: API error", "15"), (jid2, "yes", "ok", "15"), (jid2, "duplicate", "ok", "15")])
+        self.assertEqual([r["reply_sha256"] for r in rows], ["", run.sha(PROMPT % "first reply"), run.sha(PROMPT % "second reply")])
+        self.assertEqual([(r["line"], r["calls"], r["tokens"], r["tokens_processed"]) for r in records.tally()], [("t", 3, 45, 45)])
+
+    def test_tally_adds_up_across_roots_and_replaces_its_own(self):
+        records.save_tally("a", "dev", {"t": (1, 10, 20)})
+        records.save_tally("b", "dev", {"t": (1, 5, 9)})
+        records.save_tally("a", "dev", {"t": (2, 30, 50)})
+        self.assertEqual(records.spent("t"), 35)
+
+    def budget(self, **kw):
+        run.write(records.BUDGET, json.dumps(dict({"ceiling": 100, "rerun_reserve": 50, "rates": {"rewrite": 10, "task": 5}, "lines": {"t": 60, "harness proof": 1}}, **kw)))
+
+    def test_budget_stops(self):
+        self.budget()
+        records.check_budget("t", 72)  # exactly 20% over its line
+        for line, estimate in (("t", 73), ("typo", 1)):
+            with self.assertRaises(SystemExit):
+                records.check_budget(line, estimate)
+        self.budget(lines={"t": 1000})
+        records.save_tally("x", "dev", {"t": (1, 60, 60)})
+        records.check_budget("t", 40)
+        with self.assertRaises(SystemExit):
+            records.check_budget("t", 41)
+        records.append("gate", verdict="fail")
+        records.check_budget("t", 90)  # the re-run reserve opens only after a failed gate
+        self.budget(ceiling=None)
+        with self.assertRaises(SystemExit):
+            records.check_budget("t", 1)
+        records.check_budget("harness proof", 10 ** 6)
+
+    def test_prep_and_downstream_ask_the_budget(self):
+        self.budget(lines={"t": 1})
+        with self.assertRaises(SystemExit):
+            self.prep(["F01"], ["old"])
+        self.budget()
+        self.prep(["T1"], ["original"])
+        self.budget(lines={"t": 1})
+        with self.assertRaises(SystemExit):
+            run.cmd_downstream(self.st, ns(ids=["all"], inputs=0, line="t"))
+
+    def test_grading_refuses_a_prompt_that_no_longer_matches_its_reply(self):
+        self.prep(["F01"], ["old"])
+        self.answer(self.open_jobs()[0], PROMPT % "Write it well.")
+        self.collect()
+        run.compute_grades(self.st)
+        self.st.d["runs"]["F01-old-1"]["prompt"] = "another"
+        with self.assertRaises(SystemExit):
+            run.compute_grades(self.st)
+
+    def test_grading_code_is_pinned_per_root(self):
+        self.prep(["F01"], ["old"])
+        with unittest.mock.patch.object(run, "code_hashes", lambda: {"harness.py": "other"}), self.assertRaises(SystemExit):
+            self.prep(["F02"], ["old"])
+
+    def test_leafcheck(self):
+        os.remove(records.LOG)
+        with self.assertRaises(SystemExit):
+            records.leaves_checked(["enh-leaf-task"])
+        sentence = records.agent_file("enh-leaf-task")[1]
+        with self.assertRaises(SystemExit):
+            run.cmd_leafcheck(None, ns(agent="enh-leaf-task", said="You are a leaf in an evaluation."))
+        self.quiet(run.cmd_leafcheck, None, ns(agent="enh-leaf-task", said=sentence))
+        records.leaves_checked(["enh-leaf-task"])
+
+    def test_root_names_that_hint_are_refused(self):
+        for name, ok in (("heldout-v2", False), ("run_new", False), ("sealed", False), ("r1", True), ("bench7", True)):
+            self.assertEqual(run.BLINDING.search(name) is None, ok, name)
 
 
 if __name__ == "__main__":

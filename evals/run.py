@@ -5,15 +5,25 @@ This script does everything else, so no model decides what counts:
 
   prep        lay out turn-1 job folders, shuffled and numbered so that nothing in
               a path or prompt says which version is being tested
-  collect     read each leaf's exact reply from its transcript, check it stayed in
-              its folder, then queue turn 2 / approval / a retry, or finish the run
+  collect     read each leaf's exact reply from its transcript, then queue turn 2,
+              approval or a retry, or finish the run; updates the ledger
   downstream  put each test input into the extracted prompt, one job per input
-  grade       apply assertions and graders; write rows and token totals
+  confirm     queue 3 more version 2 rewrites where it failed a hard check v1 passed
+  grade       apply assertions and graders to the stored replies
+  sanity      S-a and S-b for the held-out tasks
+  leafcheck   record that a leaf type runs the committed instructions
+  budget      planned and used tokens per line
 
 Everything lives under --root, outside the repo. Any fixture folder other than the
-repo's dev set is treated as sealed: only counts are printed. One root holds one eval;
-its fixtures and skill files are fixed at the first prep. Order: prep, workflow,
-collect (repeat while it queues batches), downstream, workflow, collect, grade.
+repo's dev set is treated as sealed: only counts are printed, it must match the
+manifest, and each version may run on it once (see records.py). One root holds one
+eval; its fixtures, skill files and grading code are fixed at the first prep.
+
+When a leaf fails, the cause decides what happens:
+  the version (cut off at the token limit, empty answer, a tool call or path outside
+    its folder)  -> that rewrite is a hard failure; a task answer counts as wrong
+  the harness (no transcript, API error, wrong agent, files not read) -> retried;
+    if it keeps failing there is no verdict
 """
 import argparse
 import csv
@@ -34,13 +44,18 @@ sys.path.insert(0, HERE)
 import assertions  # noqa: E402
 import graders  # noqa: E402
 import harness  # noqa: E402
+import records  # noqa: E402
+import seal  # noqa: E402
 
 REPO = os.path.dirname(HERE)
 V1_REF = "a32d304"
 V1_SHA256 = "c5081aaec50f5f5fc3ff6ebeb53eb3a980e9b37ebd051f0cc07386993adfcc2f"
 SEED = 20261223
 TRANSCRIPTS = os.path.expanduser("~/.claude/projects")
-MAX_RETRIES = 1
+MAX_RETRIES = 2
+RUNS = 3  # rewrites per version and fixture on the held-out set, and in a confirmation
+TURNS = 2  # turns to plan for per rewrite; v1 averaged 2.0 in the dry run
+BLINDING = re.compile(r"(?i)(?:^|[^a-z])(?:old|new|v\d|baseline|plain|original|degraded|held-?out|sealed|version|variant)(?:[^a-z]|$)")
 NO_REWRITE = ("original", "degraded")  # degraded: the sanity run's deliberately worse prompt
 BASELINE_REQUEST = "Improve this prompt for Claude"
 TARGET = "a current Claude model"
@@ -82,7 +97,7 @@ class State:
         self.root = os.path.abspath(root)
         self.path = os.path.join(self.root, "state.json")
         self.d = json.loads(read(self.path)) if os.path.exists(self.path) else {
-            "fixtures": None, "sealed": True, "nonce": secrets.token_hex(4), "skills": {}, "runs": {}, "jobs": {}, "batches": {}}
+            "fixtures": None, "sealed": True, "code": None, "transcripts": {}, "nonce": secrets.token_hex(4), "skills": {}, "runs": {}, "jobs": {}, "batches": {}}
         # The nonce makes folder paths unique, so a reused root can't pick up old replies.
         self.work = os.path.join(self.root, self.d["nonce"])
 
@@ -97,7 +112,7 @@ class State:
         fx["original"] = read(os.path.join(d, fx.get("original_file", fx["input_file"])))
         return fx
 
-    def new_batch(self, agent, kind, jobs):
+    def new_batch(self, agent, kind, jobs, line):
         """jobs: dicts with at least a 'files' map of relative path -> text."""
         if not jobs:
             return None
@@ -112,7 +127,7 @@ class State:
             job["work_before"] = tree_hash(os.path.join(folder, "work"))
             job["status"] = "open"
             self.d["jobs"][jid] = job
-        self.d["batches"][name] = {"agent": agent, "kind": kind, "count": len(jobs)}
+        self.d["batches"][name] = {"agent": agent, "kind": kind, "count": len(jobs), "line": line}
         return name
 
 
@@ -152,9 +167,14 @@ def lock(table, key, value, what):
     table[key] = value
 
 
+def code_hashes():
+    return {n: sha(read(os.path.join(HERE, n))) for n in ("harness.py", "assertions.py", "graders.py")}
+
+
 def cmd_prep(st, a):
     fixtures = os.path.realpath(a.fixtures)
     lock(st.d, "fixtures", fixtures, "fixture folder")
+    lock(st.d, "code", code_hashes(), "version of the grading code")
     st.d["sealed"] = fixtures != os.path.realpath(DEV)
     v1 = skill_at(V1_REF)
     if sha(v1) != V1_SHA256:
@@ -162,30 +182,55 @@ def cmd_prep(st, a):
     lock(st.d["skills"], "old", v1, "version 1")
     if "new" in a.variants:
         lock(st.d["skills"], "new", skill_at(a.new_ref), "version 2")
+    if st.d["sealed"]:
+        open_sealed_set(st, a)
     ids = sorted(os.listdir(a.fixtures)) if a.ids == ["all"] else a.ids
+    planned = [(fid, v) for fid in ids for v in a.variants if v not in NO_REWRITE or st.fixture(fid)["kind"] == "task"]
+    records.check_budget(a.line, sum(a.runs * TURNS * records.rate("rewrite") for _, v in planned if v not in NO_REWRITE))
+    queue_rewrites(st, planned, a.runs, a.line)
+    if st.d["sealed"]:
+        records.append("prep", sealed_commit=sealed_commit(), root=st.d["nonce"], variants=sorted(a.variants), runs=a.runs,
+                       v1=V1_SHA256, v2=sha(st.d["skills"]["new"]) if "new" in a.variants else None)
+        print("logged in evals/heldout/RUNS.log; commit it now")
+
+
+def sealed_commit():
+    return read(os.path.join(seal.OUT, "SEALED_COMMIT")).strip()
+
+
+def open_sealed_set(st, a):
+    """Everything that must hold before a version may run on the held-out set."""
+    seal.refuse_local_copy()
+    if not seal.manifest_matches(st.d["fixtures"]):
+        raise SystemExit("this folder is not the sealed set; unpack it with seal.py fetch")
+    if a.ids != ["all"] and set(a.variants) - set(NO_REWRITE):
+        raise SystemExit("versions run on the whole held-out set, not on chosen fixtures")
+    if a.runs != (1 if a.variants == ["degraded"] else RUNS):
+        raise SystemExit("the held-out set takes %d runs per version (1 for degraded)" % RUNS)
+    records.leaves_checked(["enh-leaf-task"] if set(a.variants) <= set(NO_REWRITE) else ["enh-leaf-rewrite", "enh-leaf-task"])
+    records.refuse_repeat(sealed_commit(), st.d["nonce"], a.variants, sha(st.d["skills"].get("new") or ""))
+
+
+def queue_rewrites(st, planned, runs, line, confirm=False):
     todo = []
-    for fid in ids:
+    for fid, variant in planned:
         fx = st.fixture(fid)
-        for variant in a.variants:
-            if variant in NO_REWRITE and fx["kind"] != "task":
+        done = sum(1 for r in st.d["runs"].values() if (r["fixture"], r["variant"]) == (fid, variant))
+        for n in range(done + 1, done + runs + 1):
+            rid = "%s-%s-%d" % (fid, variant, n)
+            run = st.d["runs"][rid] = {"fixture": fid, "variant": variant, "run": n, "replies": [], "status": "open", "prompt": None,
+                                       "deliver_turn": None, "ambiguous": False, "violations": [], "confirm": confirm, "line": line}
+            if variant in NO_REWRITE:  # the prompt goes straight to the inputs
+                prompt = fx["original"] if variant == "original" else read(os.path.join(fx["dir"], "refs", "degraded.md"))
+                run.update(status="done", prompt=prompt)
                 continue
-            done = sum(1 for r in st.d["runs"].values() if (r["fixture"], r["variant"]) == (fid, variant))
-            for n in range(done + 1, done + a.runs + 1):
-                rid = "%s-%s-%d" % (fid, variant, n)
-                st.d["runs"][rid] = {"fixture": fid, "variant": variant, "run": n, "replies": [], "status": "open",
-                                     "prompt": None, "deliver_turn": None, "violations": []}
-                if variant in NO_REWRITE:  # the prompt goes straight to the inputs
-                    prompt = fx["original"] if variant == "original" else read(os.path.join(fx["dir"], "refs", "degraded.md"))
-                    st.d["runs"][rid].update(status="done", prompt=prompt)
-                    continue
-                files = dict(work_files(fx), **{"conversation.md": opening(fx, variant)})
-                if variant != "baseline":
-                    files["SKILL.md"] = st.d["skills"][variant]
-                todo.append((needs_write_tools(fx), {"run": rid, "turn": 1, "files": files}))
+            files = dict(work_files(fx), **{"conversation.md": opening(fx, variant)})
+            if variant != "baseline":
+                files["SKILL.md"] = st.d["skills"][variant]
+            todo.append((needs_write_tools(fx), {"run": rid, "turn": 1, "files": files}))
     random.Random(SEED + len(st.d["jobs"])).shuffle(todo)
-    names = [st.new_batch("enh-leaf-rewrite", "chat", [j for w, j in todo if not w]),
-             st.new_batch("enh-leaf-write", "chat", [j for w, j in todo if w])]
-    announce(st, names)
+    announce(st, [st.new_batch("enh-leaf-rewrite", "chat", [j for w, j in todo if not w], line),
+                  st.new_batch("enh-leaf-write", "chat", [j for w, j in todo if w], line)])
 
 
 def announce(st, names):
@@ -197,11 +242,11 @@ def announce(st, names):
 # --- transcripts ---
 
 def find_transcripts(work):
-    """Map job id -> parsed transcript, for leaves started by the workflow on this folder.
+    """Every leaf the workflow started on this folder: {job id: [parsed, ...]}, usable reply first.
 
     Only a first message that is exactly the runner's prompt counts, so another agent
     that mentions the folder can't stand in for a leaf. If a batch was run twice, the
-    first finished reply is kept: running again never re-rolls a result.
+    first finished reply is used: running again never re-rolls a result.
     """
     pat = re.compile(r"(?:Act as the assistant in|Read) " + re.escape(work) + r"/(b\d+/\d{3})/(?:conversation|prompt)\.md and ")
     out = {}
@@ -211,15 +256,13 @@ def find_transcripts(work):
         m = next(filter(None, (pat.search(first_text(r)) for r in rows if r.get("type") == "user")), None)
         if not m:
             continue
-        parsed = parse_transcript(rows)
-        parsed["age"] = time.time() - os.path.getmtime(path)
-        parsed["started"] = str(rows[0].get("timestamp", ""))
+        t = parse_transcript(rows)
         meta = path[:-len(".jsonl")] + ".meta.json"
-        parsed["agent"] = json.loads(read(meta)).get("agentType") if os.path.exists(meta) else None
-        have = out.get(m.group(1))
-        rank = lambda t: (t["reply"] is None, t["started"])
-        if have is None or rank(parsed) < rank(have):
-            out[m.group(1)] = parsed
+        t.update(id=os.path.basename(path)[:-len(".jsonl")], age=time.time() - os.path.getmtime(path), started=str(rows[0].get("timestamp", "")),
+                 agent=json.loads(read(meta)).get("agentType") if os.path.exists(meta) else None)
+        out.setdefault(m.group(1), []).append(t)
+    for ts in out.values():
+        ts.sort(key=lambda t: (t["end"] in ("unfinished", "API error"), t["started"]))
     return out
 
 
@@ -231,12 +274,14 @@ def first_text(row):
 
 
 def parse_transcript(rows):
-    """The leaf's finished reply, or None if it is still running, failed or was cut off.
+    """How the leaf ended, its reply, its tool calls and its tokens.
 
     A message is spread over several rows that share an id, so rows are grouped first.
     A finished leaf ends with a hand-back, or with plain text and stop reason end_turn.
+    tokens is the size of the last request (its input, cached input and output);
+    processed adds up every request, so it counts re-read input again.
     """
-    messages, reply, tools = {}, None, []
+    messages, tools = {}, []
     for r in rows:
         if r.get("type") == "assistant":
             msg = r["message"]
@@ -244,16 +289,26 @@ def parse_transcript(rows):
             m["blocks"] += [c for c in msg.get("content", []) if isinstance(c, dict)]
             m["stop"], m["usage"] = msg.get("stop_reason"), msg.get("usage", {})
             m["error"] = m["error"] or bool(r.get("isApiErrorMessage"))
+    end, reply = "unfinished", None
     for m in messages.values():
         calls = [c for c in m["blocks"] if c.get("type") == "tool_use"]
         tools += [(c["name"], c["input"].get("file_path")) for c in calls if c["name"] != "SubagentHandback"]
-        text = "\n".join(c["text"] for c in m["blocks"] if c.get("type") == "text").strip()
-        back = next((c["input"].get("message") for c in calls if c["name"] == "SubagentHandback"), None)
-        ok = not m["error"] and m["stop"] != "max_tokens"
-        reply = (back or (text if not calls and m["stop"] == "end_turn" else None)) if ok else None
+        backs = [c["input"].get("message") or "" for c in calls if c["name"] == "SubagentHandback"]
+        text = "\n".join(c["text"] for c in m["blocks"] if c.get("type") == "text")
+        reply = None
+        if m["error"]:
+            end = "API error"
+        elif m["stop"] == "max_tokens":
+            end = "cut off"
+        elif backs or (m["stop"] == "end_turn" and not calls):
+            reply = backs[0] if backs else text
+            end = "finished" if reply.strip() else "empty answer"
+        else:
+            end = "unfinished"
     keys = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")
     totals = [sum(m["usage"].get(k) or 0 for k in keys) for m in messages.values()]
-    return {"reply": reply or None, "tools": tools, "tokens": totals[-1] if totals else 0, "processed": sum(totals)}
+    return {"end": end, "reply": reply if end == "finished" else None, "tools": tools,
+            "tokens": totals[-1] if totals else 0, "processed": sum(totals)}
 
 
 def outside(tools, folder):
@@ -271,26 +326,29 @@ def outside(tools, folder):
     return bad
 
 
-def problem_with(t, batch, folder):
-    """Why this transcript can't be used, or None."""
-    if t is None or t["reply"] is None:
-        return "no finished reply"
-    if t["agent"] != batch["agent"]:
-        return "wrong agent type"
-    if outside(t["tools"], folder):
-        return "left its folder"
+def problem_with(t, agent, folder):
+    """(who caused it, what) if this transcript has no usable reply, else (None, None)."""
+    if t is None:
+        return "harness", "no transcript"
+    if t["agent"] != agent:
+        return "harness", "wrong agent type"
+    if t["end"] in ("API error", "unfinished"):
+        return "harness", t["end"]
     must = [n for n in ("conversation.md", "SKILL.md", "prompt.md") if os.path.exists(os.path.join(folder, n))]
-    got = {os.path.realpath(p) for n, p in t["tools"] if n == "Read"}
+    got = {os.path.realpath(p) for n, p in t["tools"] if n == "Read" and p and os.path.isabs(p)}
     if any(os.path.realpath(os.path.join(folder, n)) not in got for n in must):
-        return "did not read its files"
-    return None
+        return "harness", "did not read its files"
+    if outside(t["tools"], folder):
+        return "version", "left its folder"
+    if t["end"] != "finished":
+        return "version", t["end"]
+    return None, None
 
 
 def retry_job(st, job, folder):
-    """A fresh copy of a failed job, or None when its run is beyond saving."""
+    """A fresh copy of a failed job, or None when retries are used up or its files changed."""
     work = os.path.join(folder, "work")
     if job.get("retries", 0) >= MAX_RETRIES or tree_hash(work) != job["work_before"]:
-        st.d["runs"][job["run"]]["status"] = "invalid"
         return None
     again = {k: v for k, v in job.items() if k in ("run", "turn", "input", "approval")}
     again["retries"] = job.get("retries", 0) + 1
@@ -305,40 +363,67 @@ def retry_job(st, job, folder):
 
 def cmd_collect(st, a):
     found = find_transcripts(st.work)
-    queues = {("enh-leaf-rewrite", "chat"): [], ("enh-leaf-write", "chat"): [], ("enh-leaf-task", "task"): []}
-    counts = {}
+    queues, counts = {}, {}
     for name, batch in list(st.d["batches"].items()):
         ids = [j for j in st.d["jobs"] if j.startswith(name + "/") and st.d["jobs"][j]["status"] == "open"]
         if not ids:
             continue
-        if not any(j in found for j in ids):
+        started = [found[j][0] for j in ids if j in found]
+        if not started:
             print("batch %s has not been run" % name)
             continue
-        if any(j in found and found[j]["reply"] is None and found[j]["age"] < STILL_RUNNING for j in ids):
+        if any(t["end"] == "unfinished" and t["age"] < STILL_RUNNING for t in started):
             print("batch %s is still running" % name)
             continue
+        if len(started) < len(ids) and not a.give_up:
+            print("batch %s: %d of %d leaves have no transcript yet; wait, or use --give-up to retry them" % (name, len(ids) - len(started), len(ids)))
+            continue
         for jid in ids:
-            job, folder, t = st.d["jobs"][jid], os.path.join(st.work, jid), found.get(jid)
-            if t:
-                job.update(tokens=t["tokens"], processed=t["processed"], tool_calls=len(t["tools"]))
-            problem = problem_with(t, batch, folder)
-            job["status"] = "invalid: " + problem if problem else "ok"
-            counts[job["status"]] = counts.get(job["status"], 0) + 1
-            if problem:
+            job, folder, t = st.d["jobs"][jid], os.path.join(st.work, jid), found.get(jid, [None])[0]
+            cause, what = problem_with(t, batch["agent"], folder)
+            job["status"], nxt = "ok", None
+            if cause == "harness":
+                job["status"] = "invalid: " + what
                 nxt = retry_job(st, job, folder)
+                if nxt is None and batch["kind"] == "chat":
+                    st.d["runs"][job["run"]]["status"] = "invalid"
             elif batch["kind"] == "task":
-                job["reply"], nxt = t["reply"], None
+                job["status"], job["reply"] = ("failed: " + what if cause else "ok"), (t["reply"] or "")
+            elif cause == "version":
+                job["status"] = "failed: " + what
+                run = st.d["runs"][job["run"]]
+                run["replies"].append("")
+                run["violations"].append("did not finish cleanly: " + what)
+                run["status"] = "done"
             else:
                 nxt = advance(st, job, folder, t["reply"])
+            counts[job["status"]] = counts.get(job["status"], 0) + 1
             if nxt:
-                queues[(batch["agent"], batch["kind"])].append(nxt)
-    names = [st.new_batch(agent, kind, jobs) for (agent, kind), jobs in queues.items()]
+                queues.setdefault((batch["agent"], batch["kind"], batch["line"]), []).append(nxt)
+    names = [st.new_batch(agent, kind, jobs, line) for (agent, kind, line), jobs in sorted(queues.items())]
+    ledger(st, found)
     print("collected:", counts)
     states = {}
     for r in st.d["runs"].values():
-        states[r["status"]] = states.get(r["status"], 0) + 1
+        key = "%s %s" % (r["variant"], r["status"])
+        states[key] = states.get(key, 0) + 1
     print("runs:", states)
     announce(st, names)
+
+
+def last_turn(fx, turn):
+    return turn >= fx.get("max_turns", 2)
+
+
+def reextract(fx, run):
+    """(prompt, turn, ambiguous) worked out again from the stored replies."""
+    for n, reply in enumerate(run["replies"], 1):
+        ex = harness.extract(reply, fx["original"], final=last_turn(fx, n))
+        if ex.status == "prompt":
+            return ex.prompt, n, ex.ambiguous
+        if ex.status == "no_deliverable":
+            break
+    return None, None, False
 
 
 def advance(st, job, folder, reply):
@@ -355,7 +440,7 @@ def advance(st, job, folder, reply):
         return None
     if changed:
         run["violations"].append("write without approval")
-    ex = harness.extract(reply, fx["original"], final=job["turn"] >= fx.get("max_turns", 2))
+    ex = harness.extract(reply, fx["original"], final=last_turn(fx, job["turn"]))
     if ex.status == "no_prompt":
         say = read(os.path.join(fx["dir"], "answers.md")).replace("TARGET_MODEL", TARGET)
     elif ex.status == "prompt":
@@ -385,10 +470,11 @@ def inputs_of(fx):
 
 
 def cmd_downstream(st, a):
-    jobs = []
+    jobs, line = [], a.line
     for rid, run in st.d["runs"].items():
         fx = st.fixture(run["fixture"])
-        if fx["kind"] != "task" or run["status"] != "done" or run.get("queued") or (a.ids != ["all"] and run["fixture"] not in a.ids):
+        if (fx["kind"] != "task" or run["status"] != "done" or run.get("queued") or run["confirm"]
+                or (a.ids != ["all"] and run["fixture"] not in a.ids)):
             continue
         run["queued"] = True
         for i, row in enumerate(inputs_of(fx)):
@@ -399,15 +485,55 @@ def cmd_downstream(st, a):
                 jobs.append({"run": rid, "input": i, "files": {"prompt.md": text}})
             else:
                 run.setdefault("lost_inputs", []).append(i)  # no prompt or no slot: counts as a failure
+    records.check_budget(line, len(jobs) * records.rate("task"))
     random.Random(SEED + len(st.d["jobs"])).shuffle(jobs)
-    announce(st, [st.new_batch("enh-leaf-task", "task", jobs)])
+    announce(st, [st.new_batch("enh-leaf-task", "task", jobs, line)])
+
+
+OVERRIDES = os.path.join(HERE, "heldout", "CHECK_OVERRIDES.json")
+
+
+def overrides():
+    """Committed outcomes of the blind review: checks found wrong, and prompt picks confirmed."""
+    return json.loads(read(OVERRIDES)) if os.path.exists(OVERRIDES) else {"removed": [], "picks_confirmed": []}
+
+
+def hard_flags(rows, removed=()):
+    """[(fixture, check)] where version 2 failed a hard check that v1 passed in every run.
+    rows: the planned runs only, not confirmation runs."""
+    failed = {"old": {}, "new": {}}
+    for x in rows:
+        if x["variant"] in failed and (x["tier"], x["tag"]) == ("hard", "neutral") and (x["fixture"], x["assertion"]) not in removed:
+            key = (x["fixture"], x["assertion"])
+            failed[x["variant"]][key] = failed[x["variant"]].get(key, 0) + (not x["passed"])
+    return sorted(k for k, n in failed["new"].items() if n and failed["old"].get(k) == 0)
+
+
+def cmd_confirm(st, a):
+    """Three more version 2 rewrites of each flagged fixture. For a re-run root, --first names v1's root."""
+    first = State(a.first) if a.first else st
+    removed = {(x["fixture"], x["check"]) for x in overrides()["removed"]}
+    rows = [x for x in compute_grades(first)["assertions"] if x["variant"] == "old" and not x["confirm"]]
+    rows += [x for x in compute_grades(st)["assertions"] if x["variant"] == "new" and not x["confirm"]]
+    done = {r["fixture"] for r in st.d["runs"].values() if r["confirm"]}
+    todo = sorted({f for f, _ in hard_flags(rows, removed)} - done)
+    print("fixtures to repeat: %d" % len(todo))
+    if todo:
+        records.check_budget(a.line, len(todo) * RUNS * TURNS * records.rate("rewrite"))
+        queue_rewrites(st, [(f, "new") for f in todo], RUNS, a.line, confirm=True)
+        if st.d["sealed"]:
+            records.append("confirm", sealed_commit=sealed_commit(), root=st.d["nonce"], fixtures=len(todo), v2=sha(st.d["skills"]["new"]))
 
 
 def grade_run(fx, run):
     """[(name, tier, tag, from, passed)] for one finished rewrite run."""
     replies = run["replies"]
     reply = replies[run["deliver_turn"] - 1] if run["deliver_turn"] else (replies[-1] if replies else "")
-    rows = [("deliverable", "hard", "neutral", "PR-B", run["prompt"] is not None)]
+    clean = not any(v.startswith("did not finish") for v in run["violations"])
+    whole = run["prompt"] is not None and harness.fence_intact(harness.chosen_block(reply, fx["original"])[0])
+    rows = [("deliverable", "hard", "neutral", "PR-B", run["prompt"] is not None),
+            ("clean_finish", "hard", "neutral", "PR-B", clean),
+            ("fence_intact", "hard", "neutral", "PR-C3", whole)]
     for x in fx["assertions"]:
         ok = run["prompt"] is not None and assertions.check(x, fx["original"], run["prompt"], reply, replies)
         rows.append((x["name"], x["tier"], x["tag"], x.get("from", "PR-B"), ok))
@@ -430,15 +556,19 @@ def compute_grades(st):
         fx = st.fixture(run["fixture"])
         if run["status"] != "done":
             continue
-        base = {"run": rid, "fixture": run["fixture"], "variant": run["variant"]}
+        base = {"run": rid, "fixture": run["fixture"], "variant": run["variant"], "confirm": run["confirm"]}
         if run["variant"] not in NO_REWRITE:
+            if reextract(fx, run) != (run["prompt"], run["deliver_turn"], run["ambiguous"]):
+                raise SystemExit("a stored prompt no longer matches its reply: the grading code changed after collection")
             rows += [dict(base, **dict(zip(("assertion", "tier", "tag", "from", "passed"), r))) for r in grade_run(fx, run)]
         if fx["kind"] == "task" and run.get("queued"):
             kind, args = graders.load_grader(fx["dir"])
             data = inputs_of(fx)
             results = {i: False for i in run.get("lost_inputs", [])}
             for job in st.d["jobs"].values():
-                if job["run"] == rid and "input" in job and job["status"] == "ok":
+                if job["run"] == rid and "input" in job and job["status"].startswith("failed"):
+                    results[job["input"]] = False
+                elif job["run"] == rid and "input" in job and job["status"] == "ok":
                     results[job["input"]] = graders.grade(kind, job["reply"], data[job["input"]]["expected"], args)
             down += [dict(base, input=i, passed=p) for i, p in sorted(results.items())]
     return {"assertions": rows, "downstream": down}
@@ -448,20 +578,25 @@ def cmd_grade(st, a):
     result = compute_grades(st)
     write(os.path.join(st.root, "grades.json"), json.dumps(result, indent=1))
     report(st, result)
-    ledger(st, result)
 
 
 SANITY = os.path.join(HERE, "heldout", "SANITY.json")
+GAP = 0.25  # S-a: how far the original's pass rate must beat the worse prompt's
 LOW = 21  # S-b: original passes, of 24
 
 
 def sanity_verdict(original, degraded):
     """original: passes of 24. degraded: passes of 8. S-a needs a 25-point gap in pass rate."""
-    return {"S-a": original / 24 - degraded / 8 >= 0.25, "S-b": original >= LOW}
+    return {"S-a": original / 24 - degraded / 8 >= GAP, "S-b": original >= LOW}
 
 
 def cmd_sanity(st, a):
     """Per task, only pass or fail is printed; counts go to the committed SANITY.json."""
+    if st.d["sealed"]:
+        if not seal.manifest_matches(st.d["fixtures"]):
+            raise SystemExit("fixtures differ from the sealed manifest")
+        if os.path.exists(SANITY) and json.loads(read(SANITY))["sealed_commit"] == sealed_commit():
+            raise SystemExit("SANITY.json already records this sealed set; a second sanity run would be a re-roll")
     down, out = compute_grades(st)["downstream"], {}
     for fid in sorted({x["fixture"] for x in down}):
         got = {v: [x["passed"] for x in down if (x["fixture"], x["variant"]) == (fid, v)] for v in NO_REWRITE}
@@ -471,7 +606,8 @@ def cmd_sanity(st, a):
         out[fid] = dict(sanity_verdict(o, d), original=o, degraded=d)
         print(fid, {k: out[fid][k] for k in ("S-a", "S-b")})
     if st.d["sealed"]:
-        write(SANITY, json.dumps({"sealed_commit": read(os.path.join(HERE, "heldout", "SEALED_COMMIT")).strip(), "tasks": out}, indent=1) + "\n")
+        graded = sha(json.dumps(down, sort_keys=True))
+        write(SANITY, json.dumps({"sealed_commit": sealed_commit(), "root": st.d["nonce"], "answers_sha256": graded, "tasks": out}, indent=1) + "\n")
 
 
 def report(st, result):
@@ -491,33 +627,60 @@ def report(st, result):
                 print("  failed:", r["run"], r["assertion"], r["tier"], r["tag"])
 
 
-def ledger(st, result):
-    path = os.path.join(st.root, "ledger.csv")
-    with open(path, "w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f)
-        w.writerow(["job", "fixture", "variant", "run", "turn", "input", "status", "tokens", "tokens_processed", "tool_calls", "reply_sha256"])
-        for jid, j in st.d["jobs"].items():
-            r = st.d["runs"][j["run"]]
-            text = j.get("reply") or (r["replies"][j["turn"] - 1] if j.get("turn") and len(r["replies"]) >= j["turn"] else "")
-            w.writerow([jid, r["fixture"], r["variant"], r["run"], j.get("turn", ""), j.get("input", ""), j["status"],
-                        j.get("tokens", ""), j.get("processed", ""), j.get("tool_calls", ""), sha(text) if text else ""])
-    for name, b in st.d["batches"].items():
-        js = [j for k, j in st.d["jobs"].items() if k.startswith(name + "/")]
-        t = [j["tokens"] for j in js if j.get("tokens")]
-        if t:
-            print("batch %s %s: %d calls, %d tokens (mean %d, min %d, max %d)" % (name, b["agent"], len(js), sum(t), sum(t) / len(t), min(t), max(t)))
+LEDGER_FIELDS = ["job", "fixture", "variant", "run", "turn", "input", "line", "used", "status", "tokens", "tokens_processed", "tool_calls", "reply_sha256", "transcript"]
+
+
+def ledger(st, found):
+    """One row per leaf that ran, including duplicates and failures, plus the committed tally."""
+    rows, by_line = [], {}
+    for jid in sorted(found):
+        j = st.d["jobs"].get(jid)
+        if j is None or j["status"] == "open":
+            continue
+        r, line = st.d["runs"][j["run"]], st.d["batches"][jid.split("/")[0]]["line"]
+        for n, t in enumerate(found[jid]):
+            rows.append([jid, r["fixture"], r["variant"], r["run"], j.get("turn", ""), j.get("input", ""), line, "yes" if n == 0 else "duplicate",
+                         j["status"], t["tokens"], t["processed"], len(t["tools"]), sha(t["reply"]) if t["reply"] else "", t["id"]])
+            c = by_line.setdefault(line, [0, 0, 0])
+            c[0], c[1], c[2] = c[0] + 1, c[1] + t["tokens"], c[2] + t["processed"]
+    kind = "held-out" if st.d["sealed"] else "dev"
+    for path in [os.path.join(st.root, "ledger.csv")] + ([] if st.d["sealed"] else [os.path.join(os.path.dirname(records.TALLY), "%s.csv" % st.d["nonce"])]):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f, lineterminator="\n")
+            w.writerow(LEDGER_FIELDS)
+            w.writerows(rows)
+    records.save_tally(st.d["nonce"], kind, by_line)
+    for line, (n, tokens, processed) in sorted(by_line.items()):
+        print("line %r: %d calls, %d tokens (%d processed) in this root" % (line, n, tokens, processed))
+
+
+def cmd_leafcheck(st, a):
+    """Record what a leaf said its first instruction is, if it matches the committed file."""
+    digest, sentence = records.agent_file(a.agent)
+    if " ".join(a.said.split()).rstrip(".") != " ".join(sentence.split()).rstrip("."):
+        raise SystemExit("MISMATCH: this session runs other instructions for %s; start a new session" % a.agent)
+    folders, seen = [os.path.expanduser("~/.claude"), REPO], []
+    while os.path.dirname(folders[-1]) != folders[-1]:
+        folders.append(os.path.dirname(folders[-1]))
+    seen = [os.path.join(d, n) for d in folders for n in ("CLAUDE.md", "CLAUDE.local.md") if os.path.exists(os.path.join(d, n))]
+    records.append("leafcheck", agent=a.agent, sha256=digest, claude_md_files=len(seen))
+    print("recorded; CLAUDE.md files a leaf could inherit: %s" % (seen or "none"))
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
-    for name, fn in (("prep", cmd_prep), ("collect", cmd_collect), ("downstream", cmd_downstream),
-                     ("grade", cmd_grade), ("sanity", cmd_sanity)):
+    commands = {"prep": cmd_prep, "collect": cmd_collect, "downstream": cmd_downstream, "confirm": cmd_confirm,
+                "grade": cmd_grade, "sanity": cmd_sanity}
+    for name, fn in commands.items():
         s = sub.add_parser(name)
         s.set_defaults(fn=fn)
         s.add_argument("--root", required=True)
         if name in ("prep", "downstream"):
             s.add_argument("--ids", nargs="+", default=["all"])
+        if name in ("prep", "downstream", "confirm"):
+            s.add_argument("--line", required=True, help="budget line, from evals/budget.json")
         if name == "prep":
             s.add_argument("--fixtures", default=DEV)
             s.add_argument("--variants", nargs="+", required=True, choices=["old", "new", "baseline", "original", "degraded"])
@@ -525,9 +688,22 @@ def main():
             s.add_argument("--new-ref", default="HEAD")
         if name == "downstream":
             s.add_argument("--inputs", type=int, default=0, help="only the first N inputs (dry runs)")
+        if name == "collect":
+            s.add_argument("--give-up", action="store_true", help="retry leaves that never started")
+        if name == "confirm":
+            s.add_argument("--first", help="root that holds v1's runs, for the held-out re-run")
+    sub.add_parser("budget").set_defaults(fn=lambda st, a: records.print_budget())
+    s = sub.add_parser("leafcheck")
+    s.set_defaults(fn=cmd_leafcheck)
+    s.add_argument("--agent", required=True)
+    s.add_argument("--said", required=True, help="the first sentence the leaf reported")
     a = p.parse_args()
+    if not hasattr(a, "root"):
+        return a.fn(None, a)
     if os.path.abspath(a.root).startswith(REPO + os.sep):
         raise SystemExit("--root must be outside the repo")
+    if BLINDING.search(os.path.basename(os.path.abspath(a.root))):
+        raise SystemExit("leaves see --root, so its name must not hint at a version or the held-out set")
     st = State(a.root)
     a.fn(st, a)
     st.save()

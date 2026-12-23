@@ -5,6 +5,8 @@ probabilities over all outcomes; nothing is simulated.
 
 Run `python3 -I evals/stats.py` to print the tables quoted in PREREG.md.
 """
+import json
+import os
 from math import comb, exp, lgamma
 
 GB_MARGIN = {48: 5, 24: 4}  # trials per arm -> margin
@@ -71,25 +73,50 @@ def soft_margin(sizes, p, icc=SOFT_ICC, alpha=0.05):
     return m
 
 
-# --- G-b: downstream passes on the held-out task fixtures ---
+# --- G-a hard: a failure version 1 didn't have must show up again to count ---
 
-def gb_fails(new, old, original, trials):
-    m = GB_MARGIN[trials]
-    return new <= old - m or new <= original - m
+def hard_false_block(q, fixtures=8):
+    """Chance a version no worse than v1 is blocked, if each rewrite of either version
+    trips the same hard check with probability q."""
+    return 1 - (1 - hard_block(q, q)) ** fixtures
 
 
-def gb_fail_probability(p_new, p_old, p_original, icc=0.0, fixtures=2, runs=3, inputs=8, tries=1):
-    trials = fixtures * runs * inputs
-    m = GB_MARGIN[trials]
+def hard_block(q_new, q_old=0.0):
+    """Chance one fixture blocks version 2. Mirrors gate.hard_rule:
+    v1 clean in 3 runs: v2 fails at least once in 3, then at least once in 3 more;
+    v1 not clean: v2 fails in at least 2 more of its 3 runs than v1."""
+    seen = detect(q_new, 3)
+    old, new = binom(3, q_old), binom(3, q_new)
+    return old[0] * seen * seen + sum(old[o] * new[n] for o in range(1, 4) for n in range(o + 2, 4))
+
+
+# --- G-b: downstream passes on the held-out task fixtures, version 2 against version 1 ---
+
+def gb_fails(new, old, trials):
+    return new <= old - GB_MARGIN[trials]
+
+
+def gb_fail_probability(p_new, p_old, icc=0.0, fixtures=2, runs=3, inputs=8, tries=1):
+    m = GB_MARGIN[fixtures * runs * inputs]
     new = clustered(fixtures * runs, inputs, p_new, icc)
     old = clustered(fixtures * runs, inputs, p_old, icc)
-    orig = binom(trials, p_original)  # the original prompt has no rewrite step, so no clustering
-    ok = lambda d, k: sum(d[:min(len(d), k + m)])  # P(arm < k + m)
-    if tries == 1:
-        return sum(p * (1 - ok(old, k) * ok(orig, k)) for k, p in enumerate(new))
-    # Two tries reuse the same v1 and original answers, so sum over those first.
-    new_low = [sum(new[:max(0, r - m + 1)]) for r in range(trials + 1)]  # P(new <= rival - m)
-    return sum(po * pg * new_low[max(o, g)] ** tries for o, po in enumerate(old) for g, pg in enumerate(orig))
+    # Every try is judged against the same v1 answers, so sum over those first.
+    return sum(p * sum(new[:max(0, o - m + 1)]) ** tries for o, p in enumerate(old))
+
+
+def gate_false_fail(p_task=0.95, icc_task=0.1, sizes=(), p_soft=0.9, soft_m=0, q_hard=0.01):
+    """Chance that any of the three rules blocks a version no worse than v1."""
+    ok = (1 - gb_fail_probability(p_task, p_task, icc_task)) * (1 - soft_fail_probability(sizes, p_soft, p_soft, soft_m))
+    return 1 - ok * (1 - hard_false_block(q_hard))
+
+
+# --- Trigger rule ---
+
+def trigger_false_fail(recall, false_rate, icc, margin=3, runs=3, messages=10):
+    """Chance an equally good description fails. Messages in one call are correlated by icc."""
+    right, wrong = clustered(runs, messages, recall, icc), clustered(runs, messages, false_rate, icc)
+    worse = lambda d: sum(d[o] * sum(d[:max(0, o - margin)]) for o in range(len(d)))
+    return 1 - (1 - worse(right)) * (1 - worse(wrong[::-1]))
 
 
 # --- Claims: "better than v1" and "beats a plain request" ---
@@ -117,35 +144,41 @@ def detect(rate, runs):
 
 
 def main():
+    here = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(here, "heldout", "SOFT_MARGIN.json"), encoding="utf-8") as f:
+        soft = json.load(f)
+    sizes, m = soft["soft_checks_per_fixture"] * 3, soft["m"]
     pc = lambda x: "%5.1f%%" % (100 * x)
-    print("G-b false-fail (no change), by pass rate p and within-rewrite correlation")
-    for p in (0.85, 0.9, 0.95, 0.98):
-        print("  p=%.2f" % p, *("icc=%.1f %s" % (i, pc(gb_fail_probability(p, p, p, i))) for i in (0, 0.1, 0.3)))
-    print("G-b power: old and original at p, new lower by the drop")
-    for p in (0.9, 0.95):
-        for drop in (0.10, 0.15, 0.20):
-            print("  p=%.2f drop=%.0f pts" % (p, drop * 100), *("icc=%.1f %s" % (i, pc(gb_fail_probability(p - drop, p, p, i))) for i in (0, 0.1, 0.3)))
-    print("G-b: chance a 20-point drop from 95% is still blocked if the one re-run is used on an unchanged version")
-    print("  ", *("icc=%.1f %s" % (i, pc(gb_fail_probability(0.75, 0.95, 0.95, i, tries=2))) for i in (0, 0.1, 0.3)))
-    print("G-a hard: chance a sound version is blocked, if a good rewrite trips some check this often")
+    row = lambda f, iccs=(0, 0.1, 0.3, 0.5): "  ".join("icc %.1f %s" % (i, pc(f(i))) for i in iccs)
+    print("Task rule (48 answers, margin %d): false fail" % GB_MARGIN[48])
+    for p in (0.98, 0.95, 0.9):
+        print("  both at %.2f: " % p, row(lambda i: gb_fail_probability(p, p, i)))
+    print("Task rule: catches a drop from 0.95")
+    for d in (0.10, 0.15, 0.20):
+        print("  %2.0f points:   " % (100 * d), row(lambda i: gb_fail_probability(0.95 - d, 0.95, i)))
+    print("  20 points, if an unchanged v2 gets a second try:", row(lambda i: gb_fail_probability(0.75, 0.95, i, tries=2)))
+    print("Task rule with one task (24 answers, margin %d)" % GB_MARGIN[24])
+    print("  false fail:  ", row(lambda i: gb_fail_probability(0.95, 0.95, i, fixtures=1)))
+    print("  20 points:   ", row(lambda i: gb_fail_probability(0.75, 0.95, i, fixtures=1)))
+    print("Soft rule (%d checks, margin %d), v1 at 0.90" % (sum(sizes), m))
+    print("  false fail:  ", row(lambda i: soft_fail_probability(sizes, 0.9, 0.9, m, i)), "| both at 0.70:", row(lambda i: soft_fail_probability(sizes, 0.7, 0.7, m, i), (0, 0.3)))
+    for d in (0.10, 0.15, 0.20):
+        print("  %2.0f points:   " % (100 * d), row(lambda i: soft_fail_probability(sizes, 0.9 - d, 0.9, m, i)))
+    print("Hard rule: false fail if a rewrite of either version slips this often")
     for q in (0.005, 0.01, 0.02, 0.05):
-        print("  %.1f%%:" % (q * 100), pc(detect(q, 24)))
-    print("G-a soft: margin m (at most 5% false-fail at correlation 0.3), for 24 rewrites of 4 checks")
-    for p in (0.8, 0.9, 0.95):
-        print("  p=%.2f m=%d" % (p, soft_margin([4] * 24, p)))
-    print("G-b with one task fixture (24 trials, margin 4): false-fail and power for a 20-point drop")
-    for p in (0.9, 0.95):
-        print("  p=%.2f" % p, *(pc(gb_fail_probability(q, p, p, i, fixtures=1)) for q in (p, p - 0.2) for i in (0, 0.1, 0.3)))
-    print("G-a hard: chance a defect is seen at least once")
-    for r in (0.05, 0.1, 0.2, 0.3, 0.5):
-        print("  %3.0f%% of runs:" % (r * 100), "one category, 3 runs", pc(detect(r, 3)), "| all 24 runs", pc(detect(r, 24)), "| dev, 2 runs", pc(detect(r, 2)))
+        print("  %.1f%%: %s   (without the repeat: %s)" % (100 * q, pc(hard_false_block(q)), pc(1 - (1 - (1 - q) ** 3 * detect(q, 3)) ** 8)))
+    print("Hard rule: catches a defect v1 doesn't have")
+    for q in (0.1, 0.2, 0.3, 0.5, 0.8):
+        print("  in %2.0f%% of rewrites: one fixture %s, any of the 8 %s" % (100 * q, pc(hard_block(q)), pc(1 - (1 - hard_block(q)) ** 8)))
+    print("Whole gate: false fail, central case", pc(gate_false_fail(sizes=sizes, soft_m=m)))
+    print("  tasks more correlated (0.3)", pc(gate_false_fail(icc_task=0.3, sizes=sizes, soft_m=m)), "| slips at 2%", pc(gate_false_fail(q_hard=0.02, sizes=sizes, soft_m=m)),
+          "| tasks at 0.90", pc(gate_false_fail(p_task=0.9, sizes=sizes, soft_m=m)))
+    print("Trigger rule: false fail at 90%/10%", row(lambda i: trigger_false_fail(0.9, 0.1, i), (0, 0.3)))
     print("Claim rule: passing (wins-losses) results:", [(w, l) for w in range(9) for l in range(9 - w) if claim_holds(w, l)])
-    print("Claim: false-claim rate when neither is better, by tie rate")
-    for t in (0, 0.25, 0.5):
-        print("  ties %.0f%%" % (t * 100), pc(claim_probability((1 - t) / 2, (1 - t) / 2)))
-    print("Claim: power by per-fixture win/loss chance")
-    for w, l in ((0.6, 0.2), (0.7, 0.1), (0.8, 0.1), (0.8, 0.05), (0.9, 0.05)):
-        print("  win %.0f%% loss %.0f%%" % (w * 100, l * 100), pc(claim_probability(w, l)))
+    for t in (0, 0.5):
+        print("  false claim with %.0f%% ties" % (t * 100), pc(claim_probability((1 - t) / 2, (1 - t) / 2)))
+    for w, l in ((0.7, 0.1), (0.8, 0.1), (0.9, 0.05)):
+        print("  power, win %.0f%% loss %.0f%%" % (w * 100, l * 100), pc(claim_probability(w, l)))
 
 
 if __name__ == "__main__":

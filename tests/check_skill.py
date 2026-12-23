@@ -16,6 +16,7 @@ import argparse
 import base64
 import glob
 import hashlib
+import json
 import os
 import re
 import subprocess
@@ -270,6 +271,7 @@ def check_readme(root, path="README.md"):
     if readme_stages != skill_stages:
         out.append(Finding("stages", path, 1, "README stages %s != SKILL.md stages %s" % (readme_stages, skill_stages)))
 
+    out += check_measured(root, text)
     methods = sorted(glob.glob(os.path.join(root, "evals", "results", "*", "METHOD.md")))
     if methods:
         method = methods[-1]
@@ -283,6 +285,24 @@ def check_readme(root, path="README.md"):
         if not recorded or recorded.group(1) != actual:
             out.append(Finding("results-claim", rel, 1, "SKILL.md changed after the gate (sha256 differs from METHOD.md)"))
     return out
+
+
+MEASURED = re.compile(r"<!-- measured -->\n(.*?)<!-- /measured -->", re.S)
+
+
+def check_measured(root, text):
+    """The README's measured block says exactly what the gate allows, and exists only if it allows something."""
+    result = os.path.join(root, "evals", "results", "gate.json")
+    allowed = []
+    if os.path.exists(result):
+        with open(result, encoding="utf-8") as f:
+            allowed = json.load(f)["sentences"]
+    m = MEASURED.search(text)
+    said = [l.strip().lstrip("- ") for l in m.group(1).splitlines() if l.strip()] if m else []
+    if said == allowed:
+        return []
+    line = text[:m.start()].count("\n") + 1 if m else 1
+    return [Finding("measured", "README.md", line, "the measured block must hold exactly the %d sentence(s) in evals/results/gate.json" % len(allowed))]
 
 
 # ---------------------------------------------------------------- main

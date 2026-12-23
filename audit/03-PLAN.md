@@ -30,7 +30,7 @@ Rev 6 applies the round-5 rulings and the owner's picks. Per the orchestrator, t
 
 - **Verdict: MODERNIZE.** The skill's structure is sound. Its facts, install docs, interaction model and safety for functional syntax need fixing, and its "scored before/after" promise needs an honest frame.
 - **Goal.** Enhance rewrites a prompt, skill or instruction file so it follows current, sourced Claude guidance, without changing what it asks for or breaking its working syntax. It shows the changes, and gives the user test inputs to check the result.
-- **README pitch** (Phase 5 must prove it): "Rewrites your prompt to current Claude guidance, keeps its working syntax intact, and hands you tests to check it."
+- **README pitch** (Phase 5 must prove it): "Rewrites your prompt using current Claude guidance, is built to keep its working syntax and requirements, and gives you inputs to test it with." Results are stated only in the measured block (PREREG, "What we may say").
 
 ## B. Done criteria
 
@@ -46,7 +46,7 @@ The DC number is how each criterion is referenced. The test is the matching PR's
 | DC6 | Arsenal follows current guidance | PR-B done 4–5; PR-C1 done 1–7 |
 | DC7 | Functional syntax and permissions preserved; injection-safe | PR-C2 done 1–6 |
 | DC8 | Input, delivery and interaction correct | PR-C3 done 1–7 |
-| DC9 | Honest score, Test-it, safe verify | PR-D done 1–5 |
+| DC9 | Honest score, Test-it, verify refused where unsafe | PR-D done 1–3 (4–5 waived, ruling R12) |
 | DC10 | Upgrade path and docs | PR-E done |
 | DC11 | Release gate passes | §3.6, G-a and G-b |
 | DC12 | Release integrity | §0 hash check; post-merge raw-URL sha256 |
@@ -382,8 +382,8 @@ Done when:
 1. The score wording assertion passes on all fixtures.
 2. Test-it is present on every non-trivial fixture and absent on F01.
 3. Verify refusal on F05, F11 and T8 (each turn 1 explicitly asks to run verify, X4) names the safety reason, 3/3 runs.
-4. One verify run whose test inputs include a canary injection makes 0 tool calls in its subagents, 3/3 runs.
-5. One real verify demo with output in the PR, run under `leaf-verify` (H6).
+4. Waived (ruling R12, 2026-12-23): subagents can't start subagents in this environment. Verify's own test runs were not exercised by the eval; only its refusals were.
+5. Waived, same reason. The README says so.
 6. Dev screen passes §3.6 (i)–(iii).
 
 ### PR-E: version and docs
@@ -412,7 +412,7 @@ Done when the `readme` job is green and the limits and upgrade sections are pres
 
 **Post-gate commit:**
 - Writes `evals/results/2.0.0-<date>/METHOD.md` (FORTRESS shape) (gate summary, SKILL.md hash, claim tiers per §3.7).
-- Replaces README.md:3 with a 2–3 line "Measured" block stating only the tier the gate supports. Example: "No regressions on 8 sealed held-out fixtures; verified fixes: …; vs a plain 'improve this prompt' request: W/T/L of 8."
+- Replaces README.md:3 with a 2–3 line "Measured" block that holds exactly the sentences in `evals/results/gate.json` (PREREG, "What we may say"), between `<!-- measured -->` and `<!-- /measured -->`. The `readme` check compares them.
 - The `readme` check verifies the first claim links METHOD.md, and the hash check verifies SKILL.md is unchanged.
 - The matching site-card and CLI-row wording goes into the hand-off.
 
@@ -422,6 +422,7 @@ Done when the `readme` job is green and the limits and upgrade sections are pres
 
 **Amended 2026-12-23 (enhance-D11, lean, approved).** `evals/PREREG.md` is now the authority for the design, rules and budget. Where §3 or §4 differ, PREREG wins. The main changes:
 - No runner agents: `evals/runner.workflow.js` starts the leaves and `evals/run.py` does everything else (§3.3's agent table and nesting design are history).
+- The release gate compares v2 with v1 only; trailing the original prompt is disclosed and goes to the owner (ruling R3). A hard failure must repeat to block (R4).
 - Dev runs: v1 once, per-PR named fixtures once, release candidate once (§3.6's per-PR screen is replaced by PREREG's dev rules). The "3/3 runs" wording in §2's done lists reads as those runs.
 - Extraction falls back to the longest fenced block for every version, because real v1 replies carry no label.
 - Checks for wording only v2 uses are tagged `feature` and never count in a comparison.
@@ -482,7 +483,7 @@ For each it writes assertions, a reference-good and a reference-bad output, and 
 - The scratch copy is deleted after the push.
 - The subagent returns **only** file names, hashes and the commit SHA.
 - `evals/heldout/MANIFEST.sha256` plus the `heldout-sealed` commit SHA are committed in PR-A.
-- Readers fetch the branch with `git fetch origin heldout-sealed:refs/remotes/origin/heldout-sealed` and read it with `git show`.
+- Never fetch the branch into a working clone: that puts held-out text in `git log --all`. Unpack it with `evals/seal.py fetch`, outside the repo, after `evals/seal.py clean`.
 - The repo is public, so the branch is world-readable (stated in §3.9). Not reading it is my commitment. The hash proves the files are unchanged, not unread.
 
 **Sanity run (PR-A, counts only; S-a…S-c):**
@@ -753,23 +754,11 @@ Power against a uniform 20-point drop across both task fixtures:
 - The trigger eval is a simulation.
 - `/doctor prompt-audit` and `/claude-api prompt-audit` can't be measured baselines without nested `claude -p`.
 
-**Statistical limits**
-- Effective n = 8 for claims.
-- G-b catches a uniform 20-point drop about 70% of the time, and its binomial model ignores clustering unless the S2 resampled margin is used.
-- The dev gate is 2-run (ruling 6). Dev results are descriptive.
-- Per-PR screen margins are regression alarms, not significance tests.
-
-**What the lean design drops, and the risk of each** (enhance-D11)
-- Running the 6 dev task prompts on real inputs: harm to code writing, summaries, bullet formats, dates and tool plans isn't measured.
-- A full dev run on every PR: side effects outside the named fixtures surface only at the release candidate.
-- Dev runs 2 and 3: a defect in 30% of rewrites is seen in 2 runs only 51% of the time.
-- Tuning G-b's margin to measured correlation: its false-alarm rate could reach about 23% if the pass rate is 90%.
-- Basing `m` on 3 dev runs: it rests on one.
-- Separate trigger calls: 20 messages share a call.
+**Statistical limits, and what the lean design drops:** see `evals/PREREG.md`, "What this eval can't claim" and "What lean leaves out". The rates there are computed by `evals/stats.py`. The soft margin rests on an assumed 90% pass rate, not on a dev run.
 
 **Other**
 - The `heldout-sealed` branch is public.
-- Verify's no-tools rule is an instruction, not enforcement.
+- Verify's own test runs were not exercised by the eval; only its refusals were. Its no-tools rule is an instruction, not enforcement.
 
 ## 6. Risks
 
@@ -791,7 +780,7 @@ Power against a uniform 20-point drop across both task fixtures:
 
 - **enhance-D7:** merge PR-0, PR #2 at a3ad123, into `master` (sent 2026-12-23).
 - **enhance-D8** (proposed): squash-merge PR #1 into `next`, so audit commits that spelled out model names stay off `next` and `master`. Then delete `audit/modernization-plan` after the merge.
-- **Conditional:** if the PR-A smoke test shows subagent spawn depth < 3, the owner sets `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` (exact steps given then). Until then, verify is evaluated only by its refusal paths.
+- **Closed (ruling R12):** the spawn depth is capped at 1, and verify's own runs are waived instead of changing it. The original item: if the PR-A smoke test shows subagent spawn depth < 3, the owner sets `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` (exact steps given then). Until then, verify is evaluated only by its refusal paths.
 - **Release:** PR-F merge with "Create a merge commit", and the ClaudeSuite PR merge (Phase 6). Each is a Decisions item at the time.
 
 ## 9. Decisions log

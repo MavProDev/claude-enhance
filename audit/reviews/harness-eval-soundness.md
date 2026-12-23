@@ -78,7 +78,7 @@ E1, E2, E3, E5, E6, E7 and E9 before any run, since they can corrupt the v1 resu
 
 ## Resolution (added by the builder, 2026-12-23)
 
-All 26 findings were accepted. Fixes are in commit d595072 unless noted.
+All 26 findings were accepted and fixed by the builder in commit d595072 unless noted. The orchestrator's round 6 re-reviewed them and found several incomplete, E15/E16(c) and E23 among them; see `round-6.md`.
 
 | id | What changed | Test |
 |---|---|---|

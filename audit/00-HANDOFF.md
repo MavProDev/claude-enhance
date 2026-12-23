@@ -9,7 +9,7 @@ Resumable record. If you are a fresh session, read "How to resume" at the bottom
 | 1 Audit | done 2026-12-23; format gaps listed below (gap table G-1…) | `audit/01-AUDIT.md` |
 | 2 Research | done 2026-12-23; format gaps listed below | `audit/02-RESEARCH.md` |
 | 3 Plan | **approved 2026-12-23** (rev 5 + orchestrator rulings 1–8); rev 6 applies the rulings | `audit/03-PLAN.md`, `audit/04-REVIEW-RESPONSE.md` |
-| 4 Build | in progress 2026-12-23: PR-0 open (#2, owner merge pending, enhance-D7); `next` = 4fc3f3c (squash of PR #1, enhance-D8); PR-A draft #4 (checks, CI, extractor, assertions, graders, 28 dev fixtures, draft PREREG, cost probe done; lean eval approved (enhance-D11), harness proven; **waiting for the orchestrator's harness review**) | PRs #2, #4 |
+| 4 Build | in progress 2026-12-23: PR-0 open (#2, owner merge pending, enhance-D7); `next` = 4fc3f3c (squash of PR #1, enhance-D8); PR-A draft #4 (checks, CI, extractor, assertions, graders, 28 dev fixtures, draft PREREG, cost probe done; lean eval approved (enhance-D11), harness reviewed twice and fixed; **waiting for the re-check of the fixes and enhance-D12**) | PRs #2, #4 |
 | 5 Prove/release | not started | — |
 | 6 ClaudeSuite sync | not started | — |
 
@@ -18,7 +18,7 @@ Resumable record. If you are a fresh session, read "How to resume" at the bottom
 | Branch | Base | PR | CI | Review | Next step |
 |---|---|---|---|---|---|
 | `fix/readme-install-url` | `master` | #2 (PR-0) | none (no CI on master) | one-line, tested | owner merge (enhance-D7); then merge `master` into `next` |
-| `pr-a/harness-next` | `next` | #4 (PR-A) | expected red: `skill` (18 findings, plan §1 list incl. `argument-hint`), `readme` (3); `unit`, `models` green once the fixtures commit's run finishes | orchestrator reviews PREREG + harness before merge (ruling 1) | orchestrator's harness review and enhance-D12, then the counted runs in a new session |
+| `pr-a/harness-next` | `next` | #4 (PR-A) | expected red: `skill` (18 findings, plan §1 list incl. `argument-hint`), `readme` (3); `unit`, `models` green once the fixtures commit's run finishes | orchestrator reviews PREREG + harness before merge (ruling 1) | re-check of the round-6 fixes, enhance-D12, then the counted runs in a new session |
 | `audit/modernization-plan` | — | #1 closed (squashed into `next`) | — | — | kept, no action |
 | `pr-a/harness` | — | #3 closed (replayed as #4) | — | — | kept, no action |
 
@@ -73,7 +73,9 @@ Five plan review rounds. Every finding and its disposition is in `audit/04-REVIE
 - round 5: K/C/G/R IDs, added in rev 6.
 
 - **enhance-D11:** (a) lean, approved. Owner: "I'll take your recommendations but make sure the cheaper test actually works and isn't half assed". Ceiling 6.7M leaf tokens, +2.1M only for the re-run; stop at 20% over a line. The orchestrator reviews PREREG and the harness **before** the v1 baseline.
-- **enhance-D12 (open):** raise the ceiling to about 7.4M, because the harness proof cost 0.85M.
+- **Harness review, round 6 (2026-12-23):** rulings R1–R14, all applied; `audit/reviews/round-6.md` has one row per finding.
+- **enhance-D12 (open, restated):** a ceiling of about 8.8M leaf tokens, plus about 2.7M only for the held-out re-run. The earlier 7.4M figure left out real work. `evals/budget.json` has `"ceiling": null` until the owner answers.
+- **Approved pre-registration commit:** none yet. Record it here when the orchestrator approves PREREG.
 
 ## Owner requirement: surfaces (relayed 2026-12-23)
 
@@ -122,7 +124,7 @@ This build supersedes the one delivered to `session_01JVdCbUbt4Fhg8ovGRvJRtz`. R
 
 - PR-0 merge into `master` (a Decisions item when opened).
 - PR-F merge, "Create a merge commit" (a Decisions item at release).
-- Conditional: if the PR-A smoke test shows subagent spawn depth < 3, set `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` (exact steps given then).
+- Closed: no change to the subagent depth setting. Verify's own runs are waived (ruling R12).
 
 ## Program ledger
 
@@ -130,18 +132,19 @@ This build supersedes the one delivered to `session_01JVdCbUbt4Fhg8ovGRvJRtz`. R
 
 ## Open items for PR-A (carry these)
 
-1. **Done 2026-12-23:** probe, runner, gate, exact statistics, assertion gaps, sealed held-out set (`518ce97`), harness review (26 findings, all resolved). Evidence: `evals/HARNESS-PROOF.md`.
-2. **Waiting:** the orchestrator's review of `evals/PREREG.md` and the harness. Run nothing that counts before its OK.
-3. **Then, in a session started after commit d595072** (leaf instructions load only at session start):
-   1. One-call check: ask an `enh-leaf-task` leaf for the first sentence of its role instructions. It must match `.claude/agents/enh-leaf-task.md`.
-   2. `python3 -I evals/seal.py fetch <scratch>/heldout`. Never open the files.
-   3. Sanity: `run.py prep --root R1 --fixtures <scratch>/heldout --variants original --runs 3 --ids H-T1 H-T2`, the same with `--variants degraded --runs 1`, then `downstream`, the workflow, `collect`, `sanity`. Commit `evals/heldout/SANITY.json`.
-   4. v1 on dev: `run.py prep --root R2 --variants old`, workflow and `collect` until no batch is queued, then `grade`. Commit the ledger and grades under `evals/runs/`.
-   5. v1 trigger: `trigger.py prep --root R3 --label old --ref a32d304`, workflow, `grade`.
+1. **Done 2026-12-23:** probe, runner, gate, exact statistics, sealed held-out set (`518ce97`), two harness reviews with all findings addressed. Evidence: `evals/HARNESS-PROOF.md`.
+2. **Waiting:** the orchestrator's re-check, and enhance-D12. Run nothing that counts before both. Then set `"ceiling"` in `evals/budget.json` and record the approved commit above.
+3. **Counted runs, in a session started after that** (leaf instructions load only at session start). Commit and push `RUNS.log`, `TALLY.csv` and the ledgers after every step.
+   0. **Before anything else:** `python3 -I evals/seal.py clean`. If it says "removed", note it here. Never run `git log --all` or an all-refs search before this.
+   1. Ask one `enh-leaf-task` and one `enh-leaf-rewrite` leaf for the first sentence of their role instructions. Record each: `run.py leafcheck --agent <type> --said "<sentence>"`. A mismatch means the session is too old. Note any CLAUDE.md files it lists.
+   2. `python3 -I evals/seal.py fetch <scratch>/s1`. Never open the files.
+   3. Sanity, all with `--root <scratch>/r1 --line sanity`: `prep --fixtures <scratch>/s1 --variants original --runs 3`, `prep --fixtures <scratch>/s1 --variants degraded --runs 1`, `downstream`, the workflow, `collect`, then `sanity`. Commit `SANITY.json`.
+   4. v1 on dev: `prep --root <scratch>/r2 --variants old --line "v1 on dev"`, then workflow and `collect` until no batch is queued, then `grade`. Copy the grades into `evals/runs/`.
+   5. v1 trigger: `trigger.py prep --root <scratch>/r3 --label old --ref a32d304`, workflow, `trigger.py grade`.
    6. Status to the orchestrator, merge PR-A, continue with PR-B.
 
    Start each batch with the Workflow tool: `scriptPath` = `evals/runner.workflow.js`, `args` = the root, batch, agent, kind and count that `run.py` prints.
-4. **Not measured:** verify's own subagents. The spawn depth cap is 1 here, so only its refusals are tested (F05, F11, T8). PR-D's canary-verify criterion needs another route or a waiver.
+4. **At the gate:** `prep --variants old new baseline --runs 3 --new-ref <release commit> --line "held-out rewrites"`, `downstream --line "held-out answers"`, then `gate.py`. If it says "repeat needed", `run.py confirm --line "repeats and retries"`.
 
 ## How to resume
 
@@ -149,7 +152,7 @@ Send a new session this first message:
 
 > Resume the Enhance modernization (tool 1 of 7) as a continuation session.
 >
-> 1. In `/home/user/claude-enhance` (clone `MavProDev/claude-enhance` if missing), run `git fetch origin` and `git checkout pr-a/harness-next`. Set `git config user.name MavProDev` and `git config user.email 253381753+MavProDev@users.noreply.github.com`.
+> 1. In `/home/user/claude-enhance`, run `git checkout pr-a/harness-next` and then, before any other git command, `python3 -I evals/seal.py clean`: a plain clone or fetch brings in held-out text you must not see. Then `git pull`. If the clone is missing: `git clone --single-branch --no-tags -b pr-a/harness-next https://github.com/MavProDev/claude-enhance`, and run the same `clean`. Set `git config user.name MavProDev` and `git config user.email 253381753+MavProDev@users.noreply.github.com`.
 > 2. Read, in order:
 >    - `audit/00-HANDOFF.md`, especially "Open items for PR-A" and "Harness facts";
 >    - `audit/03-PLAN.md` (rev 6, §0–§4);
@@ -158,5 +161,5 @@ Send a new session this first message:
 >
 >    Recover the program prompt with `get_event` on session `session_01JVdCbV3JWwGDHftBaSkjaL` for the event ids under "Prompt delivery"; never from memory.
 > 3. Check that the Agent tool lists the four `enh-leaf-*` agents.
-> 4. If the orchestrator hasn't approved the harness, run nothing that counts. Once it has, do open item 3.
+> 4. If the orchestrator hasn't approved the harness or enhance-D12 is unanswered, run nothing that counts. Once both are settled, do open item 3.
 > 5. Report only to the orchestrator `session_01JVdCbVA16KRpADh2xeJtnM` with `send_message`. The owner's rules apply: no model names or IDs in repo files, commits or PRs; no AI trailers or "Generated with" footers; draft PRs only; PR-A merges only after the orchestrator's review.

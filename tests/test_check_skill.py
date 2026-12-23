@@ -271,5 +271,22 @@ class LegacyLintProof(unittest.TestCase):
         self.assertIn("install-url", ReadmeTests().run_readme(ReadmeTests().readme(line)))
 
 
+class MeasuredBlockTests(unittest.TestCase):
+    def test_block_must_equal_the_gates_sentences(self):
+        import json
+        import os
+        import tempfile
+        block = "<!-- measured -->\n%s<!-- /measured -->\n"
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(cs.check_measured(d, "No results yet."), [])
+            self.assertEqual(len(cs.check_measured(d, block % "Faster!\n")), 1)
+            os.makedirs(os.path.join(d, "evals", "results"))
+            with open(os.path.join(d, "evals", "results", "gate.json"), "w") as f:
+                json.dump({"sentences": ["A.", "B."]}, f)
+            self.assertEqual(cs.check_measured(d, block % "- A.\n- B.\n"), [])
+            for text in ("nothing", block % "A.\n", block % "A.\nB, and better!\n"):
+                self.assertEqual(len(cs.check_measured(d, text)), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

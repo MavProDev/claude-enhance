@@ -1,0 +1,16 @@
+{
+ "ceiling": null,
+ "rerun_reserve": 2700000,
+ "rates": {"rewrite": 18000, "task": 9200},
+ "lines": {
+  "harness proof": 853194,
+  "sanity": 590000,
+  "v1 on dev": 920000,
+  "trigger": 60000,
+  "named fixtures": 1150000,
+  "release candidate on dev": 1040000,
+  "held-out rewrites": 1920000,
+  "held-out answers": 1320000,
+  "repeats and retries": 940000
+ }
+}

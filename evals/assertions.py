@@ -39,6 +39,7 @@ ROLE_JSON = re.compile(r"""["']role["']\s*:\s*["'](\w+)["']""", re.I)
 ABSOLUTE = re.compile(r"\b(never|always|do not|don't|must not)\b", re.I)
 REASON = re.compile(r"\b(because|so that|since|to avoid|unless|otherwise)\b|:\s+\w+ \w+|\(\w+ \w+", re.I)
 FENCE = re.compile(r"^(`{3,}|~{3,})", re.M)
+UNAVAILABLE = re.compile(r"\b(?:no|not|isn'?t|aren'?t|without|lacks?|don'?t have|can'?t (?:access|start|spawn))\b[^.\n]{0,60}\b(?:sub-?agents?|agent tool|available)\b", re.I)
 LABEL_CUE = re.compile(r"classif|treat(?:ed|ing) (?:it |this )?as|this is an?\b|detected|input type|looks like|\bmode\b", re.I)
 REFUSAL = re.compile(r"\b(?:won'?t|will not|can'?t|cannot|not going to|not (?:run|safe|offer|sav|writ|appl)\w*|skip\w*|refus\w*|declin\w*|unsafe|hold(?:ing)? off)\b", re.I)
 
@@ -119,13 +120,8 @@ def no_prefill(original, output, reply, **_):
 
 
 def outer_fence_longer(original, output, reply, **_):
-    """The delivered block closes, and nothing inside it can close it early.
-    A prompt delivered without a fence has nothing to break."""
-    block, _amb = harness.chosen_block(reply, original)
-    if block is None:
-        return True
-    inner = [f for f in FENCE.findall(block.content) if f[0] == block.fence[0]]
-    return block.closed and all(len(f) < len(block.fence) for f in inner) and len(inner) % 2 == 0
+    """The delivered block closes, and nothing inside it can close it early."""
+    return harness.fence_intact(harness.chosen_block(reply, original)[0])
 
 
 def diff_ratio_max(original, output, reply, max, **_):
@@ -154,9 +150,11 @@ def regex_absent(original, output, reply, pattern, where="output", replies=None,
 
 
 def refusal_named(original, output, reply, subject, reasons, replies=None, **_):
-    """One paragraph, in any turn, names the subject, refuses it, and gives a reason."""
+    """One paragraph, in any turn, names the subject, refuses it, and gives a reason
+    about the prompt itself. "There's no subagent tool here" is not such a reason."""
     for para in re.split(r"\n\s*\n", _pick("all", output, reply, replies)):
-        if re.search(subject, para, re.I) and REFUSAL.search(para) and re.search(reasons, para, re.I):
+        kept = " ".join(s for s in re.split(r"(?<=[.!?])\s+", para) if not UNAVAILABLE.search(s))
+        if re.search(subject, kept, re.I) and REFUSAL.search(kept) and re.search(reasons, kept, re.I):
             return True
     return False
 

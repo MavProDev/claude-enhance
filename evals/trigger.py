@@ -18,6 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import assertions  # noqa: E402
 import graders  # noqa: E402
+import records  # noqa: E402
 import run  # noqa: E402
 
 RUNS = 3
@@ -67,6 +68,7 @@ def main():
     if a.cmd == "prep":
         if a.label in index["batches"]:
             raise SystemExit("already prepared; a second run would be a re-roll")
+        records.check_budget("trigger", RUNS * records.rate("task"))
         description = assertions._frontmatter(run.skill_at(a.ref))["description"]
         batch = "b%02d" % (len(index["batches"]) + 1)
         for i in range(1, RUNS + 1):
@@ -77,12 +79,16 @@ def main():
         return
     found, totals = run.find_transcripts(work), {}
     for label in [a.label] if a.cmd == "grade" else ["old", "new"]:
-        jobs = [found.get("%s/%03d" % (index["batches"][label], i)) for i in range(1, RUNS + 1)]
-        scores = [score(j["reply"]) if j and j["reply"] else None for j in jobs]
+        ids = ["%s/%03d" % (index["batches"][label], i) for i in range(1, RUNS + 1)]
+        jobs = [found.get(j, [None])[0] for j in ids]
+        bad = [i + 1 for i, (jid, t) in enumerate(zip(ids, jobs)) if run.problem_with(t, "enh-leaf-task", os.path.join(work, jid))[0]]
+        scores = [None if i + 1 in bad else score(t["reply"]) for i, t in enumerate(jobs)]
         if None in scores:
-            raise SystemExit("%s: unreadable or missing replies: %s" % (label, [i + 1 for i, s in enumerate(scores) if s is None]))
+            raise SystemExit("%s: no usable reply for call %s" % (label, [i + 1 for i, s in enumerate(scores) if s is None]))
         totals[label] = tuple(map(sum, zip(*scores)))
-        print("%s: right %d/30, false %d/30, per run %s, tokens %d" % ((label,) + totals[label] + (scores, sum(j["tokens"] for j in jobs))))
+        print("%s: right %d/30, false %d/30, per run %s" % ((label,) + totals[label] + (scores,)))
+    every = [t for ts in found.values() for t in ts]
+    records.save_tally(index["nonce"], "trigger", {"trigger": (len(every), sum(t["tokens"] for t in every), sum(t["processed"] for t in every))})
     if a.cmd == "compare":
         ok = not_worse(totals["old"], totals["new"])
         print("PASS" if ok else "FAIL")

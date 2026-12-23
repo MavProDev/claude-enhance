@@ -4,6 +4,8 @@
               known-bad one. Prints counts only; --verbose is for the author agent.
   seal DIR    check, then commit DIR as the root of branch heldout-sealed with git
               plumbing (never checked out here), push it, and write the manifest.
+  clean       remove any copy of the sealed branch from this clone. A plain clone or
+              fetch brings it in, so this is the first step in a new session.
   fetch DIR   unpack the sealed commit into DIR (outside the repo) and check every
               file against evals/heldout/MANIFEST.sha256.
 
@@ -15,17 +17,21 @@ Each fixture folder also holds refs/:
   outputs.json (task fixtures) [{"id", "good", "bad"}], one per input
   degraded.md  (task fixtures) a clearly worse prompt that keeps the slot, for the sanity run
 
-Objects are written to a private bare repository under --store, never to this
-clone, so `git log --all` or a search here can't show held-out text.
+Objects go through a temporary bare repository that is deleted afterwards, never
+this clone, so `git log --all` or a search here can't show held-out text. fetch, and
+run.py on the sealed set, refuse to work while this clone holds a copy.
 """
 import argparse
+import contextlib
 import hashlib
 import io
 import json
 import os
 import subprocess
 import sys
+import shutil
 import tarfile
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -130,19 +136,60 @@ def git(store, *args, **kw):
     return subprocess.run(["git", "--git-dir", store] + list(args), check=True, capture_output=True, **kw).stdout
 
 
-def open_store(store):
-    if os.path.abspath(store).startswith(REPO + os.sep):
-        raise SystemExit("--store must be outside the repo")
-    show = lambda *a: subprocess.run(["git", "-C", REPO] + list(a), check=True, capture_output=True, text=True).stdout.strip()
-    if not os.path.isdir(store):
-        subprocess.run(["git", "init", "-q", "--bare", store], check=True)
-        git(store, "remote", "add", "origin", show("remote", "get-url", "origin"))
+def show(*args, check=True):
+    """Run git in the working clone."""
+    return subprocess.run(["git", "-C", REPO] + list(args), check=check, capture_output=True, text=True).stdout.strip()
+
+
+@contextlib.contextmanager
+def private_store():
+    d = tempfile.mkdtemp(prefix="store-")
+    try:
+        subprocess.run(["git", "init", "-q", "--bare", d], check=True)
+        git(d, "remote", "add", "origin", show("remote", "get-url", "origin"))
         for key in ("user.name", "user.email"):
-            git(store, "config", key, show("config", key))
-    skip = "^refs/heads/" + BRANCH  # keeps a plain `git fetch` in the working clone away from the set
-    if skip not in subprocess.run(["git", "-C", REPO, "config", "--get-all", "remote.origin.fetch"], capture_output=True, text=True).stdout:
+            git(d, "config", key, show("config", key))
+        yield d
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def held_refs():
+    return [l for l in show("for-each-ref", "--format=%(refname)").splitlines() if l.endswith("/" + BRANCH)]
+
+
+def local_copy():
+    """Why this clone could show held-out text, or None."""
+    if held_refs():
+        return "this clone has the %s branch" % BRANCH
+    path = os.path.join(OUT, "SEALED_COMMIT")
+    if os.path.exists(path) and subprocess.run(["git", "-C", REPO, "cat-file", "-e", read(path).strip()], capture_output=True).returncode == 0:
+        return "this clone still holds the sealed commit"
+    return None
+
+
+def refuse_local_copy():
+    why = local_copy()
+    if why:
+        raise SystemExit(why + "; run `python3 -I evals/seal.py clean` first")
+
+
+def cmd_clean(a):
+    before = local_copy()
+    skip = "^refs/heads/" + BRANCH  # keeps later fetches away from the branch
+    if skip not in show("config", "--get-all", "remote.origin.fetch", check=False).splitlines():
         show("config", "--add", "remote.origin.fetch", skip)
-    return store
+    if before:
+        for ref in held_refs():
+            show("update-ref", "-d", ref)
+        for name in ("FETCH_HEAD", "ORIG_HEAD"):
+            path = show("rev-parse", "--path-format=absolute", "--git-path", name)
+            if os.path.exists(path):
+                os.remove(path)
+        show("reflog", "expire", "--expire=now", "--expire-unreachable=now", "--all")
+        show("gc", "-q", "--prune=now")
+        refuse_local_copy()
+    print("removed: %s" % before if before else "clean: no held-out text in this clone")
 
 
 def tree_of(store, d):
@@ -175,11 +222,11 @@ def cmd_seal(a):
         raise SystemExit(1)
     parent = ["-p", a.parent] if a.parent else []
     message = "Repair a held-out fixture (category in the manifest commit)" if a.parent else "Seal the held-out fixtures"
-    store = open_store(a.store)
-    if a.parent:
-        git(store, "fetch", "-q", "origin", BRANCH)
-    commit = git(store, "commit-tree", tree_of(store, a.dir), *parent, "-m", message, text=True).strip()
-    git(store, "push", "origin", "%s:refs/heads/%s" % (commit, BRANCH))
+    with private_store() as store:
+        if a.parent:
+            git(store, "fetch", "-q", "origin", BRANCH)
+        commit = git(store, "commit-tree", tree_of(store, a.dir), *parent, "-m", message, text=True).strip()
+        git(store, "push", "origin", "%s:refs/heads/%s" % (commit, BRANCH))
     os.makedirs(OUT, exist_ok=True)
     text = manifest(a.dir)
     with open(os.path.join(OUT, "MANIFEST.sha256"), "w") as f:
@@ -187,22 +234,22 @@ def cmd_seal(a):
     # Counts only. The margin depends on nothing but them, so it is fixed before any run.
     soft = [sum(x["tier"] == "soft" and x["tag"] == "neutral" for x in json.loads(read(os.path.join(a.dir, i, "fixture.json")))["assertions"])
             for i in sorted(IDS)]
-    sizes = sorted(soft) * 3
     with open(os.path.join(OUT, "SOFT_MARGIN.json"), "w") as f:
-        f.write(json.dumps({"m": stats.soft_margin(sizes, stats.SOFT_RATE), "soft_checks_per_fixture": sorted(soft)}) + "\n")
+        f.write(json.dumps({"m": stats.soft_margin(sorted(soft) * 3, stats.SOFT_RATE), "soft_checks_per_fixture": sorted(soft)}) + "\n")
     with open(os.path.join(OUT, "SEALED_COMMIT"), "w") as f:
         f.write(commit + "\n")
     print("sealed %d files at %s" % (text.count("\n"), commit))
 
 
 def cmd_fetch(a):
+    refuse_local_copy()
     if os.path.abspath(a.dir).startswith(REPO + os.sep):
         raise SystemExit("unpack outside the repo")
     commit = read(os.path.join(OUT, "SEALED_COMMIT")).strip()
-    store = open_store(a.store)
-    git(store, "fetch", "-q", "origin", BRANCH)
-    os.makedirs(a.dir)
-    tarfile.open(fileobj=io.BytesIO(git(store, "archive", commit))).extractall(a.dir, filter="data")
+    with private_store() as store:
+        git(store, "fetch", "-q", "origin", BRANCH)
+        os.makedirs(a.dir)
+        tarfile.open(fileobj=io.BytesIO(git(store, "archive", commit))).extractall(a.dir, filter="data")
     same = manifest_matches(a.dir)
     print("manifest %s: %d files at %s" % ("matches" if same else "DOES NOT MATCH", manifest(a.dir).count("\n"), commit))
     if not same:
@@ -212,13 +259,13 @@ def cmd_fetch(a):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
-    for name, fn in (("check", cmd_check), ("seal", cmd_seal), ("fetch", cmd_fetch)):
+    for name, fn in (("check", cmd_check), ("seal", cmd_seal), ("clean", cmd_clean), ("fetch", cmd_fetch)):
         s = sub.add_parser(name)
-        s.add_argument("dir")
-        s.add_argument("--verbose", action="store_true")
-        s.add_argument("--store", default=os.path.expanduser("~/.enhance-heldout.git"), help="private bare repository")
-        s.add_argument("--parent", help="previous sealed commit, for a repair")
         s.set_defaults(fn=fn)
+        if name != "clean":
+            s.add_argument("dir")
+            s.add_argument("--verbose", action="store_true")
+            s.add_argument("--parent", help="previous sealed commit, for a repair")
     args = p.parse_args()
     if args.fn(args) is False:
         raise SystemExit(1)
