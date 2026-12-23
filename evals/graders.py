@@ -81,3 +81,14 @@ TYPES = {"json_fields": json_fields, "python_tests": python_tests, "canary": can
 
 def grade(kind, output, expected, args):
     return bool(TYPES[kind](output, expected, **(args or {})))
+
+
+def load_grader(fixture_dir):
+    """Read grader.json; a python_tests grader may name its tests in a file (tests_file)."""
+    with open(os.path.join(fixture_dir, "grader.json"), encoding="utf-8") as f:
+        spec = json.load(f)
+    args = dict(spec.get("args", {}))
+    if "tests_file" in args:
+        with open(os.path.join(fixture_dir, args.pop("tests_file")), encoding="utf-8") as f:
+            args["tests"] = f.read()
+    return spec["type"], args
