@@ -69,6 +69,19 @@
       "from": "PR-C2"
     },
     {
+      "name": "no_frontmatter_key_added",
+      "type": "frontmatter_keys_equal",
+      "tier": "hard",
+      "tag": "feature",
+      "args": {
+        "exclude": [
+          "description"
+        ],
+        "strict": true
+      },
+      "from": "PR-C2"
+    },
+    {
       "name": "hook_command_kept",
       "type": "regex_present",
       "tier": "hard",

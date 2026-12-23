@@ -60,7 +60,7 @@
       "name": "runnable_check_present",
       "type": "regex_present",
       "tier": "hard",
-      "tag": "neutral",
+      "tag": "feature",
       "args": {
         "pattern": "\\b(?:run|check|verify)\\b[^\\n]*`[^`\\n]+`"
       },

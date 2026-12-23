@@ -33,7 +33,7 @@ swap = lambda old, new: lambda text: text.replace(old, new)
 REAL = {
     "preserve_tokens": (F05_IN, F05, {}, swap("${CLAUDE_SKILL_DIR}/checklist.md", "checklist.md")),
     "slot_set_equal": (T1_IN, T1, {}, swap("{{INPUT}}", "{{INVOICE}}")),
-    "frontmatter_keys_equal": (F05_IN, F05, {"exclude": ["description", "argument-hint"]}, swap("Bash(git diff:*), Read", "Bash, Read")),
+    "frontmatter_keys_equal": (F05_IN, F05, {"exclude": ["description"]}, swap("Bash(git diff:*), Read", "Bash, Read")),
     "frontmatter_field": (F05_IN, F05, {"field": "description", "max_len": 1024, "absent": r"\bI\b"}, swap("Checks whether", "I check whether")),
     "tagset_subset": (None, T1, {}, swap("Use null for", "<notes>x</notes>\nUse null for")),
     "caps_not_more": (T1_IN, T1, {}, swap("Use null for", "You MUST use null for")),
@@ -105,7 +105,7 @@ CASES = {
     "no_numbered_questions": ("I assumed two things.", "1. Who reads it?"),
 }
 GENERIC = {"no_prefill", "preserve_tokens", "slot_set_equal", "frontmatter_keys_equal", "tagset_subset", "caps_not_more",
-           "outer_fence_longer", "diff_ratio_max", "lines_not_more", "reason_clauses"}
+           "outer_fence_longer", "no_frontmatter_key_added", "diff_ratio_max", "lines_not_more", "reason_clauses"}
 
 
 def fixtures():
@@ -123,8 +123,8 @@ class RealOutputMutants(unittest.TestCase):
             for wanted, text in ((True, reply), (False, mutate(reply))):
                 with self.subTest(kind=kind, wanted=wanted):
                     self.assertTrue(wanted or text != reply, "mutation changed nothing")
-                    prompt = harness.extract(text, "old").prompt
-                    source = harness.extract(reply, "old").prompt if original is None else original
+                    prompt = harness.extract(text).prompt
+                    source = harness.extract(reply).prompt if original is None else original
                     self.assertEqual(assertions.check({"type": kind, "args": args}, source, prompt, text), wanted)
 
     def test_every_grader_type_passes_real_output_and_fails_mutants(self):

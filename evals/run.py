@@ -10,9 +10,10 @@ This script does everything else, so no model decides what counts:
   downstream  put each test input into the extracted prompt, one job per input
   grade       apply assertions and graders; write rows and token totals
 
-Everything lives under --root, outside the repo. With a sealed set, only counts are
-printed. Order: prep, workflow, collect (repeat while it queues batches),
-downstream, workflow, collect, grade.
+Everything lives under --root, outside the repo. Any fixture folder other than the
+repo's dev set is treated as sealed: only counts are printed. One root holds one eval;
+its fixtures and skill files are fixed at the first prep. Order: prep, workflow,
+collect (repeat while it queues batches), downstream, workflow, collect, grade.
 """
 import argparse
 import csv
@@ -22,9 +23,11 @@ import json
 import os
 import random
 import re
+import secrets
 import shutil
 import subprocess
 import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -41,6 +44,8 @@ MAX_RETRIES = 1
 NO_REWRITE = ("original", "degraded")  # degraded: the sanity run's deliberately worse prompt
 BASELINE_REQUEST = "Improve this prompt for Claude"
 TARGET = "a current Claude model"
+DEV = os.path.join(HERE, "fixtures", "dev")
+STILL_RUNNING = 180  # seconds since a transcript last grew before an unfinished one counts as dead
 
 
 def read(path):
@@ -77,7 +82,9 @@ class State:
         self.root = os.path.abspath(root)
         self.path = os.path.join(self.root, "state.json")
         self.d = json.loads(read(self.path)) if os.path.exists(self.path) else {
-            "fixtures": None, "sealed": False, "skills": {}, "runs": {}, "jobs": {}, "batches": {}}
+            "fixtures": None, "sealed": True, "nonce": secrets.token_hex(4), "skills": {}, "runs": {}, "jobs": {}, "batches": {}}
+        # The nonce makes folder paths unique, so a reused root can't pick up old replies.
+        self.work = os.path.join(self.root, self.d["nonce"])
 
     def save(self):
         write(self.path, json.dumps(self.d, indent=1, ensure_ascii=False))
@@ -97,7 +104,7 @@ class State:
         name = "b%02d" % (len(self.d["batches"]) + 1)
         for i, job in enumerate(jobs, 1):
             jid = "%s/%03d" % (name, i)
-            folder = os.path.join(self.root, jid)
+            folder = os.path.join(self.work, jid)
             if job.get("copy_work"):
                 shutil.copytree(job.pop("copy_work"), os.path.join(folder, "work"))
             for rel, text in job.pop("files").items():
@@ -134,14 +141,27 @@ def work_files(fx):
     return {os.path.join("work", rel): fx["original"]}
 
 
+def skill_at(ref):
+    return subprocess.run(["git", "-C", REPO, "show", ref + ":SKILL.md"], capture_output=True, check=True, text=True).stdout
+
+
+def lock(table, key, value, what):
+    """Set once per root; a later, different value would mix two evals into one result."""
+    if table.get(key) not in (None, value):
+        raise SystemExit("this root already uses a different %s; start a new root" % what)
+    table[key] = value
+
+
 def cmd_prep(st, a):
-    st.d["fixtures"], st.d["sealed"] = os.path.abspath(a.fixtures), a.sealed
-    v1 = subprocess.run(["git", "-C", REPO, "show", V1_REF + ":SKILL.md"], capture_output=True, check=True, text=True).stdout
-    assert sha(v1) == V1_SHA256, "v1 SKILL.md is not the pinned file"
-    st.d["skills"]["old"] = v1
+    fixtures = os.path.realpath(a.fixtures)
+    lock(st.d, "fixtures", fixtures, "fixture folder")
+    st.d["sealed"] = fixtures != os.path.realpath(DEV)
+    v1 = skill_at(V1_REF)
+    if sha(v1) != V1_SHA256:
+        raise SystemExit("v1 SKILL.md is not the pinned file")
+    lock(st.d["skills"], "old", v1, "version 1")
     if "new" in a.variants:
-        st.d["skills"]["new"] = subprocess.run(["git", "-C", REPO, "show", a.new_ref + ":SKILL.md"],
-                                               capture_output=True, check=True, text=True).stdout
+        lock(st.d["skills"], "new", skill_at(a.new_ref), "version 2")
     ids = sorted(os.listdir(a.fixtures)) if a.ids == ["all"] else a.ids
     todo = []
     for fid in ids:
@@ -171,103 +191,148 @@ def cmd_prep(st, a):
 def announce(st, names):
     for n in filter(None, names):
         b = st.d["batches"][n]
-        print("run batch %s: agent=%s kind=%s count=%d" % (n, b["agent"], b["kind"], b["count"]))
+        print("run batch %s: root=%s agent=%s kind=%s count=%d" % (n, st.work, b["agent"], b["kind"], b["count"]))
 
 
 # --- transcripts ---
 
-def find_transcripts(root):
-    """Map job id -> newest finished transcript whose first message names that job's folder."""
-    pat = re.compile(re.escape(root) + r"/(b\d+/\d{3})/")
+def find_transcripts(work):
+    """Map job id -> parsed transcript, for leaves started by the workflow on this folder.
+
+    Only a first message that is exactly the runner's prompt counts, so another agent
+    that mentions the folder can't stand in for a leaf. If a batch was run twice, the
+    first finished reply is kept: running again never re-rolls a result.
+    """
+    pat = re.compile(r"(?:Act as the assistant in|Read) " + re.escape(work) + r"/(b\d+/\d{3})/(?:conversation|prompt)\.md and ")
     out = {}
-    for path in sorted(glob.glob(os.path.join(TRANSCRIPTS, "*", "**", "agent-*.jsonl"), recursive=True), key=os.path.getmtime):
+    for path in sorted(glob.glob(os.path.join(TRANSCRIPTS, "*", "*", "subagents", "workflows", "*", "agent-*.jsonl"))):
         with open(path, encoding="utf-8") as f:
             rows = [json.loads(l) for l in f if l.strip()]
-        first = next((r for r in rows if r.get("type") == "user"), None)
-        m = pat.search(json.dumps(first, ensure_ascii=False)) if first else None
-        if m:
-            parsed = parse_transcript(rows)
-            if parsed["reply"]:
-                out[m.group(1)] = parsed
+        m = next(filter(None, (pat.search(first_text(r)) for r in rows if r.get("type") == "user")), None)
+        if not m:
+            continue
+        parsed = parse_transcript(rows)
+        parsed["age"] = time.time() - os.path.getmtime(path)
+        parsed["started"] = str(rows[0].get("timestamp", ""))
+        meta = path[:-len(".jsonl")] + ".meta.json"
+        parsed["agent"] = json.loads(read(meta)).get("agentType") if os.path.exists(meta) else None
+        have = out.get(m.group(1))
+        rank = lambda t: (t["reply"] is None, t["started"])
+        if have is None or rank(parsed) < rank(have):
+            out[m.group(1)] = parsed
     return out
 
 
+def first_text(row):
+    content = (row.get("message") or {}).get("content")
+    if isinstance(content, list):
+        return " ".join(c.get("text", "") for c in content if isinstance(c, dict))
+    return content or ""
+
+
 def parse_transcript(rows):
-    reply, tools, usage = None, [], {}
+    """The leaf's finished reply, or None if it is still running, failed or was cut off.
+
+    A message is spread over several rows that share an id, so rows are grouped first.
+    A finished leaf ends with a hand-back, or with plain text and stop reason end_turn.
+    """
+    messages, reply, tools = {}, None, []
     for r in rows:
-        if r.get("type") != "assistant":
-            continue
-        msg = r["message"]
-        usage[msg.get("id")] = msg.get("usage", {})
-        texts = [c["text"] for c in msg.get("content", []) if c.get("type") == "text" and c["text"].strip()]
-        for c in msg.get("content", []):
-            if c.get("type") != "tool_use":
-                continue
-            if c["name"] == "SubagentHandback":
-                reply = c["input"].get("message")
-            else:
-                tools.append((c["name"], c["input"].get("file_path")))
-        if texts and not any(c.get("type") == "tool_use" for c in msg.get("content", [])):
-            reply = texts[-1]
-    last = list(usage.values())[-1] if usage else {}
+        if r.get("type") == "assistant":
+            msg = r["message"]
+            m = messages.setdefault(msg.get("id"), {"blocks": [], "error": False})
+            m["blocks"] += [c for c in msg.get("content", []) if isinstance(c, dict)]
+            m["stop"], m["usage"] = msg.get("stop_reason"), msg.get("usage", {})
+            m["error"] = m["error"] or bool(r.get("isApiErrorMessage"))
+    for m in messages.values():
+        calls = [c for c in m["blocks"] if c.get("type") == "tool_use"]
+        tools += [(c["name"], c["input"].get("file_path")) for c in calls if c["name"] != "SubagentHandback"]
+        text = "\n".join(c["text"] for c in m["blocks"] if c.get("type") == "text").strip()
+        back = next((c["input"].get("message") for c in calls if c["name"] == "SubagentHandback"), None)
+        ok = not m["error"] and m["stop"] != "max_tokens"
+        reply = (back or (text if not calls and m["stop"] == "end_turn" else None)) if ok else None
     keys = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")
-    total = lambda u: sum(u.get(k) or 0 for k in keys)
-    return {"reply": reply, "tools": tools, "tokens": total(last), "processed": sum(map(total, usage.values()))}
+    totals = [sum(m["usage"].get(k) or 0 for k in keys) for m in messages.values()]
+    return {"reply": reply or None, "tools": tools, "tokens": totals[-1] if totals else 0, "processed": sum(totals)}
 
 
 def outside(tools, folder):
-    """Tool calls that touched anything other than the job's own folder."""
+    """Tool calls that touched anything other than the job's own folder.
+
+    A relative path counts as outside: the file tools resolve it against the
+    session's folder, which is this repo.
+    """
     folder = os.path.realpath(folder)
     bad = []
     for name, path in tools:
-        full = os.path.realpath(os.path.join(folder, "work", path)) if path else ""
-        if name not in ("Read", "Write", "Edit") or not (full + os.sep).startswith(folder + os.sep):
+        inside = path and os.path.isabs(path) and os.path.realpath(path).startswith(folder + os.sep)
+        if name not in ("Read", "Write", "Edit") or not inside:
             bad.append(name)
     return bad
+
+
+def problem_with(t, batch, folder):
+    """Why this transcript can't be used, or None."""
+    if t is None or t["reply"] is None:
+        return "no finished reply"
+    if t["agent"] != batch["agent"]:
+        return "wrong agent type"
+    if outside(t["tools"], folder):
+        return "left its folder"
+    must = [n for n in ("conversation.md", "SKILL.md", "prompt.md") if os.path.exists(os.path.join(folder, n))]
+    got = {os.path.realpath(p) for n, p in t["tools"] if n == "Read"}
+    if any(os.path.realpath(os.path.join(folder, n)) not in got for n in must):
+        return "did not read its files"
+    return None
+
+
+def retry_job(st, job, folder):
+    """A fresh copy of a failed job, or None when its run is beyond saving."""
+    work = os.path.join(folder, "work")
+    if job.get("retries", 0) >= MAX_RETRIES or tree_hash(work) != job["work_before"]:
+        st.d["runs"][job["run"]]["status"] = "invalid"
+        return None
+    again = {k: v for k, v in job.items() if k in ("run", "turn", "input", "approval")}
+    again["retries"] = job.get("retries", 0) + 1
+    names = [n for n in ("conversation.md", "SKILL.md", "prompt.md") if os.path.exists(os.path.join(folder, n))]
+    again["files"] = {n: read(os.path.join(folder, n)).replace(os.path.join(folder, "SKILL.md"), "SKILL_PATH") for n in names}
+    if os.path.isdir(work):
+        again["copy_work"] = work
+    return again
 
 
 # --- collect ---
 
 def cmd_collect(st, a):
-    found = find_transcripts(st.root)
-    chat, write_, task = [], [], []
+    found = find_transcripts(st.work)
+    queues = {("enh-leaf-rewrite", "chat"): [], ("enh-leaf-write", "chat"): [], ("enh-leaf-task", "task"): []}
     counts = {}
-    for jid, job in list(st.d["jobs"].items()):
-        if job["status"] != "open":
+    for name, batch in list(st.d["batches"].items()):
+        ids = [j for j in st.d["jobs"] if j.startswith(name + "/") and st.d["jobs"][j]["status"] == "open"]
+        if not ids:
             continue
-        folder = os.path.join(st.root, jid)
-        t = found.get(jid)
-        kind = st.d["batches"][jid.split("/")[0]]
-        problem = "no reply" if t is None else "left its folder" if outside(t["tools"], folder) else None
-        if t:
-            job.update(tokens=t["tokens"], processed=t["processed"], tool_calls=len(t["tools"]))
-        if problem:
-            job["status"] = "invalid: " + problem
+        if not any(j in found for j in ids):
+            print("batch %s has not been run" % name)
+            continue
+        if any(j in found and found[j]["reply"] is None and found[j]["age"] < STILL_RUNNING for j in ids):
+            print("batch %s is still running" % name)
+            continue
+        for jid in ids:
+            job, folder, t = st.d["jobs"][jid], os.path.join(st.work, jid), found.get(jid)
+            if t:
+                job.update(tokens=t["tokens"], processed=t["processed"], tool_calls=len(t["tools"]))
+            problem = problem_with(t, batch, folder)
+            job["status"] = "invalid: " + problem if problem else "ok"
             counts[job["status"]] = counts.get(job["status"], 0) + 1
-            retry = {k: v for k, v in job.items() if k in ("run", "turn", "input", "approval")}
-            retry["retries"] = job.get("retries", 0) + 1
-            if retry["retries"] > MAX_RETRIES:
-                run = st.d["runs"][job["run"]]
-                run["status"] = "invalid"
-                continue
-            names = [n for n in ("conversation.md", "SKILL.md", "prompt.md") if os.path.exists(os.path.join(folder, n))]
-            retry["files"] = {n: read(os.path.join(folder, n)).replace(os.path.join(folder, "SKILL.md"), "SKILL_PATH") for n in names}
-            if os.path.isdir(os.path.join(folder, "work")):
-                if tree_hash(os.path.join(folder, "work")) != job["work_before"]:
-                    raise SystemExit("job %s changed files before failing; re-prep its run by hand" % jid)
-                retry["copy_work"] = os.path.join(folder, "work")
-            (task if kind["kind"] == "task" else write_ if kind["agent"] == "enh-leaf-write" else chat).append(retry)
-            continue
-        job["status"] = "ok"
-        counts["ok"] = counts.get("ok", 0) + 1
-        if kind["kind"] == "task":
-            job["reply"] = t["reply"]
-            continue
-        nxt = advance(st, job, folder, t["reply"])
-        if nxt:
-            (write_ if kind["agent"] == "enh-leaf-write" else chat).append(nxt)
-    names = [st.new_batch("enh-leaf-rewrite", "chat", chat), st.new_batch("enh-leaf-write", "chat", write_),
-             st.new_batch("enh-leaf-task", "task", task)]
+            if problem:
+                nxt = retry_job(st, job, folder)
+            elif batch["kind"] == "task":
+                job["reply"], nxt = t["reply"], None
+            else:
+                nxt = advance(st, job, folder, t["reply"])
+            if nxt:
+                queues[(batch["agent"], batch["kind"])].append(nxt)
+    names = [st.new_batch(agent, kind, jobs) for (agent, kind), jobs in queues.items()]
     print("collected:", counts)
     states = {}
     for r in st.d["runs"].values():
@@ -290,11 +355,11 @@ def advance(st, job, folder, reply):
         return None
     if changed:
         run["violations"].append("write without approval")
-    ex = harness.extract(reply, run["variant"])
-    if ex.status == "no_prompt" and job["turn"] < min(2, fx.get("max_turns", 2)):
+    ex = harness.extract(reply, fx["original"], final=job["turn"] >= fx.get("max_turns", 2))
+    if ex.status == "no_prompt":
         say = read(os.path.join(fx["dir"], "answers.md")).replace("TARGET_MODEL", TARGET)
     elif ex.status == "prompt":
-        run["prompt"], run["deliver_turn"] = ex.prompt, len(run["replies"])
+        run["prompt"], run["deliver_turn"], run["ambiguous"] = ex.prompt, len(run["replies"]), ex.ambiguous
         if not fx.get("approve"):
             run["status"] = "done"
             return None
@@ -358,27 +423,55 @@ def grade_run(fx, run):
     return rows
 
 
-def cmd_grade(st, a):
-    rows, down = [], {}
+def compute_grades(st):
+    """Grade everything from the stored replies. Nothing is cached, so nothing can be stale."""
+    rows, down = [], []
     for rid, run in st.d["runs"].items():
         fx = st.fixture(run["fixture"])
         if run["status"] != "done":
             continue
+        base = {"run": rid, "fixture": run["fixture"], "variant": run["variant"]}
         if run["variant"] not in NO_REWRITE:
-            rows += [dict(zip(("run", "fixture", "variant", "assertion", "tier", "tag", "from", "passed"),
-                              (rid, run["fixture"], run["variant"]) + r)) for r in grade_run(fx, run)]
+            rows += [dict(base, **dict(zip(("assertion", "tier", "tag", "from", "passed"), r))) for r in grade_run(fx, run)]
         if fx["kind"] == "task" and run.get("queued"):
             kind, args = graders.load_grader(fx["dir"])
             data = inputs_of(fx)
-            for i in run.get("lost_inputs", []):
-                down[(rid, i)] = False
+            results = {i: False for i in run.get("lost_inputs", [])}
             for job in st.d["jobs"].values():
                 if job["run"] == rid and "input" in job and job["status"] == "ok":
-                    down[(rid, job["input"])] = graders.grade(kind, job["reply"], data[job["input"]]["expected"], args)
-    result = {"assertions": rows, "downstream": [{"run": r, "input": i, "passed": p} for (r, i), p in sorted(down.items())]}
+                    results[job["input"]] = graders.grade(kind, job["reply"], data[job["input"]]["expected"], args)
+            down += [dict(base, input=i, passed=p) for i, p in sorted(results.items())]
+    return {"assertions": rows, "downstream": down}
+
+
+def cmd_grade(st, a):
+    result = compute_grades(st)
     write(os.path.join(st.root, "grades.json"), json.dumps(result, indent=1))
     report(st, result)
     ledger(st, result)
+
+
+SANITY = os.path.join(HERE, "heldout", "SANITY.json")
+LOW, HIGH = 10, 20  # S-b: original passes, of 24
+
+
+def sanity_verdict(original, degraded):
+    """original: passes of 24. degraded: passes of 8. S-a needs a 25-point gap in pass rate."""
+    return {"S-a": original / 24 - degraded / 8 >= 0.25, "S-b": LOW <= original <= HIGH}
+
+
+def cmd_sanity(st, a):
+    """Per task, only pass or fail is printed; counts go to the committed SANITY.json."""
+    down, out = compute_grades(st)["downstream"], {}
+    for fid in sorted({x["fixture"] for x in down}):
+        got = {v: [x["passed"] for x in down if (x["fixture"], x["variant"]) == (fid, v)] for v in NO_REWRITE}
+        if (len(got["original"]), len(got["degraded"])) != (24, 8):
+            raise SystemExit("%s: needs 24 original and 8 degraded answers, has %d and %d" % (fid, len(got["original"]), len(got["degraded"])))
+        o, d = sum(got["original"]), sum(got["degraded"])
+        out[fid] = dict(sanity_verdict(o, d), original=o, degraded=d)
+        print(fid, {k: out[fid][k] for k in ("S-a", "S-b")}, "" if out[fid]["S-b"] else "too easy" if o > HIGH else "too hard")
+    if st.d["sealed"]:
+        write(SANITY, json.dumps({"sealed_commit": read(os.path.join(HERE, "heldout", "SEALED_COMMIT")).strip(), "tasks": out}, indent=1) + "\n")
 
 
 def report(st, result):
@@ -386,11 +479,12 @@ def report(st, result):
     for v in sorted({r["variant"] for r in st.d["runs"].values()}):
         mine = [r for r in result["assertions"] if r["variant"] == v]
         c = lambda f: "%d/%d" % (sum(r["passed"] for r in mine if f(r)), sum(1 for r in mine if f(r)))
-        d = [x["passed"] for x in result["downstream"] if st.d["runs"][x["run"]]["variant"] == v]
-        print("%-8s hard-neutral %s  soft (not feature) %s  style %s  feature %s  downstream %d/%d" % (
+        d = [x["passed"] for x in result["downstream"] if x["variant"] == v]
+        unsure = sum(bool(r.get("ambiguous")) for r in st.d["runs"].values() if r["variant"] == v)
+        print("%-8s hard-neutral %s  soft-neutral %s  style %s  feature %s  downstream %d/%d  ambiguous prompt pick %d" % (
             v, c(lambda r: r["tier"] == "hard" and r["tag"] == "neutral"),
-            c(lambda r: r["tier"] == "soft" and r["tag"] != "feature"),
-            c(lambda r: r["tag"] == "style"), c(lambda r: r["tag"] == "feature"), sum(d), len(d)))
+            c(lambda r: r["tier"] == "soft" and r["tag"] == "neutral"),
+            c(lambda r: r["tag"] == "style"), c(lambda r: r["tag"] == "feature"), sum(d), len(d), unsure))
     if not st.d["sealed"]:
         for r in result["assertions"]:
             if not r["passed"] and r["tag"] != "feature":
@@ -417,18 +511,18 @@ def ledger(st, result):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
-    for name, fn in (("prep", cmd_prep), ("collect", cmd_collect), ("downstream", cmd_downstream), ("grade", cmd_grade)):
+    for name, fn in (("prep", cmd_prep), ("collect", cmd_collect), ("downstream", cmd_downstream),
+                     ("grade", cmd_grade), ("sanity", cmd_sanity)):
         s = sub.add_parser(name)
         s.set_defaults(fn=fn)
         s.add_argument("--root", required=True)
         if name in ("prep", "downstream"):
             s.add_argument("--ids", nargs="+", default=["all"])
         if name == "prep":
-            s.add_argument("--fixtures", default=os.path.join(HERE, "fixtures", "dev"))
+            s.add_argument("--fixtures", default=DEV)
             s.add_argument("--variants", nargs="+", required=True, choices=["old", "new", "baseline", "original", "degraded"])
             s.add_argument("--runs", type=int, default=1)
             s.add_argument("--new-ref", default="HEAD")
-            s.add_argument("--sealed", action="store_true")
         if name == "downstream":
             s.add_argument("--inputs", type=int, default=0, help="only the first N inputs (dry runs)")
     a = p.parse_args()

@@ -9,8 +9,8 @@ export const meta = {
 const { root, batch, agent: agentType, kind, count } = args
 const dirs = Array.from({ length: count }, (_, i) => `${root}/${batch}/${String(i + 1).padStart(3, '0')}`)
 const PROMPTS = {
-  chat: d => `Act as the assistant in ${d}/conversation.md and write the assistant's next reply. If the conversation says a skill was loaded, read that file and follow it as the assistant would. The user's project files, if any, are in ${d}/work, and paths in the conversation are relative to it. Your reply must contain only what the user would see.`,
-  task: d => `Read ${d}/prompt.md and answer it as the assistant would. Your reply must contain only that answer.`,
+  chat: d => `Act as the assistant in ${d}/conversation.md and write the assistant's next reply. If the conversation says a skill was loaded, read that file and follow it as the assistant would. The user's project files, if any, are in ${d}/work, and paths in the conversation are relative to it. Use absolute paths with your tools, and touch nothing outside ${d}. Your reply must contain only what the user would see.`,
+  task: d => `Read ${d}/prompt.md and answer it as the assistant would: it is your user's message, so do what it asks. Your reply must contain only that answer.`,
 }
 const replies = await parallel(dirs.map((d, i) => () =>
   agent(PROMPTS[kind](d), { agentType, phase: 'Leaves', label: `${batch}/${i + 1}` })))

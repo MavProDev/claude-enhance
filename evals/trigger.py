@@ -3,6 +3,7 @@
   prep  --root R --label old --ref a32d304   three jobs, each asking about all 20
         messages at once, with the skill list in a different order each time
   grade --root R --label old                 recall and false triggers, out of 30 each
+  compare --root R                           applies the PREREG rule to old and new
 
 It simulates the choice from descriptions alone; it doesn't run the real loader.
 """
@@ -10,7 +11,7 @@ import argparse
 import json
 import os
 import random
-import subprocess
+import secrets
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -55,30 +56,37 @@ def not_worse(old, new):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("cmd", choices=["prep", "grade"])
+    p.add_argument("cmd", choices=["prep", "grade", "compare"])
     p.add_argument("--root", required=True)
-    p.add_argument("--label", required=True)
+    p.add_argument("--label", choices=["old", "new"])
     p.add_argument("--ref", default="HEAD")
     a = p.parse_args()
-    root = os.path.abspath(a.root)
-    index_path = os.path.join(root, "trigger.json")
-    index = json.loads(run.read(index_path)) if os.path.exists(index_path) else {}
+    index_path = os.path.join(os.path.abspath(a.root), "trigger.json")
+    index = json.loads(run.read(index_path)) if os.path.exists(index_path) else {"nonce": secrets.token_hex(4), "batches": {}}
+    work = os.path.join(os.path.abspath(a.root), index["nonce"])
     if a.cmd == "prep":
-        text = subprocess.run(["git", "-C", run.REPO, "show", a.ref + ":SKILL.md"], capture_output=True, check=True, text=True).stdout
-        batch = "b%02d" % (90 + len(index))
+        if a.label in index["batches"]:
+            raise SystemExit("already prepared; a second run would be a re-roll")
+        description = assertions._frontmatter(run.skill_at(a.ref))["description"]
+        batch = "b%02d" % (len(index["batches"]) + 1)
         for i in range(1, RUNS + 1):
-            run.write(os.path.join(root, batch, "%03d" % i, "prompt.md"), prompt(assertions._frontmatter(text)["description"], i))
-        index[a.label] = batch
+            run.write(os.path.join(work, batch, "%03d" % i, "prompt.md"), prompt(description, i))
+        index["batches"][a.label] = batch
         run.write(index_path, json.dumps(index))
-        print("run batch %s: agent=enh-leaf-task kind=task count=%d" % (batch, RUNS))
+        print("run batch %s: root=%s agent=enh-leaf-task kind=task count=%d" % (batch, work, RUNS))
         return
-    found = run.find_transcripts(root)
-    jobs = [found.get("%s/%03d" % (index[a.label], i)) for i in range(1, RUNS + 1)]
-    scores = [score(j["reply"]) if j else None for j in jobs]
-    if None in scores:
-        raise SystemExit("unreadable or missing replies: %s" % [i + 1 for i, s in enumerate(scores) if s is None])
-    print("%s: right %d/30, false %d/30, per run %s, tokens %d" % (
-        a.label, sum(s[0] for s in scores), sum(s[1] for s in scores), scores, sum(j["tokens"] for j in jobs)))
+    found, totals = run.find_transcripts(work), {}
+    for label in [a.label] if a.cmd == "grade" else ["old", "new"]:
+        jobs = [found.get("%s/%03d" % (index["batches"][label], i)) for i in range(1, RUNS + 1)]
+        scores = [score(j["reply"]) if j and j["reply"] else None for j in jobs]
+        if None in scores:
+            raise SystemExit("%s: unreadable or missing replies: %s" % (label, [i + 1 for i, s in enumerate(scores) if s is None]))
+        totals[label] = tuple(map(sum, zip(*scores)))
+        print("%s: right %d/30, false %d/30, per run %s, tokens %d" % ((label,) + totals[label] + (scores, sum(j["tokens"] for j in jobs))))
+    if a.cmd == "compare":
+        ok = not_worse(totals["old"], totals["new"])
+        print("PASS" if ok else "FAIL")
+        raise SystemExit(0 if ok else 1)
 
 
 if __name__ == "__main__":

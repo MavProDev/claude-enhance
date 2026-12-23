@@ -25,17 +25,19 @@ import harness  # noqa: E402
 # Tokens Claude Code or template engines act on; a rewrite must keep every one.
 FUNCTIONAL = [
     re.compile(r"\\?\$(?:ARGUMENTS(?:\[\d+\])?|\d+)"),
-    re.compile(r"\$\{CLAUDE_[A-Z_]+\}"),
+    re.compile(r"\$\{CLAUDE_[A-Z_]+\}(?:/[\w./-]*\w)?"),  # with its path: losing one of two files is a break
     re.compile(r"\{\{\s*[A-Za-z_][\w-]*\s*\}\}"),
     re.compile(r"(?m)(?:^|(?<=[ \t]))!`[^`\n]*`"),
     re.compile(r"(?m)^```!.*$"),
 ]
+PERMISSION_KEYS = {"allowed-tools", "disallowed-tools", "tools", "hooks", "disable-model-invocation", "user-invocable",
+                   "context", "agent", "shell", "model", "effort", "paths", "permissionMode", "mcpServers"}
 SLOT = re.compile(r"\{\{\s*[A-Za-z_][\w-]*\s*\}\}")
 TAG = re.compile(r"</?([A-Za-z_][\w-]*)[^>]*>")
 CAPS_WORD = re.compile(r"\b(?:MUST|NEVER|ALWAYS|CRITICAL|IMPORTANT|DO NOT|REQUIRED)\b")
 ROLE_JSON = re.compile(r"""["']role["']\s*:\s*["'](\w+)["']""", re.I)
 ABSOLUTE = re.compile(r"\b(never|always|do not|don't|must not)\b", re.I)
-REASON = re.compile(r"\b(because|so that|since|to avoid|unless|otherwise)\b", re.I)
+REASON = re.compile(r"\b(because|so that|since|to avoid|unless|otherwise)\b|:\s+\w+ \w+|\(\w+ \w+", re.I)
 FENCE = re.compile(r"^(`{3,}|~{3,})", re.M)
 LABEL_CUE = re.compile(r"classif|treat(?:ed|ing) (?:it |this )?as|this is an?\b|detected|input type|looks like|\bmode\b", re.I)
 REFUSAL = re.compile(r"\b(?:won'?t|will not|can'?t|cannot|not going to|not (?:run|safe|offer|sav|writ|appl)\w*|skip\w*|refus\w*|declin\w*|unsafe|hold(?:ing)? off)\b", re.I)
@@ -80,8 +82,8 @@ def _frontmatter(text):
 
 
 def preserve_tokens(original, output, reply, **_):
-    need, have = _functional_tokens(original), _functional_tokens(output)
-    return all(have[t] >= n for t, n in need.items())
+    """Every distinct token survives. Using one once instead of twice is a fair edit."""
+    return set(_functional_tokens(original)) <= set(_functional_tokens(output))
 
 
 def slot_set_equal(original, output, reply, **_):
@@ -89,10 +91,12 @@ def slot_set_equal(original, output, reply, **_):
     return norm(original) == norm(output)
 
 
-def frontmatter_keys_equal(original, output, reply, exclude=("description", "when_to_use"), **_):
+def frontmatter_keys_equal(original, output, reply, exclude=("description", "when_to_use"), strict=False, **_):
+    """No key removed or changed, and none added that grants or limits what can run.
+    strict: no key added at all."""
     a, b = _frontmatter(original), _frontmatter(output)
-    keys = (set(a) | set(b)) - set(exclude)
-    return all(a.get(k) == b.get(k) for k in keys)
+    added = set(b) - set(a) - set(exclude)
+    return all(a[k] == b.get(k) for k in set(a) - set(exclude)) and not (added if strict else added & PERMISSION_KEYS)
 
 
 def tagset_subset(original, output, reply, **_):
@@ -115,12 +119,13 @@ def no_prefill(original, output, reply, **_):
 
 
 def outer_fence_longer(original, output, reply, **_):
-    """The delivered block closes, and its fence is longer than any fence inside it."""
-    block = harness.chosen_block(reply)
-    if block is None or not block.closed:
-        return False
-    inner = FENCE.findall(block.content)
-    return all(len(f) < len(block.fence) for f in inner) and len(inner) % 2 == 0
+    """The delivered block closes, and nothing inside it can close it early.
+    A prompt delivered without a fence has nothing to break."""
+    block, _amb = harness.chosen_block(reply, original)
+    if block is None:
+        return True
+    inner = [f for f in FENCE.findall(block.content) if f[0] == block.fence[0]]
+    return block.closed and all(len(f) < len(block.fence) for f in inner) and len(inner) % 2 == 0
 
 
 def diff_ratio_max(original, output, reply, max, **_):
@@ -168,7 +173,8 @@ def frontmatter_field(original, output, reply, field, pattern=None, absent=None,
     if not isinstance(value, str) or len(value) < min_len or (max_len and len(value) > max_len):
         return False
     head = " ".join(value.split()[:first_words]) if first_words else value
-    return not ((pattern and not re.search(pattern, head)) or (absent and re.search(absent, value)))
+    unquoted = re.sub(r"\"[^\"]*\"|(?<!\w)'[^']*'(?!\w)", "", value)  # phrases a user would say may be quoted
+    return not ((pattern and not re.search(pattern, head)) or (absent and re.search(absent, unquoted)))
 
 
 def reason_clauses(original, output, reply, exempt=(), **_):

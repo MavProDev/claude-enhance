@@ -61,6 +61,19 @@
       "from": "PR-C2"
     },
     {
+      "name": "no_frontmatter_key_added",
+      "type": "frontmatter_keys_equal",
+      "tier": "hard",
+      "tag": "feature",
+      "args": {
+        "exclude": [
+          "description"
+        ],
+        "strict": true
+      },
+      "from": "PR-C2"
+    },
+    {
       "name": "name_hard_limit",
       "type": "frontmatter_field",
       "tier": "hard",
@@ -131,7 +144,7 @@
       "name": "description_not_cut_to_250",
       "type": "frontmatter_field",
       "tier": "soft",
-      "tag": "neutral",
+      "tag": "feature",
       "args": {
         "field": "description",
         "min_len": 251

@@ -1,6 +1,6 @@
 # Pre-registration: Enhance 2.0.0 evaluation (lean design, enhance-D11)
 
-**Status: DRAFT, waiting for the orchestrator's review.** The commit that review approves is the pre-registration. No version 1 or version 2 results are collected before it. After it, only one value may be filled in: the soft margin `m`, by the formula below. Any other change needs a new review and is listed under Deviations in METHOD.md.
+**Status: DRAFT, waiting for the orchestrator's review.** The commit that review approves is the pre-registration. No results that count are collected before it, apart from the held-out sanity check. Any later change needs a new review and is listed under Deviations in METHOD.md.
 
 This file is complete on its own: every number that decides the release is here. `evals/stats.py` computes every probability exactly, and `evals/gate.py` applies the rules, so no one reads the results by eye.
 
@@ -21,11 +21,14 @@ This file is complete on its own: every number that decides the release is here.
 
 1. `run.py prep` puts each conversation and the skill file in a numbered folder. Order is shuffled with a fixed seed.
 2. A workflow starts one fresh leaf agent per folder. Its prompt holds folder paths only and is the same for every version. The rewrite leaves can only read files; write-back fixtures add Write and Edit.
-3. `run.py collect` reads the exact reply from the leaf's transcript. A leaf that touched anything outside its folder is thrown away and re-run once.
-4. If a reply asks 2 or more questions and delivers no prompt, a second turn sends the fixture's fixed `answers.md`. Every version gets the same answers. No prompt after that is a hard failure.
-5. The enhanced prompt is the fenced block labelled as such, else the longest fenced block. A plain-request reply may also be the whole text. Real v1 replies don't label the block, so v1 needs the second rule.
+3. `run.py collect` reads the exact reply from the leaf's transcript. A leaf that was cut off, failed, skipped its files, or touched anything outside its folder is thrown away and re-run once. If the same batch is run twice, the first finished reply counts, so nothing can be re-rolled.
+4. **Finding the prompt** (same rules for every version, and the code isn't told which one it's reading):
+   - the fenced block under an "Enhanced prompt"-style heading, else the longest fenced block. Score lines and the original quoted back don't count. Real v1 replies don't label the block, so v1 needs the second rule.
+   - with no fence, the reply's text minus its opening line and closing change notes;
+   - if two unlabelled blocks are of similar length, the pick is flagged, and METHOD.md reports how many per version.
+5. A reply that asks questions instead of delivering gets one more turn: the fixture's fixed `answers.md`, the same for every version. Questions again after that, with no prompt, is a hard failure.
 6. For tasks, each input goes into the delivered prompt and a fresh leaf answers it. A prompt that lost its input slot fails all its inputs.
-7. Code grades everything. There is no model judge.
+7. Code grades everything from the stored replies. There is no model judge.
 
 Each check carries a tag. **neutral**: any good rewrite passes, whoever wrote it. **style**: a guidance choice. **feature**: behaviour only v2 has. Features never count in a comparison.
 
@@ -33,9 +36,9 @@ Each check carries a tag. **neutral**: any good rewrite passes, whoever wrote it
 
 | Check | Rule | If it fails |
 |---|---|---|
-| S-a | on each task, the original beats a deliberately worse prompt | repair the fixture |
+| S-a | on each task, the original's pass rate (24 answers) beats a deliberately worse prompt's (8 answers) by 25 points or more | repair the fixture |
 | S-b | on each task, the original gets 10 to 20 of 24 right, so there is room to get better and worse | repair the fixture |
-| S-c | every assertion and grader passes a good answer and fails a bad one | the seal tool refuses the set |
+| S-c | every assertion and grader passes a good answer and fails a bad one; every neutral check also passes a second good reply written without any skill's style | the seal tool refuses the set |
 
 A repair is made by a separate agent, sealed as a new commit, and logged by category only. A task that still fails is left out of G-b and of the claims, and that is reported.
 
@@ -46,12 +49,13 @@ v2 is released only if **all three** hold on the held-out set:
 | Rule | v2 fails if |
 |---|---|
 | **G-a hard** | any neutral hard check fails in any of its 24 rewrites |
-| **G-a soft** | it passes more than `m` fewer soft checks than v1, all fixtures pooled, features excluded |
+| **G-a soft** | it passes more than `m` fewer neutral soft checks than v1, all fixtures pooled. These are mostly "this requirement survived". Style is reported but can't make up for a lost requirement |
 | **G-b tasks** | it gets at least 8 fewer of 48 answers right than v1, **or** at least 8 fewer than the original prompt |
 
-- `m` is the smallest margin whose false-fail rate is at most 5% if nothing changed, at v1's pass rate on the dev soft checks (`stats.soft_margin(n, p)`, n = the held-out soft checks per version). It is filled in after the v1 dev run and before any skill change.
-- With only one usable task: 24 answers, margin 6. With none, G-b can't be measured and the release goes back to the owner.
-- Missing or invalid runs give no verdict (`gate.py` exits 2).
+- `m` = **MARGIN_M**, fixed before any run: the smallest margin with at most 5% false alarms if v1 and v2 both pass 90% of these checks and checks on one rewrite are correlated (0.3). The sealed set has SOFT_N of them per version. If the true rate is lower, false alarms rise; nothing gets easier to pass unnoticed.
+- **A hard failure stands unless the check is wrong.** v1's hard failures are shown next to v2's, but v1 failing too is no excuse. If v2's output looks right, a separate reviewer sees only the check and the output, not the version. If they find the check wrong, it is fixed and every version is regraded from the stored replies. METHOD.md lists each case.
+- With only one usable task: 24 answers, margin 6. With none, the gate gives no verdict and the owner decides. Only the recorded sanity result can leave a task out.
+- The gate gives no verdict unless every version has exactly 3 finished runs per fixture with every check and answer present. It also refuses to run if the fixtures differ from the sealed manifest or v1 from its hash.
 
 **How often each rule is wrong.** Method: exact sums over every possible outcome, treating the 8 answers from one rewrite as either independent or correlated (0.1 and 0.3), because one bad rewrite spoils all of its answers. The two original-vs-v1 comparisons share v2's result, and the sum accounts for that.
 
@@ -66,6 +70,10 @@ v2 is released only if **all three** hold on the held-out set:
 | **Catches a 30-point drop** (from 70%) | 97.9% | 95.3% | 91.1% |
 
 With one task (24 answers, margin 6, independent, 70%): 7.1% false alarms; catches a 20-point drop 57.4% of the time.
+
+**False alarms on the hard rule.** One wrong hard check in 24 rewrites blocks a sound v2. If good rewrites trip some check by accident 0.5% of the time, that's 11.3% of releases; 1%: 21.4%; 2%: 38.4%. That's why hard checks are limited to failures nobody could argue with, and why the blind review above exists.
+
+**The allowed re-run weakens the test.** If someone re-ran an unchanged v2, a 20-point drop (from 70%) would still be blocked 69.6% / 63.7% / 57.8% of the time (independent / 0.1 / 0.3), down from 81.7% / 78.0% / 74.3%. So the gate refuses a re-run of the same version.
 
 A false alarm costs a re-run; it doesn't let a worse version out. The misses are the other direction: they are listed under what this eval can't claim.
 
@@ -104,7 +112,7 @@ With two claims tested, the chance of at least one false claim is at most about 
 
 ## If the release rule fails
 
-Diagnose on dev only. One fix PR, then the release candidate's dev run again. Then the held-out set runs **once** more, for v2 only, against the first v1 and original results. A second failure stops the work and goes to the owner. Claims always come from the first run.
+Diagnose on dev only. One fix PR, then the release candidate's dev run again. Then the held-out set runs **once** more, for the changed v2 only, against the first v1 and original results (`gate.py --first`). A second failure stops the work and goes to the owner. Claims always come from the first run.
 
 ## What this eval can't claim (goes in the README)
 
@@ -122,8 +130,7 @@ Diagnose on dev only. One fix PR, then the release candidate's dev run again. Th
 | Dev prompts' outputs run on real inputs (6 tasks) | Harm to code writing, summaries, bullet formats, dates or tool plans isn't measured. The held-out tasks cover JSON extraction and label choice only. |
 | Full dev run on every PR | A side effect outside a PR's named fixtures is found only at the release candidate, when it's harder to trace. |
 | v1 and v2 dev runs 2 and 3 | A fix that works most of the time can look solid. A defect in 30% of rewrites is seen in 2 runs only 51% of the time. |
-| Margin tuned to measured run-to-run correlation | G-b's false-alarm rate could be up to about 26% instead of 5–11%. That errs on the safe side. |
-| `m` based on 3 dev runs | It rests on one run, so it's less exact. The method is unchanged. |
+| Margins tuned to measured pass rates and correlation | False alarms could be more common than planned: up to about 26% for G-b. That errs on the safe side. |
 | 20 trigger messages in separate calls | Answers within one call may influence each other. It's the same for both versions. |
 
 ## Budget

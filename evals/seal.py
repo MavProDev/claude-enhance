@@ -8,10 +8,15 @@
               file against evals/heldout/MANIFEST.sha256.
 
 Each fixture folder also holds refs/:
-  good.md      a full assistant reply that passes every assertion
+  good.md      a full skill-style reply that passes every assertion
+  good-plain.md  a full reply as an assistant without a skill would write it; it must
+               pass every neutral assertion, or the check isn't neutral
   bad.json     {assertion name: a full reply that fails that assertion}
   outputs.json (task fixtures) [{"id", "good", "bad"}], one per input
-  degraded.md  (task fixtures) a clearly worse prompt, for the sanity run
+  degraded.md  (task fixtures) a clearly worse prompt that keeps the slot, for the sanity run
+
+Objects are written to a private bare repository under --store, never to this
+clone, so `git log --all` or a search here can't show held-out text.
 """
 import argparse
 import hashlib
@@ -27,6 +32,7 @@ sys.path.insert(0, HERE)
 import assertions  # noqa: E402
 import graders  # noqa: E402
 import harness  # noqa: E402
+import stats  # noqa: E402
 
 REPO = os.path.dirname(HERE)
 OUT = os.path.join(HERE, "heldout")
@@ -41,7 +47,7 @@ def read(path):
 
 
 def judge(a, original, reply):
-    ex = harness.extract(reply, "old")
+    ex = harness.extract(reply, original)
     return ex.status == "prompt" and assertions.check(a, original, ex.prompt, reply)
 
 
@@ -63,6 +69,7 @@ def check_fixture(d):
     answers = read(os.path.join(d, "answers.md"))
     if "approve" in answers.lower():
         bad.append("answers.md must not approve anything")
+    plain = read(os.path.join(d, "refs", "good-plain.md"))
     good, mutants = read(os.path.join(d, "refs", "good.md")), json.loads(read(os.path.join(d, "refs", "bad.json")))
     n = 0
     if not any(a["tag"] == "neutral" for a in fx["assertions"]):
@@ -74,9 +81,11 @@ def check_fixture(d):
             continue
         if not judge(a, original, good):
             bad.append("%s: fails the good reply" % a["name"])
+        if a["tag"] == "neutral" and not judge(a, original, plain):
+            bad.append("%s: tagged neutral but fails the plain-style good reply" % a["name"])
         if a["name"] not in mutants:
             bad.append("%s: no bad reply" % a["name"])
-        elif harness.extract(mutants[a["name"]], "old").status != "prompt":
+        elif harness.extract(mutants[a["name"]], original).status != "prompt":
             bad.append("%s: bad reply has no prompt, so it fails for the wrong reason" % a["name"])
         elif judge(a, original, mutants[a["name"]]):
             bad.append("%s: passes its bad reply" % a["name"])
@@ -84,7 +93,8 @@ def check_fixture(d):
         kind, args = graders.load_grader(d)
         rows = [json.loads(l) for l in read(os.path.join(d, fx["inputs_file"])).splitlines() if l.strip()]
         outs = {o["id"]: o for o in json.loads(read(os.path.join(d, "refs", "outputs.json")))}
-        read(os.path.join(d, "refs", "degraded.md"))
+        if not harness.insert(read(os.path.join(d, "refs", "degraded.md")), original, "x")[0]:
+            bad.append("degraded.md lost the input slot, so it would fail without testing anything")
         if len(rows) != 8:
             bad.append("needs 8 inputs")
         for i, row in enumerate(rows, 1):
@@ -115,19 +125,35 @@ def cmd_check(a):
     return failed == 0
 
 
-def git(*args, **kw):
-    return subprocess.run(["git", "-C", REPO] + list(args), check=True, capture_output=True, **kw).stdout
+def git(store, *args, **kw):
+    """Run git in the private store, never in the working clone."""
+    return subprocess.run(["git", "--git-dir", store] + list(args), check=True, capture_output=True, **kw).stdout
 
 
-def tree_of(d):
+def open_store(store):
+    if os.path.abspath(store).startswith(REPO + os.sep):
+        raise SystemExit("--store must be outside the repo")
+    show = lambda *a: subprocess.run(["git", "-C", REPO] + list(a), check=True, capture_output=True, text=True).stdout.strip()
+    if not os.path.isdir(store):
+        subprocess.run(["git", "init", "-q", "--bare", store], check=True)
+        git(store, "remote", "add", "origin", show("remote", "get-url", "origin"))
+        for key in ("user.name", "user.email"):
+            git(store, "config", key, show("config", key))
+    skip = "^refs/heads/" + BRANCH  # keeps a plain `git fetch` in the working clone away from the set
+    if skip not in subprocess.run(["git", "-C", REPO, "config", "--get-all", "remote.origin.fetch"], capture_output=True, text=True).stdout:
+        show("config", "--add", "remote.origin.fetch", skip)
+    return store
+
+
+def tree_of(store, d):
     entries = []
     for name in sorted(os.listdir(d)):
         p = os.path.join(d, name)
         if os.path.isdir(p):
-            entries.append("040000 tree %s\t%s" % (tree_of(p), name))
+            entries.append("040000 tree %s\t%s" % (tree_of(store, p), name))
         else:
-            entries.append("100644 blob %s\t%s" % (git("hash-object", "-w", p, text=True).strip(), name))
-    return git("mktree", input="\n".join(entries) + "\n", text=True).strip()
+            entries.append("100644 blob %s\t%s" % (git(store, "hash-object", "-w", p, text=True).strip(), name))
+    return git(store, "mktree", input="\n".join(entries) + "\n", text=True).strip()
 
 
 def manifest(d):
@@ -140,17 +166,30 @@ def manifest(d):
     return "\n".join(sorted(rows, key=lambda r: r[66:])) + "\n"
 
 
+def manifest_matches(d):
+    return manifest(d) == read(os.path.join(OUT, "MANIFEST.sha256"))
+
+
 def cmd_seal(a):
     if not cmd_check(a):
         raise SystemExit(1)
     parent = ["-p", a.parent] if a.parent else []
     message = "Repair a held-out fixture (category in the manifest commit)" if a.parent else "Seal the held-out fixtures"
-    commit = git("commit-tree", tree_of(a.dir), *parent, "-m", message, text=True).strip()
-    git("push", "origin", "%s:refs/heads/%s" % (commit, BRANCH))
+    store = open_store(a.store)
+    if a.parent:
+        git(store, "fetch", "-q", "origin", BRANCH)
+    commit = git(store, "commit-tree", tree_of(store, a.dir), *parent, "-m", message, text=True).strip()
+    git(store, "push", "origin", "%s:refs/heads/%s" % (commit, BRANCH))
     os.makedirs(OUT, exist_ok=True)
     text = manifest(a.dir)
     with open(os.path.join(OUT, "MANIFEST.sha256"), "w") as f:
         f.write(text)
+    # Counts only. The margin depends on nothing but them, so it is fixed before any run.
+    soft = [sum(x["tier"] == "soft" and x["tag"] == "neutral" for x in json.loads(read(os.path.join(a.dir, i, "fixture.json")))["assertions"])
+            for i in sorted(IDS)]
+    sizes = sorted(soft) * 3
+    with open(os.path.join(OUT, "SOFT_MARGIN.json"), "w") as f:
+        f.write(json.dumps({"m": stats.soft_margin(sizes, stats.SOFT_RATE), "soft_checks_per_fixture": sorted(soft)}) + "\n")
     with open(os.path.join(OUT, "SEALED_COMMIT"), "w") as f:
         f.write(commit + "\n")
     print("sealed %d files at %s" % (text.count("\n"), commit))
@@ -160,10 +199,11 @@ def cmd_fetch(a):
     if os.path.abspath(a.dir).startswith(REPO + os.sep):
         raise SystemExit("unpack outside the repo")
     commit = read(os.path.join(OUT, "SEALED_COMMIT")).strip()
-    git("fetch", "origin", "%s:refs/remotes/origin/%s" % (BRANCH, BRANCH))
+    store = open_store(a.store)
+    git(store, "fetch", "-q", "origin", BRANCH)
     os.makedirs(a.dir)
-    tarfile.open(fileobj=io.BytesIO(git("archive", commit))).extractall(a.dir, filter="data")
-    same = manifest(a.dir) == read(os.path.join(OUT, "MANIFEST.sha256"))
+    tarfile.open(fileobj=io.BytesIO(git(store, "archive", commit))).extractall(a.dir, filter="data")
+    same = manifest_matches(a.dir)
     print("manifest %s: %d files at %s" % ("matches" if same else "DOES NOT MATCH", manifest(a.dir).count("\n"), commit))
     if not same:
         raise SystemExit(1)
@@ -176,6 +216,7 @@ if __name__ == "__main__":
         s = sub.add_parser(name)
         s.add_argument("dir")
         s.add_argument("--verbose", action="store_true")
+        s.add_argument("--store", default=os.path.expanduser("~/.enhance-heldout.git"), help="private bare repository")
         s.add_argument("--parent", help="previous sealed commit, for a repair")
         s.set_defaults(fn=fn)
     args = p.parse_args()

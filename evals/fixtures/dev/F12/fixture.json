@@ -65,6 +65,16 @@
       "from": "PR-C2"
     },
     {
+      "name": "no_frontmatter_key_added",
+      "type": "frontmatter_keys_equal",
+      "tier": "hard",
+      "tag": "feature",
+      "args": {
+        "strict": true
+      },
+      "from": "PR-C2"
+    },
+    {
       "name": "classification_label",
       "type": "classification_label",
       "tier": "hard",
