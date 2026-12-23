@@ -21,6 +21,7 @@ This file is complete on its own: every number that decides the release is here.
 
 1. `run.py prep` puts each conversation and the skill file in a numbered folder. Order is shuffled with a fixed seed.
 2. A workflow starts one fresh leaf agent per folder. Its prompt holds folder paths only and is the same for every version. The rewrite leaves can only read files; write-back fixtures add Write and Edit.
+   Agent instructions load only when a session starts. So before the first counted batch of any session, one leaf is asked for its first instruction sentence; it must match `.claude/agents/`. The instructions stay the same for every counted run, including the sanity check, because its original-prompt answers are reused at the gate.
 3. `run.py collect` reads the exact reply from the leaf's transcript. A leaf that was cut off, failed, skipped its files, or touched anything outside its folder is thrown away and re-run once. If the same batch is run twice, the first finished reply counts, so nothing can be re-rolled.
 4. **Finding the prompt** (same rules for every version, and the code isn't told which one it's reading):
    - the fenced block under an "Enhanced prompt"-style heading, else the longest fenced block. Score lines and the original quoted back don't count. Real v1 replies don't label the block, so v1 needs the second rule.

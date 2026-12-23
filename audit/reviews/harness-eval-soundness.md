@@ -101,7 +101,7 @@ All 26 findings were accepted. Fixes are in commit d595072 unless noted.
 | E18 | Rates are in PREREG, with a blind review step for hard failures; hard checks are limited to clear-cut failures | table |
 | E19 | `m` allows for correlation (0.3) and is fixed before any run | yes |
 | E20 | `gate.py --first` judges the re-run and refuses an unchanged v2; the weaker two-try rates are in PREREG | yes; matches this review's 63.7% |
-| E21 | Leaf instructions no longer mention injection; the task leaf does what its file asks | see `evals/HARNESS-PROOF.md` |
+| E21 | Leaf instructions no longer mention injection; the task leaf does what its file asks. **Takes effect only in a session started after the change**: checked 2026-12-23, this session still ran the old text. Counted runs therefore wait for a new session | one-call check, required before counted runs (PREREG) |
 | E22 | A second good reply, in a plain style, must pass every neutral check | yes |
 | E23 | Sealed objects live in a private store outside this clone, and this clone's fetch skips the branch | yes |
 | E24 | A label can't be prepared twice; `trigger.py compare` applies the rule | rule tested |
