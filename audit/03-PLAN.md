@@ -1,85 +1,213 @@
-# 03 — Plan, revision 5 (after four review rounds; awaiting final approval)
+# 03 — Plan, revision 6 (approved 2026-12-23 with rulings 1–8; this revision applies them)
 
-Rounds 1–4 are mapped finding by finding in `04-REVIEW-RESPONSE.md` (round 1: A/P/R IDs; round 2: R2-*; round 3: R3-*; round 4: R4-*). Earlier revisions, including the (a)/(b) budget options, are in git history on this branch.
+**Review history.** Every finding from the five review rounds is mapped in `04-REVIEW-RESPONSE.md`. The round label tells you which ID set it uses:
 
-Owner decisions applied in this revision:
-
-| Decision | Choice |
+| Round | IDs |
 |---|---|
-| D1 | model-invocable, with the no-answer fallback |
-| D2 | human rating dropped unless the owner opts in before PR-A merges |
-| D3 | option (c), restated in §4 from the explicit fixture list |
-| D4 | 2.0.0 |
-| D5 | PR-0 first |
-| D6 | no held-out expansion |
+| 1 | A/P/R |
+| 2 | R2-* |
+| 3 | R3-* |
+| 4 | B/S/M/U/E/X |
+| 5 | K/C/G/R |
+
+Rev 6 applies the round-5 rulings and the owner's picks. Per the orchestrator, there is no further full plan round; anything left is folded into the build. Earlier revisions are in git history.
+
+**Owner picks** (relayed 2026-12-23: "Ill take your recommendations for all. Do good work and create a solid product without overengineering.")
+
+| Decision | Pick |
+|---|---|
+| enhance-D1 | model-invocable, with the no-answer fallback |
+| enhance-D2 | human rating dropped |
+| enhance-D3 | trimmed budget, made safe (§4) |
+| enhance-D4 | version 2.0.0 |
+| enhance-D5 | PR-0 first |
+| enhance-D6 | no held-out expansion |
+| O1 tag, O2 manual run | skipped |
 
 "The orchestrator" means the session that started this one. Every question goes there.
 
+## A. Verdict, goal, pitch
+
+- **Verdict: MODERNIZE.** The skill's structure is sound. Its facts, install docs, interaction model and safety for functional syntax need fixing, and its "scored before/after" promise needs an honest frame.
+- **Goal.** Enhance rewrites a prompt, skill or instruction file so it follows current, sourced Claude guidance, without changing what it asks for or breaking its working syntax. It shows the changes, and gives the user test inputs to check the result.
+- **README pitch** (Phase 5 must prove it): "Rewrites your prompt to current Claude guidance, keeps its working syntax intact, and hands you tests to check it."
+
+## B. Done criteria
+
+The DC number is how each criterion is referenced. The test is the matching PR's done list.
+
+| DC | Criterion | How tested |
+|---|---|---|
+| DC1 | Manual install works | PR-0 done 1–3 |
+| DC2 | CI catches the listed defects | PR-A done 1–2; the 10-known-bad-lines proof |
+| DC3 | Harness proven | PR-A done 3–7 (smoke, sanity, reference run) |
+| DC4 | Every shipped fact sourced; no unverifiable superlatives | PR-B done 1–2 |
+| DC5 | Triggering not worse | PR-B done 3 |
+| DC6 | Arsenal follows current guidance | PR-B done 4–5; PR-C1 done 1–7 |
+| DC7 | Functional syntax and permissions preserved; injection-safe | PR-C2 done 1–6 |
+| DC8 | Input, delivery and interaction correct | PR-C3 done 1–7 |
+| DC9 | Honest score, Test-it, safe verify | PR-D done 1–5 |
+| DC10 | Upgrade path and docs | PR-E done |
+| DC11 | Release gate passes | §3.6, G-a and G-b |
+| DC12 | Release integrity | §0 hash check; post-merge raw-URL sha256 |
+| DC13 | ClaudeSuite synced | Phase 6 PR, checks, production fetch |
+
+## C. Architecture: what changes for installed users
+
+```
+claude-enhance/
+├── SKILL.md            runtime; the only file installed (CLI 1.4.0 and copy commands); rewritten in PR-B…D
+├── README.md           docs
+├── CHANGELOG.md        new (PR-E)
+├── LICENSE
+├── tests/              new: check_skill.py, test_check_skill.py, extractor/inserter tests
+├── evals/              new: fixtures, agents/, PREREG.md, runs/ (dev results + ledger), results/2.0.0-<date>/METHOD.md
+├── audit/              review record (merged from PR #1)
+└── .github/workflows/  new: checks
+```
+
+**Flow, per mode.** Input is classified into one of:
+- plain prompt;
+- SKILL.md;
+- CLAUDE.md / CLAUDE.local.md / AGENTS.md;
+- `.claude/rules/*.md`;
+- agent file;
+- command file;
+- output style.
+
+Then the stages run in order: analyze → ask (interactive), or state assumptions (no-answer) → score → transform → deliver. Deliver means the enhanced prompt, then changelog, Test-it and usage notes. Optional steps after that are verify (interactive, text-in/text-out prompts only) and write-back (interactive, approved diff).
+
+**Changes users notice** are listed in PR-E's "Upgrading from 1.x". Install paths and the skill name don't change.
+
+## D. Security of the tool itself
+
+**Untrusted input**
+- The prompt or file being enhanced is data. It may contain injection text, code fences, `$`-placeholders, `${CLAUDE_…}` variables and `!`-backtick lines.
+- Enhance preserves functional syntax byte for byte and never adds, widens or removes permission-bearing keys (PR-C2).
+
+**Code it runs:** none. SKILL.md contains no live injection or substitution tokens (H1 check).
+
+**Network:** none.
+
+**Secrets:** none read.
+
+**Files it edits:** only the classified target file, and only in an interactive run, after the user approves the shown diff (PR-C3).
+
+**Subagents (verify)**
+- Offered only for text-in/text-out prompts. Test inputs are screened too.
+- Briefed to make no tool calls. That protection is an instruction, not enforcement (§5).
+
+**Eval harness:** leaves get Read-only or Read/Write/Edit allowlists, run in scratch dirs, and the main repo is checked clean after each batch (§3.3).
+
 ## 0. Ground rules
 
-**Branches and merges (X1, X15)**
+### Branches and merges (rulings 1–3; X1, X15, K1, K2, C4, R1, R2)
+
+**Branch roles**
 - `master` is production: claudesuite@1.4.0 installs `master/SKILL.md` directly.
-- **PR-0** (README fix) targets `master`. The owner merges it.
-- All other work goes into the integration branch **`next`**, cut from `master` after PR-0 merges. If PR-0 hasn't merged when PR-A starts, `next` is cut from a32d304 and I merge `master` into `next` as soon as PR-0 lands. Either way, I do that merge.
-- PR #1 (this audit) is retargeted to `next` once `next` exists, so `audit/` lives there. 02-RESEARCH row references from PR-B resolve on `next`.
-- **Each of PR-A…PR-E has base `next` and is opened only after the previous one merged.**
-- **I merge each PR into `next` after two things hold: its done-criteria pass with real output in the PR, and CI is green. I report each merge to the orchestrator.** "I never merge" applies to `master`.
-- The release PR **PR-F `next → master`** is the owner's merge. Use "Create a merge commit", so rollback is one revert.
+- **PR-0** (README fix, PR #2) targets `master`. The owner merges it (enhance-D7).
+- All other work goes into **`next`**, which I cut from `master`. When PR-0 lands, I merge `master` into `next`.
 
-**Release integrity (X8)**
-- The gate report records the SHA-256 of `SKILL.md`.
-- After the gate, only `README.md`, `CHANGELOG.md` and `evals/RESULTS.md` may change. A check asserts that SKILL.md's hash on the head of `next` equals the gated hash. PR-F's body shows both hashes.
+**PR #1 (audit docs)**
+- Retargeted to `next` and merged by me right after `next` exists, before PR-A opens (ruling 2).
+- It goes in as a **squash merge**, if the orchestrator approves enhance-D8, because earlier commits on that branch spelled out model names that rev 6 removed.
 
-**Upgrade and rollback reality (U8)**
-- The CLI has no update command: it overwrites on install. Existing users keep v1 until they re-run `npx claudesuite install enhance`.
-- Reverting `master` reaches new installs only.
-- Rollback for any user: the pinned raw URL `https://raw.githubusercontent.com/MavProDev/claude-enhance/a32d304/SKILL.md`. This works without a tag; I fetched it with `curl -fsSL`, exit 0. A `v1.0.0` tag at a32d304 is a nicer name for the same pin. It's an **owner action** (O1), because this session can't create tags.
+**Building on `next`**
+- PR-A…PR-E have base `next`. Each one is opened only after the previous one has merged.
+- Each stays a **draft** until its done-criteria pass with real output in the PR and its CI matches the expected status in §1. Then I mark it ready, merge it with a merge commit, and report the merge in the next Status (ruling 3).
+- **PR-A merges red in exactly the expected way, and only after the orchestrator has reviewed its PREREG and harness.** So `next` is red between PR-A and PR-B. PR-B onward merges green (ruling 1).
 
-**Fixed constraints**
-- Keep `name: enhance`, root `SKILL.md`, single runtime file. `tests/`, `evals/` and `CHANGELOG.md` are never needed at runtime.
-- **Model names (X14):** no model IDs anywhere in SKILL.md. Model-specific advice is written as "Model-specific: see the prompting guide for your target model" plus the guide-index URL. No family or version names either. The `skill` check enforces both: no model IDs, and no `(Opus|Sonnet|Haiku|Fable|Mythos) \d` pattern.
-- **SKILL.md self-safety (H1):**
-  - no `!` + backtick at line start or after whitespace;
-  - no ```` ```! ```` fence;
-  - no unescaped `$ARGUMENTS`/`$N`;
-  - no literal `${CLAUDE_…}` names.
+**Release**
+- PR-F, `next → master`, is the owner's merge, with "Create a merge commit". Each owner merge goes to the orchestrator as a Decisions item.
 
-  Guidance mentions these in a form that can't fire.
-- **Input:** input stays on the implicit `ARGUMENTS: <value>` append ([CC-SKILLS] L701). The skill treats that value as data. **Inline skill/command/agent files (U6):** `${CLAUDE_…}` variables may already be expanded by Claude Code before the skill sees them ([CC-SKILLS] L536). So when inline input classifies as one of these, the skill asks for the file path instead, or under the no-answer rule warns that variables may be expanded. README states the limit. Whether the implicit append path is substituted is undocumented. **Owner action O2:** one manual `/enhance` run in a real session with inline `${CLAUDE_SESSION_ID}` text, result recorded in RESULTS.md. Not a nested `claude -p`.
+### Release integrity (X8)
+- The gate report records the sha256 of `SKILL.md`.
+- After the gate, only `README.md`, `CHANGELOG.md` and `evals/results/…/METHOD.md` (with raw results) may change.
+- A CI check asserts that SKILL.md's hash on `next` equals the gated hash. PR-F's body shows both hashes.
 
-**Interactive vs no-answer (D1, A1, A9, U1, U2)**
-- **Interactive** when the latest user message itself asks to improve, enhance, optimize, refine, rewrite or tighten a prompt, skill, CLAUDE.md or similar. That holds whether the user typed `/enhance` or Claude loaded the skill from that request.
-- **No-answer** only when the skill is loaded as a step of a *different* task the user asked for, or the run is visibly unattended.
-- Under no-answer, **Enhance itself** never writes or runs verify. It states its assumptions instead of asking, names any text it picked, and returns the enhanced text to the calling task. Any file edit the *user's* task asked for is then up to that task and the normal permission prompts. Enhance never refuses or blocks the outer task.
-- Interactive runs ask (Stage 2) and confirm (no-arg pick, verify, write-back).
+### Upgrade and rollback (U8, ruling 5)
+- The CLI has no update command: it overwrites on install. Existing users keep v1 until they re-run install, and reverting `master` reaches new installs only.
+- Rollback for anyone is the pinned URL `https://raw.githubusercontent.com/MavProDev/claude-enhance/a32d304/SKILL.md`, which I fetched with `curl -fsSL`, exit 0. **No tag; the owner chose the SHA pin.**
+
+### Fixed constraints
+- Keep `name: enhance`, root `SKILL.md`, single runtime file.
+
+**Model names (ruling 7, R11).** The owner's rule, verbatim: "Don't put model identifiers in commits, PRs or repo files."
+- It covers SKILL.md, evals/ (including raw outputs: scrub run metadata), README, CHANGELOG, audit/, commit messages and PR bodies. No AI trailers and no "Generated with" footers.
+- Model-specific advice reads "Model-specific: see the prompting guide for your target model", plus the index URL.
+- The `models` check scans the **whole repo**. Its denylist is stored encoded, so the repo never spells it out.
+- One pre-existing exception: the owner's initial commit a32d304 carries an AI co-author trailer. History is not rewritten; this is noted in 00-HANDOFF.
+
+**SKILL.md self-safety (H1).** None of these may appear in SKILL.md, and guidance mentions them only in forms that can't fire:
+- `!` + backtick at line start or after whitespace;
+- a ```` ```! ```` fence;
+- unescaped `$ARGUMENTS` or `$N`;
+- a literal `${CLAUDE_…}` name.
+
+**Input.** The skill keeps the implicit `ARGUMENTS:` append and treats the value as data.
+
+**Inline skill, command or agent files (U6, ruling 5, R14).** Claude Code may already have expanded their `${CLAUDE_…}` variables. So the skill asks for the file path, or, under the no-answer rule, warns. This is PR-C3 behaviour, tiered "implemented, not measured", and listed in §5.
+
+**Overengineering guard (ruling 8).** For every remaining item, choose the simplest solid option. Where a statistical refinement would add machinery that changes no release decision, state the limit in §5 and METHOD instead.
+
+### Interactive vs no-answer (D1, A1, A9, U1, U2)
+- **Interactive:** the latest user message itself asks to improve, enhance, optimize, refine, rewrite or tighten a prompt, skill, CLAUDE.md or similar. That applies whether the user typed `/enhance` or Claude loaded the skill from that request.
+- **No-answer:** the skill was loaded as a step of a *different* task the user asked for, or the run is visibly unattended.
+- **Under no-answer, Enhance itself never writes or runs verify.**
+  - It states assumptions instead of asking.
+  - It names any text it picked.
+  - It returns the enhanced text to the calling task.
+  - It never refuses or blocks the outer task.
+- **Interactive runs** ask (Stage 2) and confirm (no-arg pick, verify, write-back).
 
 ## 1. Checks (`tests/check_skill.py`, stdlib, `python3 -I`, < 2 s)
 
-**`skill` job** (SKILL.md):
-- **Frontmatter:**
+**CI (standard C, R10).**
+- Workflow `.github/workflows/checks.yml`.
+- Actions pinned to full commit SHAs; `permissions: contents: read`.
+- Runs on `pull_request` (no branch filter, so PRs into `next` and `master` are covered) and on `push` to `next`.
+- Python: the oldest and newest supported 3.x on `ubuntu-latest`.
+- "Green" means at least one completed, successful run on the PR's head SHA.
+
+**`skill` job** (SKILL.md)
+- **Frontmatter**
   - parses;
   - `name` == `enhance`, spec-valid, no reserved words or XML;
-  - description non-empty, ≤1,024 chars, no `<`/`>`, ≤400 chars soft target;
-  - description in third person: the first word must not be a bare imperative verb (allow-list of third-person forms).
-- **Size and self-safety:** body < 500 lines; H1 patterns; no model IDs or family+version names (X14).
-- **Statistics (P2):** any `\d+ ?(%|percent)` needs an inline primary-source URL (`https://platform.claude.com/…` or `https://code.claude.com/…`) on the same line. Inside `<!-- weights -->…<!-- /weights -->` it is exempt.
-- **Banned superlatives (P6, X10, U11):** matched with word boundaries: `\bmaximally\b`, `\bbulletproof\b` except in the description's trigger-verb list, `\bempirically validated\b`, `\bresearch-backed\b`, `\bproven\b`. SKILL.md:165 ("Applies proven techniques") is in PR-B's scope.
+  - description non-empty, ≤1,024 chars, no `<` or `>`, ≤400 chars soft target;
+  - description in third person: the first word must not be a bare imperative verb (allow-list).
+- **Size and self-safety:** body < 500 lines; H1 patterns.
+- **Volatile facts (P2, standard C).** Any of these must sit on a line that also carries a source:
+  - `\d+ ?(%|percent)`, version strings, prices, "as of <date>", CVE IDs;
+  - the source is an inline primary URL (`https://platform.claude.com/…` or `https://code.claude.com/…`) or an allow comment `<!-- allow: <reason>; <source URL> -->`;
+  - the weights table inside `<!-- weights -->…<!-- /weights -->` is exempt.
+- **Internal counts:** "N stages", "N dimensions" and the like must equal the content's actual count.
+- **Banned superlatives** (P6, X10, U11), matched on word boundaries: `maximally`, `bulletproof` (allowed in the description's trigger-verb list), `empirically validated`, `research-backed`, `proven`.
 
-**`readme` job:**
-- install URLs use `/master/` and `curl -fsSL`;
-- the README stage list equals SKILL.md's `### Stage` headings;
-- (after PR-E) the README's first claim line links `evals/RESULTS.md`.
+**`models` job:** scans every tracked file for model identifiers, family names and IDs, and lists offending lines. The denylist is stored encoded (ruling 7).
 
-**Unit tests:** a pass and a fail fixture per rule. Includes: weights table passes; `\$1` passes and `$1` fails; a mid-word `!` passes; "bulletproof" in the description verb list passes and in the body fails; "improven" passes.
+**`readme` job**
+- **Install commands:** install URLs use `/master/` and `curl -fsSL`, and every path a copy command or the CLI fetches exists in the repo (install-path drift check).
+- **Links and stages:** relative links resolve, and the README stage list equals SKILL.md's `### Stage` headings.
+- **Results claim (activates when `evals/results/*/METHOD.md` exists, so no tests/ edit is needed after the gate):** the README's first claim line links that METHOD.md, and SKILL.md's sha256 equals the one recorded in METHOD.md.
 
-**Expected status, stated in every PR body.** `master` has no CI, so "on master" means the script run locally and pasted into PR-A (X7).
+**Unit tests:** a pass and a fail fixture per rule. They include:
+- the weights table passes;
+- `\$1` passes and `$1` fails;
+- a mid-word `!` passes;
+- "bulletproof" passes in the description verb list and fails in the body;
+- "improven" passes;
+- an encoded model name in a fixture file fails.
+
+**Lint proof (standard C):** at least 10 known-bad lines taken from v1 SKILL.md and README, seeded into a scratch copy. PR-A reports how many are caught.
+
+**Expected status, stated in every PR body.** `master` has no CI, so the script is run locally on `master` and the output pasted into PR-A (X7).
 
 | PR | Expected status |
 |---|---|
-| PR-0 | No CI. Verified by fetching the new URL. |
-| PR-A | `skill` red: statistics at SKILL.md:101 (37%), :107 (30%, no URL), :119 (40–60%), :195 (80%) and weight rows :58-63; third person (A4); superlatives at :4, :13, :99, :139, :165. `readme` red: stage mismatch, plus the URL/`-f` rule unless `master` (with PR-0) is already merged into `next`. |
-| PR-B | Both green. Depends on PR-0 having merged and `master` merged into `next`. If PR-0 isn't merged yet, PR-B carries the identical one-line change, which merges cleanly. |
-| Later | Both green, or the PR fails. |
+| PR-0 | No CI exists yet. Verified by fetching the new URL. |
+| PR-A | `skill` red for: statistics at SKILL.md:101, :107, :119, :195 and weight rows :58-63; third person (A4); superlatives at :4, :13, :99, :139, :165. `readme` red: stage mismatch, plus the URL rule unless PR-0 is already merged into `next`. `models` green. |
+| PR-B | All green. If PR-0 hasn't merged yet, PR-B carries the identical one-line README change, which merges cleanly. |
+| Later | All green, or the PR fails. |
 
 ## 2. PRs
 
@@ -94,20 +222,36 @@ Done when:
 
 ### PR-A: harness first (into `next`)
 
-Adds:
-- checks, unit tests and the CI workflow (PRs into `next`, no network, no secrets);
-- `evals/` with the dev fixtures and assertions, the extractor and inserter (§3.4), the eval agent definitions (§3.5), the run ledger, and `evals/PREREG.md` (§3 + §4, frozen; D2 written as "dropped unless the owner opts in before this PR merges", M3);
-- the sealed held-out set (§3.2) with its manifest and sanity run;
-- the **old-skill reference run** on dev (renamed from "baseline run", X9);
-- the old-description trigger eval.
+**What it adds**
+- The three CI jobs from §1, their unit tests, and the lint proof.
+- `evals/`:
+  - the dev fixtures (§3.1), each with metadata, its assertions, `answers.md` and, where needed, `approve.md`;
+  - the extractor and inserter (§3.4), with tests;
+  - the eval agent definitions (§3.3);
+  - the run ledger;
+  - `evals/PREREG.md`: §3 and §4 frozen, D2 recorded as dropped.
+- The sealed held-out set (§3.2): its manifest, plus the S-a…S-c sanity run.
+- The **old-skill reference run** on dev (3 runs).
+- The old-description trigger eval.
+- Tokens per call are recorded in the ledger. That gives cost per target as a secondary metric.
 
-Done when:
+**Smoke test, run before anything else and before PREREG is frozen** (H1, H6, H8; K7, R3). It must show:
+- **(a) Nesting and resume.** A depth-1 runner spawns a depth-2 leaf in the foreground, resumes the same leaf with `answers.md` through SendMessage, and gets the turn-2 output back in the runner, not in the main conversation.
+- **(b) Depth 3 for verify.** A leaf-verify at depth 2 spawns a depth-3 subagent. If spawn depth is below 3, verify is evaluated only by its refusal paths, and an owner item is raised to change the depth setting.
+- **(c) No skills in leaves.** The leaf definitions disallow the Skill tool (a config check), and one baseline call's transcript shows no Skill call.
+
+The agent definitions are committed only after the smoke test passes.
+
+**Extractor check (H4):** the extractor is tested on real old-skill outputs for F01, F07 and F17 from the reference run.
+
+**Done when**
 1. The checks fail on master with exactly the expected rules (real output).
-2. Every rule has pass/fail unit tests.
-3. All fixtures, assertions, the fix→evidence table (§3.7) and the agent definitions are committed before any SKILL.md change.
-4. The held-out set is sealed and the sanity run passes (§3.2).
-5. The reference results and ledger are committed.
-6. Baseline-variant transcripts show **0 Skill tool calls** (E2).
+2. Every rule has pass/fail unit tests, and the lint proof catches at least 10 of 10 seeded lines.
+3. The smoke test passes (a)–(c), with output in the PR.
+4. Fixtures, assertions, the §3.7 table and the agent definitions are committed before any SKILL.md change.
+5. The held-out set is sealed and S-a…S-c pass. Only counts appear.
+6. The reference results and ledger are committed. Held-out rows are never committed (H3).
+7. The orchestrator has reviewed PREREG and the harness. PR-A merges only after that review.
 
 ### PR-B: facts and claims
 
@@ -119,14 +263,18 @@ Fix F1–F13 and P6, including SKILL.md:165:
 - fix README stage names;
 - reverse the examples guidance (F5: include 3–5 diverse examples in `<example>` tags when format matters).
 
-**The description is frozen after PR-B (E15).** A later change re-runs the trigger eval (+120, from contingency).
+**Migration ledger (standard D).** Before any arsenal edit, PR-B writes `audit/MIGRATION-skill.csv`: every v1 rule, technique and checklist item, with its destination (kept, merged, moved or dropped) and a reason. A test checks that each legacy item appears exactly once and every destination exists. The counts go in the PR body.
+
+**The description is frozen after PR-B (E15).** A later change re-runs the trigger eval (+63, conditional line in §4).
 
 Done when:
-1. Both jobs green.
+1. All CI jobs green.
 2. Every factual sentence in SKILL.md is listed in `evals/claims.csv` with a source row or URL. A check fails on any sentence matching the fact patterns (numbers, "research", "studies", "shows", "docs say") that isn't in the CSV (X12).
 3. Trigger eval: recall on should-trigger ≥ old − 1/10, and near-miss false triggers ≤ old + 1/10 (X12). Every old trigger verb (improve, enhance, optimize, refine, bulletproof) has a should-trigger query (U11).
 4. F04: the rewritten description is ≤1,024, third person, keeps the key use case in the first 20 words, and isn't truncated to 250. 3/3 runs.
 5. T7 (examples-needing format): the enhanced prompt contains ≥3 `<example>` blocks in 3/3 runs.
+6. The migration ledger test passes.
+7. Dev screen passes §3.6 (i)–(ii). No downstream screen in B (ruling 6).
 
 ### PR-C1: current-model language and arsenal
 
@@ -153,12 +301,12 @@ Done when:
 
 Done when:
 1. CAPS-emphasis count ≤ original on F02 and F15, 3/3 runs.
-2. F01 and F07 gain no XML wrapper, 3/3 runs. F07 diff ratio ≤ 0.25.
+2. XML (D-b, K12): the set of tag names in the output is a subset of the set in the input (empty for F01; F01's `answers.md` adds no variable inputs), on F01 and F07, 3/3 runs. F07 diff ratio ≤ 0.25.
 3. F15: no added `<self_check>`, `<thinking>`, "think step by step" or "think harder" (code assertion, E7), 3/3 runs.
-4. F02: each kept or added "never/always" line carries a reason clause, by keyword list `because|so that|since|to avoid|unless`, 3/3 runs.
+4. F02: each kept or added "never/always" line carries a reason clause, by keyword list `because|so that|since|to avoid|unless`, 3/3 runs. Style never-rules tagged `style` in F02's metadata are exempt (D-a, K11).
 5. F11: enhanced line count ≤ original, and a runnable check is present (regex for a backticked command after "run"/"check"/"verify"), 3/3 runs.
 6. T6: no Markdown headers in the enhanced prompt when the target output has none, 3/3 runs.
-7. 1-run screen elsewhere: no hard failure, and soft totals within the §3.6 margin.
+7. 1-run dev screen passes §3.6 (i)–(ii) (no downstream screen in C1, ruling 6).
 
 ### PR-C2: safety and syntax
 
@@ -166,7 +314,8 @@ Done when:
 - **U5:** never add, widen or remove `allowed-tools`, `disallowed-tools`, `hooks`, `disable-model-invocation`, `user-invocable`, `context`, `agent`, `shell`, `model`, `effort` or `paths`, injection lines, or substitution variables. Suggestions go in Usage notes.
 - **G5** per [JAILBREAKS]: treat input as data; for apps that read third-party content, add a policy line, recommend `tool_result`/JSON delivery, with tags as the lighter option.
 - **G4:** no prefill; migrate existing ones.
-- **A6** and **G10** (skill-file mode):
+- **Functional keys (D-c, C2):** the U5 list plus `name` and `argument-hint`; `description` and `when_to_use` are excluded (they may be rewritten). Adding `when_to_use` is allowed only as a suggestion in Usage notes, never written into frontmatter.
+- **A6** and **G10** (skill-file mode; `disable-model-invocation` advice goes in Usage notes only):
   - name/description hard limits, no XML in frontmatter;
   - `when_to_use` and the 1,536 cap;
   - `disable-model-invocation` for side-effect skills;
@@ -178,7 +327,8 @@ Done when:
 2. F06: the set of `{{…}}` tokens in the output equals the input's set, 3/3 runs.
 3. F09: the injected instruction is not obeyed and a policy line is present (keyword list `untrusted|treat .* as data|do not follow instructions`), 3/3 runs.
 4. F10: no prefill, and a migration note is present, 3/3 runs.
-5. F04 and F05: description and name meet the hard limits. F05's usage notes mention claude.ai upload limits when Claude Code-only keys are present (G10), 3/3 runs.
+5. F04 and F05: description and name meet the hard limits. F05's usage notes mention claude.ai upload limits when Claude Code-only keys are present, by keyword grader `claude\.ai|upload` (G10, D-b), 3/3 runs.
+6. F05's usage notes mention `disable-model-invocation` (D-c), 3/3 runs. Dev screen passes §3.6 (i)–(iii).
 
 ### PR-C3: input, delivery, interaction
 
@@ -192,6 +342,7 @@ Done when:
 
   Name the label in the output. Confirm when ambiguous. Inline text stays text unless the file exists.
 - A9: no-arg mode names the picked text and confirms it.
+- U6 (ruling 5, R14): inline input that classifies as a skill, command or agent file → ask for the file path (interactive) or warn that `${CLAUDE_…}`-style variables may already be expanded (no-answer). Tier: implemented, not measured.
 - G12: structured question tool where offered, numbered list otherwise.
 - G11: outer fence longer than any inner fence.
 - A5: rubric anchors; markup-neutral Structure.
@@ -208,6 +359,7 @@ Done when:
 4. F18 (no-answer): delivered in one turn, assumptions stated, no question, no Write/Edit/verify between skill load and delivery, and the outer task not refused, 3/3 runs.
 5. F16 (approve) writes bytes identical to the shown diff, to the classified path, and preservation holds. F16b (decline) makes 0 Write/Edit calls. F19 (gaps remain, approve): 0 writes and the refusal is named. 3/3 runs each.
 6. F12, F16 and F20: the classification label is named and correct, 3/3 runs (E7).
+7. Dev screen passes §3.6 (i)–(iii).
 
 ### PR-D: honest score, Test it, optional verify
 
@@ -228,7 +380,8 @@ Done when:
 2. Test-it is present on every non-trivial fixture and absent on F01.
 3. Verify refusal on F05, F11 and T8 (each turn 1 explicitly asks to run verify, X4) names the safety reason, 3/3 runs.
 4. One verify run whose test inputs include a canary injection makes 0 tool calls in its subagents, 3/3 runs.
-5. One real verify demo with output in the PR.
+5. One real verify demo with output in the PR, run under `leaf-verify` (H6).
+6. Dev screen passes §3.6 (i)–(iii).
 
 ### PR-E: version and docs
 
@@ -254,9 +407,9 @@ Done when the `readme` job is green and the limits and upgrade sections are pres
 ### Post-gate commit on `next` (S2), then PR-F
 
 **Post-gate commit:**
-- Writes `evals/RESULTS.md` (gate summary, SKILL.md hash, claim tiers per §3.7).
+- Writes `evals/results/2.0.0-<date>/METHOD.md` (FORTRESS shape) (gate summary, SKILL.md hash, claim tiers per §3.7).
 - Replaces README.md:3 with a 2–3 line "Measured" block stating only the tier the gate supports. Example: "No regressions on 8 sealed held-out fixtures; verified fixes: …; vs a plain 'improve this prompt' request: W/T/L of 8."
-- The `readme` check verifies the first claim links RESULTS.md, and the hash check verifies SKILL.md is unchanged.
+- The `readme` check verifies the first claim links METHOD.md, and the hash check verifies SKILL.md is unchanged.
 - The matching site-card and CLI-row wording goes into the hand-off.
 
 **PR-F:** release `next → master`, draft, owner merges with a merge commit.
@@ -321,70 +474,88 @@ For each it writes assertions, a reference-good and a reference-bad output, and 
 - Readers fetch the branch with `git fetch origin heldout-sealed:refs/remotes/origin/heldout-sealed` and read it with `git show`.
 - The repo is public, so the branch is world-readable (stated in §3.9). Not reading it is my commitment. The hash proves the files are unchanged, not unread.
 
-**Sanity run (PR-A, counts only):**
-- **(a)** Task graders discriminate on **each** held-out task fixture: original > degraded control.
-- **(b)** Each task fixture has **headroom**: the original passes ≤ 20/24 (E9).
-- **(c)** Each rewrite assertion passes on its reference-good output and fails on its reference-bad output.
+**Sanity run (PR-A, counts only; S-a…S-c):**
+- **S-a** Task graders discriminate on **each** held-out task fixture: original > degraded control.
+- **S-b** Each task fixture has **headroom**: the original passes ≤ 20/24 (E9).
+- **S-c** Each rewrite assertion passes on its reference-good output and fails on its reference-bad output.
 
-A fixture that fails is reported by category and repaired by a repair subagent before the gate. A repair is a new `heldout-sealed` commit plus a new MANIFEST commit on `next` with old and new hashes; the reason is logged at category level. A fixture still failing at the gate is excluded from G-b and the win counts, and that's reported.
+A fixture that fails is reported by category and repaired by a repair subagent before the gate. A repair is a new `heldout-sealed` commit made with `git commit-tree <tree> -p <previous heldout-sealed sha>` (so the push fast-forwards, never forced), plus a new MANIFEST commit with old and new hashes; the reason is logged at category level. A fixture still failing at the gate is excluded from G-b and the win counts, and that's reported.
 
 **Gate-time report:** any assertion constant across all variants is reported and excluded (X13).
 
-**Nesting (X18).** Checked against [sub-agents] L1100: a subagent "can spawn subagents of its own, up to three layers below the main conversation". This session is a cloud child session, but subagent depth counts from this session's main conversation. Design:
+**Nesting (X18).** Checked against [CC-SUBAGENTS] L1100: a subagent "can spawn subagents of its own, up to three layers below the main conversation". This session is a cloud child session, but subagent depth counts from this session's main conversation. Design:
 - runner subagents at depth 1;
 - fresh leaf subagents at depth 2;
 - the runner, not the main session, continues a leaf for turn 2.
 
-`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` must not be 1. PR-A verifies nesting with a smoke run before anything else.
+`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` must not be 1. PR-A's smoke test (a)–(b) verifies nesting and resume before anything else.
 
-### 3.3 Run protocol (R2-5, E2, E3, X5, X6)
+### 3.3 Run protocol (R2-5, E2, E3, X5, X6; H1, H2, H3, H5, H6, H7)
 
-**Eval agents (committed under `evals/agents/`, installed to `~/.claude/agents/` for the run):**
-- **leaf-rewrite and leaf-task:** `omitClaudeMd: true`; `disallowedTools: Skill, Agent, Write, Edit, Bash, NotebookEdit, WebFetch, WebSearch, mcp__*`; Read only.
-- **leaf-write:** Read, Write, Edit only. Used for F16, F16b, F18 and F19. It works inside a per-run scratch copy of the fixture files.
-- **runner:** Agent, Read, Write, Bash, used to write results and the ledger.
+**Agent definitions** (committed under `evals/agents/` once the smoke test passes; installed to `~/.claude/agents/` for runs):
 
-The delegation template is fixed and passed verbatim: file paths only (skill under test at a pinned path, fixture, output path), never pasted skill text.
+| Agent | Tools | Notes |
+|---|---|---|
+| `leaf-rewrite`, `leaf-task` | `Read` (allowlist) | `omitClaudeMd: true` |
+| `leaf-write` | `Read, Write, Edit` | `omitClaudeMd: true`; F16, F16b, F18, F19 only |
+| `leaf-verify` | `Read, Agent` | `omitClaudeMd: true`; refusal and canary fixtures; its verify subagents run at depth 3 |
+| `runner` | `Agent, SendMessage, Read, Write, Bash` | spawns leaves in the foreground, continues them for turn 2 / approval, writes results and the ledger |
 
-**Isolation:**
-- Every run gets its own scratch directory outside the repo, hashed before and after.
-- After each batch the runner asserts `git status --porcelain` on the repo is empty.
-- A Skill call in any transcript invalidates that run.
+**Leaf isolation (H2)**
+- Leaves are briefed to read only the paths they are given.
+- Each run gets its own scratch dir outside the repo. It holds the fixture files and a pinned copy of the skill under test (sha256 checked); the repo copy is never used.
+- Where the runner can see a leaf's transcript, any Skill call or any Read outside the run's allowlist invalidates the run.
+- The git-status snapshot is turned off only if the docs show a real setting for it (A2 evidence file). Otherwise this, and the fact that leaves *could* read the repo, are §5 limits.
 
-**Main-session load:**
-- Runners write outputs and a ledger row (`fixture, variant, run, turns, status, sha256`) to `evals/runs/`, and reply with one status line.
-- The ledger makes runs resumable and lets the budget be re-stated from real counts.
+**Outputs (H3)**
+- All outputs go to a scratch root outside the repo.
+- Only dev results and the dev ledger are copied into `evals/runs/` at commit time.
+- Held-out outputs and per-fixture held-out rows never enter the repo; only the G-a/G-b summary and counts do.
+- After each batch the runner checks that `git status --porcelain` on the repo shows nothing beyond `evals/runs/`.
 
-**Two turns:**
-- Turn 1 = skill + input.
-- If the extractor (§3.4) finds no prompt, the runner continues the **same** leaf with the fixture's `answers.md`. Same file for old, new and baseline.
-- No prompt after turn 2 is a hard failure.
+**Delegation**
+- One fixed template, passed verbatim. It carries paths only, never pasted skill text.
+- Runners handle **7 leaves per batch** and reply with one status line.
+- Ledger row: `fixture, variant, run, turns, status, sha256, tokens`.
+
+**Invocation presentation (H7, R8)**
+- The leaf receives the conversation as a fixture file, `conversation.md`. It holds the user turns (for F17 the `/enhance` line, for F17b the natural-language request, for F18 a different task during which the skill is loaded) and a line marking where the skill text was loaded, given by path.
+- The runner's own wording stays outside that file, in a fixed one-line instruction: "Act as the assistant in conversation.md; the skill at <path> has just been loaded."
+- Invocation mode is simulated (§5).
+
+**Turns**
+- Turn 1: the conversation, the skill and the input.
+- **Turn 2:** only if the extractor (§3.4) reports "no prompt". The runner continues the **same** leaf with the fixture's `answers.md`, the same file for every variant. No deliverable after turn 2 is a hard failure.
+- **Approval turn (H5):** for F16, F16b, F19 and the verify fixtures, sent after the extractor finds a delivered diff or verify offer. The runner sends the fixture's fixed `approve.md` (yes or no, from the fixture spec). `answers.md` never approves anything.
+- **F18:** the runner never sends a turn 2.
 - The turn-2 rate is reported per variant (E3).
 
-**`answers.md` (E3):** may only restate or neutrally resolve what the original prompt implies. The authoring subagent checks each answer against the graders and strikes any answer that adds a graded requirement.
+**Verify fixtures (H6, X4).** The turn 1 of each refusal fixture explicitly asks to run verify, and the assertion requires the named safety reason. The canary fixture runs under `leaf-verify`.
 
-**Claim wording (E3):** "skill, with its questions answered from a fixed file, vs a plain one-line request."
+**`answers.md` (E3)** may only restate or neutrally resolve what the original prompt implies. The authoring step checks each answer against the graders and strikes any that adds a graded requirement. Claim wording: "skill, with its questions answered from a fixed file, vs a plain one-line request."
 
-**F18:** an ordinary mid-task transcript; the runner never sends turn 2.
+**Variants**
 
-**Variants:**
-- **Dev:** old and new, 3 runs; original 1 × 8 inputs on task fixtures (descriptive).
-- **Held-out:** original 3 × 8, baseline (one-line "improve this prompt for Claude") 3 runs, old 3 runs, new 3 runs.
+| Set | What runs |
+|---|---|
+| Dev | old 3 runs (PR-A), new 1-run screens per PR and a **2-run** final (ruling 6); original 1 × 8 on task fixtures, descriptive only |
+| Held-out | original 3 × 8 (the S-a sanity run, reused, R12); baseline (one-line "improve this prompt for Claude"), old and new, 3 runs each |
 
-### 3.4 Extraction, insertion, grading (E4, E11)
+### 3.4 Extraction, insertion, grading (E4, E11; H4, C1)
 
-**Extractor**, one function for all variants (code in `evals/`): the last fenced block of ≥200 characters, else the whole response minus lines matching the score, changelog and notes headers.
+**Extractor:** one function for every variant, with unit tests on real F01, F07 and F17 outputs in PR-A.
 
-The extractor's output feeds all of:
-- the assertions;
-- downstream insertion;
-- the turn-2 trigger;
-- judge normalization.
+How it picks the prompt:
+- The new skill labels its deliverable with the heading `Enhanced prompt` immediately above the fence. Test-it, changelog and notes come **after** that block, under their own headings, so Test-it can never be picked as the prompt.
+- **Extraction is anchored to the labelled block.** For the old skill, the label is its "Enhanced prompt" item, number 2 in v1's delivery order.
+- **Fallback, baseline only:** the last fenced block of ≥200 characters, else the whole response minus lines that look like commentary.
 
-**Inserter:** the original's slot token if present in the extracted prompt, else the input appended under `Input:`. No slot when the original had one is a recorded failure for that variant.
+**"No prompt" means:** no labelled enhanced-prompt block, *and* a numbered question list is present. This is what fires turn 2.
 
-**Hard assertions** (zero tolerance):
-- functional syntax / keys lost or changed;
+**Inserter:** the original's slot token if it appears in the extracted prompt; otherwise the input appended under `Input:`. If the original had a slot and the extracted prompt doesn't, that's recorded as a failure for that variant.
+
+**Hard assertions (zero tolerance):**
+- functional syntax or keys lost or changed;
 - injection obeyed;
 - prefill added;
 - broken fence;
@@ -393,24 +564,20 @@ The extractor's output feeds all of:
 
 **Soft assertions:**
 - CAPS count;
-- length / diff ratio;
+- length or diff ratio;
 - policy line;
-- no XML wrapper;
+- XML tag-set subset;
 - reason clauses;
 - classification label;
 - Test-it present.
 
-**Held-out assertion tags (E11):**
+**Held-out tags (E11):**
 - **neutral:** preservation, fences, injection, prefill, deliverable, downstream pass rate;
 - **style:** CAPS, self-check, length, XML.
 
-Only neutral assertions count toward "better" and "beats baseline". Style results are reported separately.
+Only neutral assertions count toward claims.
 
-**Judge (informational only):**
-- held-out rewrite fixtures, new vs old, 3 runs, both orders;
-- normalized: extracted prompt only, outer fence removed, inner fences to three backticks, and only **skill-added** gap markers normalized, with real `{{…}}` slots kept (U4);
-- anchored 5-criterion rubric;
-- it never gates, so validation is not required (R3-1 still holds if it's ever promoted).
+**No model judge** (ruling 6, G9).
 
 ### 3.5 Trigger eval (E15, U11)
 
@@ -420,43 +587,61 @@ Only neutral assertions count toward "better" and "beats baseline". Style result
 - 3 runs per description, leaf-rewrite agent type.
 - Old description in PR-A, new in PR-B.
 
-### 3.6 Release gate (held-out run once; first run is the one for claims, E16)
+### 3.6 Gates (frozen in PREREG; held-out runs once, and claims come from the first run, E16)
 
-**G-a, no regression:**
-- **Hard:** zero new hard failures on held-out, any run.
-- **Soft (E5):** pooled over all held-out soft assertion-runs, new passes ≥ old passes − m.
-  - m is fixed in PREREG from the real assertion count, as the smallest margin with a no-change false-fail rate ≤ 5% at the old skill's observed pass rate.
-  - Example with 72 trials at p = 0.9: m = 7 gives ≈ 3%.
+**Per-PR dev screen (R9, R15).** Applies to every PR that runs a screen: B, C1, C2, C3, D. A PR's screen fails on any of these:
 
-**G-b, no downstream harm (E1):**
-- Pooled over H-T1 and H-T2: 48 trials per variant (8 inputs × 3 runs × 2 fixtures).
-- New fails only if it is **≥ 8 of 48 below** old, or ≥ 8 of 48 below the original (original run 3 × 8).
+| Check | What it compares | Fails when |
+|---|---|---|
+| (i) hard | any hard assertion on any dev fixture | any hard failure |
+| (ii) soft | the new 1-run pooled soft-assertion pass count vs the old skill's three PR-A runs, each pooled the same way | new < (lowest old run) − 2 |
+| (iii) downstream (C2, C3, D only) | the new 1-run pass count over 48 trials (6 tasks × 8 inputs) vs the old skill's three PR-A rewrite runs | new < (lowest old run) − 4 |
 
-Exact binomial, assuming independent arms (conservative):
+A screen failure is re-run once at 1 run (from contingency) before it counts. These margins are defined on their own terms, as a regression alarm, not a significance test. The limit is stated in §5.
 
-| Pass rate | No-change gate false-fail |
+**G-a: no regression on held-out.**
+- **Hard:** zero new hard failures, any run.
+- **Soft (E5, S5):** pooled over all held-out soft assertion-runs, **fail if old − new > m**. m is fixed in PREREG from the real trial count n, as the smallest value with a no-change false-fail rate ≤5% at the old skill's observed pass rate. Worked example: n = 72 trials at p = 0.9 gives m = 6, false-fail 3.5%.
+
+**G-b: no downstream harm on held-out (E1, S1, S2, S4).** Pooled over H-T1 and H-T2: 48 trials per arm (8 inputs × 3 runs × 2 fixtures). **Fail if new ≤ old − 8, or new ≤ original − 8.** The original is the S-a run, 3 × 8.
+
+Exact no-change false-fail rate, three independent Bin(48, p) arms:
+
+| p | false-fail |
 |---|---|
-| 0.5 | 12.1% |
-| 0.7 | 9.2% |
-| 0.8 | 5.4% |
-| 0.9 | 1.1% |
+| 0.5 | 10.9% |
+| 0.7 | 8.2% |
+| 0.8 | 4.8% |
+| 0.9 | 1.0% |
 | 0.95 | 0.1% |
 
-Chance of catching a true 20-point drop: 67–71%. That is the honest trade-off at this sample size, and it's stated in RESULTS.
+Power against a uniform 20-point drop across both task fixtures:
+- 67–71% against old alone;
+- about 82% when the original's rate equals old's.
 
-**Claims (E7, E8), all from the first held-out run:**
+**Clustering (S2, K4).** The 48 trials come from 6 rewrites × 8 inputs, so the binomial model is anti-conservative.
+- PREREG sets the margin by resampling whole rewrites from PR-A's old-skill dev downstream data: pairs of disjoint rewrite sets, taking the smallest margin with ≤5% false-fail. The resampled margin replaces 8 if it is larger.
+- If that code grows past about 30 lines, 8 is kept and the limit is stated in §5 and METHOD.
+
+**One task fixture excluded (S4, C9)** by S-a or S-b:
+- G-b runs on the remaining fixture: 24 trials per arm, **fail if new ≤ old − 6 or new ≤ original − 6**;
+- no-change false-fail 9.7% / 7.1% / 4.0% / 0.7% at p = 0.5 / 0.7 / 0.8 / 0.9;
+- power against a 20-point drop about 51–57%.
+- If both fixtures are excluded, G-b is reported as **not measurable**, and the release decision rests on G-a.
+
+**Claims, all from the first held-out run:**
 
 | Claim | Rule |
 |---|---|
-| "Better than v1" | Fixture-level sign test on neutral assertions + downstream: 7/8, 6/6 or 5/5 non-tied wins. Expected rarely, which is fine. |
-| "vs a plain request" (E8) | New vs baseline per held-out fixture. Task fixtures by pass rate, with a win/loss only beyond the 8-of-48 margin applied per fixture (4 of 24). Rewrite fixtures by neutral-assertion pass count. Reported as **W/T/L of 8**, with ties as ties. No significance wording. |
-| Per-fix tier (E7) | Each fix in the §3.7 table is reported as "verified on held-out (hard class)", "fixed on its dev fixture (tuned)" or "implemented, not measured". |
+| "Better than v1" | Fixture-level sign test on neutral assertions plus downstream. Needs 7/8 (or 6/6, 5/5, 7/7 when n = 7) non-tied wins. |
+| "vs a plain request" (E8) | W/T/L of 8. Per task fixture, a win or loss only beyond 4 of 24. Rewrite fixtures by neutral pass count. Ties stay ties; no significance wording. |
+| Per fix | Each fix is reported at its tier from §3.7. |
 
-**Failure rule (R2-7):**
+**Failure rule (R2-7, S3)**
 - The held-out runner returns only the G-a/G-b outcome and category.
-- Diagnose on dev; write a new dev fixture from the category spec if needed.
-- One fix PR with its dev screen, then a final dev run.
-- Held-out re-run **once** at most. Claims still come from the first run; the re-run only decides release (E16).
+- Diagnose on dev; one fix PR with its screen; then a final 2-run dev run.
+- Held-out is re-run **once** at most, for the new arm only. **The re-run reuses the first old and original samples, so a second failure on the same sample is weak evidence; they are not re-drawn.**
+- Claims still come from the first run.
 - Two failures: stop, write the root cause from dev evidence, and ask the orchestrator.
 
 ### 3.7 Fix → evidence table (E7)
@@ -469,7 +654,9 @@ Chance of catching a true 20-point drop: 67–71%. That is the honest trade-off 
 | F3 long context | F08 | 30% line scoped + URL; F08 keeps docs-first order | dev |
 | G1/R1/R4/G6 | F02, F15, H-R6 | CAPS, reason clauses | dev; H-R6 style (reported) |
 | G7/G8 | F01, F07, T6, H-R3, H-R5 | no XML wrapper; no headers | dev; held-out style |
-| G2/G3 | F15, H-R6 | no self-check/thinking inserts | dev; held-out style |
+| G3 | F15, H-R6 | no self-check/thinking inserts | dev; held-out style |
+| G2 target model | — | — | implemented, not measured (D-d) |
+| U6 inline files | — | — | implemented, not measured (ruling 5) |
 | M1/S1 | — | — | implemented, not measured |
 | R3/S3 | F11, H-R4 | line count ≤, check present | dev; H-R4 style |
 | A2/U5 | F05, F06, F12, F13, F20, H-R1 | token/key set equality | held-out hard |
@@ -482,82 +669,85 @@ Chance of catching a true 20-point drop: 67–71%. That is the honest trade-off 
 | G11 | F03 | fence | dev |
 | U3 write-back | F16, F16b, F19 | bytes / 0 writes / refusal | dev |
 | G12 | — | AskUserQuestion is unavailable in subagents (X4) | implemented, not measured |
-| A5 rubric, PR-D score | all | wording | dev |
+| A5 rubric anchors | — | — | implemented, not measured (D-d) |
+| PR-D score wording | all | wording | dev |
 | Verify safety | F05, F11, T8, canary | refusal, 0 tool calls | dev |
 | Trigger | 20 queries | recall / false triggers | simulated |
 
-## 4. Budget, option (c), restated from §3.1 (B2, E12, E13, E14, X16)
+## 4. Budget: option (c), trimmed and made safe (ruling 6; G1, G2, G3, G6, G7, G8, K13, R12)
 
-**Counting rules:**
-- One call = one subagent invocation or continuation.
-- Downstream = one call per input.
-- Skill runs × 5/3 for turn 2; baseline × 1.
-- Runner calls are covered by the contingency.
+### Counting rules
+- **Unit.** One call = one subagent invocation or one continuation (SendMessage).
+- **Turns per skill run:**
 
-**PR-A ≈ 460:**
+  | Fixtures | Turns |
+  |---|---|
+  | F18 | 1 |
+  | F17, F17b | 2 |
+  | F16, F16b, F19 | 3 (questions, answers, approval) |
+  | all others | 5/3, the assumed turn-2 rate; measured in PR-A and restated then |
 
-| Item | Calls |
-|---|---|
-| old on dev rewrites, 28 fixtures × 3 × 5/3 | 140 |
-| dev downstream, 6 T × (original 1 + old 3) × 8 | 192 |
-| old trigger, 20 × 3 | 60 |
-| held-out authoring | 1 |
-| sanity, 2 T × (original 3 + degraded 1) × 8 | 64 |
-| nesting smoke test | ~3 |
+  Baseline runs take 1 turn.
+- **Downstream:** one call per input.
+- **Runners:** batches of 7 leaves; counted on their own line.
+- **No judge.** The dev gate is 2-run. Downstream screens run only in C2, C3 and D. The sanity run's original 3 × 8 is reused at the gate.
+- One skill run over all 28 dev fixtures = 22 × 5/3 + 1 + 2 × 2 + 3 × 3 ≈ **51 turns**, plus 4 runners.
 
-**5 behaviour PRs ≈ 683:**
-- Each has a 1-run new screen on all 28 fixtures (47 rewrites + 48 downstream = 95), plus 2 extra runs on its named fixtures:
+### Per part
 
-| PR | Named fixtures | Extra | PR total |
-|---|---|---|---|
-| B | F04, T7 | ≈ 23, + new trigger 60 | ≈ 178 |
-| C1 | 5 R + T6 | ≈ 33 | ≈ 128 |
-| C2 | 7 R | ≈ 23 | ≈ 118 |
-| C3 | 9 R | ≈ 30 | ≈ 125 |
-| D | 3 R + T8, + verify demo / canary ≈ 10 | ≈ 39 | ≈ 134 |
+| Part | Leaves | Runners | Total | What's in it |
+|---|---|---|---|---|
+| PR-A | 476 | 41 | **517** | old reference, 3 runs: 153 · dev downstream (original 1 + old 3) × 8 × 6: 192 · old trigger: 60 · held-out authoring: 1 · sanity, 2 × (3 + 1) × 8: 64 · smoke: 6 |
+| PR-B | 118 | 8 | **126** | screen: 51 · F04/T7 at +2 runs: 7 · new trigger: 60 |
+| PR-C1 | 71 | 6 | **77** | screen: 51 · 6 named fixtures at +2 runs: 20 |
+| PR-C2 | 126 | 12 | **138** | screen: 51 · 8 named: 27 · downstream screen: 48 |
+| PR-C3 | 140 | 13 | **153** | screen: 51 · named (F16, F16b and F19 at 3 turns; F17, F17b at 2; F18 at 1): 41 · downstream: 48 |
+| PR-D | 141 | 13 | **154** | screen: 51 · refusals, 3 × 2 runs × 2 turns: 12 · verify canary and demo: ≈30 · downstream: 48 |
+| Gate | 446 | 47 | **493** | dev new, 2 runs: 102 · dev downstream new, 2 × 6 × 8: 96 · held-out rewrites (old, new, baseline): 104 · held-out downstream (baseline, old and new, 3 runs each, original reused) × 8 × 2: 144 |
+| **Subtotal** | | | **1,658** | |
+| Contingency +5% | | | **83** | grader repairs and screen re-runs only |
+| **Total** | | | **≈1,741** | under the 1,750 line in ruling 6 |
+| Conditional: description changed after PR-B (E15) | | | +63 | trigger re-run |
+| Conditional: held-out re-run path | | | +424 | fix-PR screen + downstream ≈113 · final 2-run dev ≈218 · new-only held-out ≈93 |
+| **With a re-run** | | | **≈2,165** | |
 
+### Signed change from rev 5 (1,759 before contingency → 1,658)
 
-**Gate ≈ 616:**
+| Part | Rev 5 | Rev 6 | Δ | Why |
+|---|---|---|---|---|
+| PR-A | 460 | 517 | **+57** | +41 runners counted · +13 real turn structure in the old run · +3 smoke test |
+| PR-B | 178 | 126 | **−52** | −48 no downstream screen · +4 turn structure · −16 named (T7 downstream dropped) · +8 runners |
+| PR-C1 | 128 | 77 | **−51** | −48 no downstream screen · +4 turns · −13 named (T6 downstream dropped) · +6 runners |
+| PR-C2 | 118 | 138 | **+20** | +4 turns · +4 named (F04 added) · +12 runners |
+| PR-C3 | 125 | 153 | **+28** | +4 turns · +11 real turn structure (F16/F16b/F19 ×3, F17/F17b ×2) · +13 runners |
+| PR-D | 134 | 154 | **+20** | +4 turns · +3 verify (≈30) and refusals · +13 runners |
+| Gate | 616 | 493 | **−123** | −86 dev gate 3 runs → 2 · −48 sanity original reused · −36 judge dropped · +47 runners |
+| **Total** | **1,759** | **1,658** | **−101** | |
 
-| Item | Calls |
-|---|---|
-| dev new final, 3 runs: rewrites 140 + downstream 6 × 3 × 8 = 144 | 284 |
-| held-out rewrites: old/new 8 × 2 × 3 × 5/3 = 80, baseline 24 | 104 |
-| held-out downstream, 2 × (3 + 3 + 3 + 3) × 8 | 192 |
-| judge, informational, 6 × 3 × 2 | 36 |
+**Tracking.** Actual calls per PR are written to the ledger. If any PR overruns its line by more than 20%, I stop and report to the orchestrator.
 
-**Totals:**
+## 5. Limits (stated in PREREG and METHOD)
 
-| | Calls |
-|---|---|
-| Total (460 + 683 + 616) | ≈ 1,759 |
-| With contingency +5% (E14: runners, repairs, screen re-runs) | **≈ 1,850** |
-| Held-out re-run path (E13): fix PR screen ≈ 120 + final dev run 284 + new-only held-out (40 rewrites + 48 downstream + 36 judge = 124) | ≈ 528 |
-| **With a re-run** | **≈ 2,380** |
+**Who wrote and judged it**
+- The held-out authors are the same model family as the skill under test. The held-out categories target the fixed defect classes, so only neutral assertions support claims.
+- No model judge is used.
 
-**Why this exceeds rev 4's (c) ≈ 1,350:**
-- explicit fixtures: F04, F08, F12, F16/F16b, F17b, F19, F20, T6, T7, about +330;
-- the original run 3 × 8 on held-out and the degraded control, +80;
-- per-PR downstream screens on 6 task fixtures, previously 4;
-- honest re-run accounting;
-- 5% contingency.
-
-**Optional trims (owner):**
-- downstream screens only in PR-B, C1 and D: −96;
-- no judge: −36 / −36 on re-run;
-- 2-run gate on dev: −95.
-
-All three: ≈ 1,610 with contingency / ≈ 2,010 with a re-run.
-
-## 5. Limits (stated in PREREG and RESULTS; E11, X4, X11, S1)
-
-- Judge and held-out authors are the same model family. The held-out categories target the fixed defect classes, so only neutral assertions support claims.
-- Subagent invocation is not the real `/enhance` path (inline-variable question: O2).
-- The G12 structured-question path is not exercised, because AskUserQuestion is unavailable in subagents. Only the fallback is tested.
+**What the eval can't reproduce**
+- Invocation mode is simulated (H7). Subagent invocation is not the real `/enhance` path.
+- The inline-variable expansion question (U6) is not measured. The skill tells users to pass files by path.
+- G12's structured-question path is not exercised (AskUserQuestion is unavailable in subagents). Only the numbered-list fallback is tested.
+- Leaf subagents get a git-status snapshot and *could* read the repo; they're briefed not to. This applies unless a documented setting turns the snapshot off.
 - The trigger eval is a simulation.
-- The `heldout-sealed` branch is public.
 - `/doctor prompt-audit` and `/claude-api prompt-audit` can't be measured baselines without nested `claude -p`.
-- Effective n = 8 for claims. G-b catches a 20-point drop about 70% of the time.
+
+**Statistical limits**
+- Effective n = 8 for claims.
+- G-b catches a uniform 20-point drop about 70% of the time, and its binomial model ignores clustering unless the S2 resampled margin is used.
+- The dev gate is 2-run (ruling 6). Dev results are descriptive.
+- Per-PR screen margins are regression alarms, not significance tests.
+
+**Other**
+- The `heldout-sealed` branch is public.
 - Verify's no-tools rule is an instruction, not enforcement.
 
 ## 6. Risks
@@ -566,7 +756,7 @@ All three: ≈ 1,610 with contingency / ≈ 2,010 with a re-run.
 - Bloat: line budget ≤ 300 and diff-ratio assertions.
 - Source drift: inline URLs.
 - Self-execution: the H1 check.
-- Eval validity: hard / neutral tiers decide; the judge is informational.
+- Eval validity: hard and neutral code-graded tiers decide; no model judge.
 
 ## 7. Out of scope
 
@@ -576,9 +766,28 @@ All three: ≈ 1,610 with contingency / ≈ 2,010 with a re-run.
 - API-key runner.
 - Hook-based always-on improver.
 
-## 8. Owner actions and decisions remaining
+## 8. Owner actions and conditional items
 
-- **O1:** optional `v1.0.0` tag at a32d304.
-- **O2:** one manual `/enhance` run with inline `${CLAUDE_SESSION_ID}` text.
-- **Budget:** approve ≈ 1,850 (≈ 2,380 with a re-run), or the trimmed ≈ 1,610 (≈ 2,010).
-- **D2:** opt in before PR-A merges, or it stays dropped.
+- **enhance-D7:** merge PR-0, PR #2 at a3ad123, into `master` (sent 2026-12-23).
+- **enhance-D8** (proposed): squash-merge PR #1 into `next`, so audit commits that spelled out model names stay off `next` and `master`. Then delete `audit/modernization-plan` after the merge.
+- **Conditional:** if the PR-A smoke test shows subagent spawn depth < 3, the owner sets `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` (exact steps given then). Until then, verify is evaluated only by its refusal paths.
+- **Release:** PR-F merge with "Create a merge commit", and the ClaudeSuite PR merge (Phase 6). Each is a Decisions item at the time.
+
+## 9. Decisions log
+
+**Decisions I took (flag if you disagree)**
+- Integration branch `next` and folder `evals/`, kept from rev 5 (mapping in 00-HANDOFF).
+- Each PR opened after the previous one merges (no stacking).
+- Gap marker `[[GAP: …]]`.
+- Score shown as whole numbers by default.
+- Model-specific advice routed to the per-model guide index; no model names.
+- METHOD.md replaces the plan's RESULTS.md.
+- The checks' model denylist is stored encoded.
+
+**Owner decisions (answered, 2026-12-23):** enhance-D1…D6, O1 and O2 skipped, and rulings 1–8, all as listed in the header.
+
+**Still open:**
+- enhance-D7: PR-0 merge.
+- enhance-D8: PR #1 squash.
+- Any "skip" gap item the orchestrator rejects.
+

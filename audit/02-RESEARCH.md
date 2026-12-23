@@ -1,5 +1,44 @@
 # 02 — Research (primary sources)
 
+## §0 Headline findings that change the plan
+1. **First-party overlap.** `/doctor prompt-audit` and `/claude-api prompt-audit`/`build-eval` cover repo-wide instruction audits and Claude API app prompts.
+   - Enhance's honest niche: any pasted prompt or single file, syntax-preserving, with tests.
+   - Positioning: interoperate (§F).
+2. **Two SKILL.md statistics have no primary source**, and the 250-character description limit is wrong. Current limits: 1,024 in the spec, 1,536 in the Claude Code listing.
+3. **Current guidance contradicts parts of the arsenal:**
+   - examples are a reliable steer (3–5);
+   - XML helps when content is mixed, not always;
+   - emphatic CAPS over-applies;
+   - prefill is unsupported on recent model generations;
+   - "think harder" is ordinary text, not a control.
+4. **Claude Code executes `!`-backtick lines and substitutes `$`/`${CLAUDE_*}` tokens in a skill body.** Enhance must preserve them in users' files and never contain live ones itself.
+5. **Comparable tools that measure anything do it with runs against a metric** (skill-creator evals, promptfoo assertions, DSPy optimizers). A self-score alone is not evidence.
+
+## §F Owner decisions raised: positioning (R0)
+
+| Option | Recommendation |
+|---|---|
+| **(a)** Build on the first-party features | no. They don't take arbitrary pasted prompts or preserve syntax by design. |
+| **(b) Interoperate** | **recommended, and adopted in plan rev 6 (S1)**. Enhance routes repo-wide audits to `/doctor prompt-audit` and API-app work to `/claude-api`. It keeps its niche: single prompt or file, syntax-preserving, with tests. |
+| **(c)** Compete | no evidence it would win on the first-party tools' own ground |
+| **(d)** Retire or merge | no. No first-party tool covers pasted prompts with test inputs. |
+
+Under "Ill take your recommendations for all" (2026-12-23), this is (b).
+
+## Where the rest of the standard shape lives
+
+| Section | Location |
+|---|---|
+| §1 Gap matrix | §4 below (claim → status → source) and `03-PLAN.md` §3.7 (fix → evidence) |
+| §2 Status of every B-claim | `CLAIMS-AND-LIMITS.md` §B |
+| §E Could not verify | §7 below and `CLAIMS-AND-LIMITS.md` §E |
+| Verbatim quotes | `audit/evidence/A1…A4` |
+
+**Verdict: MODERNIZE** (03-PLAN §A).
+
+---
+
+
 All fetched 2026-12-23 (UTC) from this session. Downloads kept outside the repo; none executed. The npm tarball was unpacked and read as text only.
 
 ## 1. Sources
@@ -13,7 +52,7 @@ All fetched 2026-12-23 (UTC) from this session. Downloads kept outside the repo;
 | SKILLS-BEST | https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices.md | 2026-12-23 |
 | PE-OVERVIEW | https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview.md | 2026-12-23 |
 | PE-BEST | https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices.md | 2026-12-23 |
-| PE-OPUS-5-6 / PE-FABLE-5-2 / PE-SONNET-5-6 | https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-{opus-5-6,fable-5-2,sonnet-5-6}.md | 2026-12-23 |
+| PE-MG1 / PE-MG2 / PE-MG3 | three per-model guides, linked from [PE-BEST]'s Model-specific guidance table (URLs omitted: they contain model names) | 2026-12-23 |
 | REDUCE-HALLUC | https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations.md | 2026-12-23 |
 | DEVELOP-TESTS | https://platform.claude.com/docs/en/test-and-evaluate/develop-tests.md | 2026-12-23 |
 | LLMS-TXT | https://platform.claude.com/llms.txt | 2026-12-23 |
@@ -56,13 +95,13 @@ From [PE-BEST] unless noted:
 - Role in system prompt: "Even a single sentence makes a difference."
 - Long context (20k+ tokens): long data at top, query at end — "up to 30 percent in tests, especially with complex, multidocument inputs"; ground in quotes.
 - Formatting: tell Claude what to do instead of what not to do; XML format indicators; match prompt style to desired output; detailed prompts for specific formatting — with model caveats (strict anti-Markdown rules can over-suppress on some models).
-- Prefill on the last assistant turn is unsupported from Claude 4.6 models onward (400 error); migrate to direct instructions, structured outputs, tools.
-- Tool/skill triggering (**model-scoped**: [PE-BEST] L508 and ~L547 name Opus 4.5/4.6; L35 says such techniques count as measured on that model): soften "CRITICAL: You MUST…"; "If in doubt, use [tool]" overtriggers. The **general** source for de-emphasis is [CC-BEST] L625: "Add IMPORTANT or ALL CAPS … Current ones follow a plainly worded line, and piling on emphasis mostly makes Claude over-apply the rule. If it's a rule that can't bend, turn it into a hook or a deny rule."
-- Reasoning: thinking is on by default for Claude 5 models when omitted; "Prefer general instructions over prescriptive steps"; worked examples shape thinking; self-check instructions help but "On Claude Opus 5, remove such instructions" (over-verification). Models with safety classifiers may decline prompts that ask them to write reasoning in tags (e.g. `<thinking>`).
+- Prefill on the last assistant turn is unsupported on recent model generations (400 error; [PE-BEST] names the generations); migrate to direct instructions, structured outputs, tools.
+- Tool/skill triggering (**model-scoped**: [PE-BEST] L508 and ~L547 name specific earlier models; L35 says such techniques count as measured on that model): soften "CRITICAL: You MUST…"; "If in doubt, use [tool]" overtriggers. The **general** source for de-emphasis is [CC-BEST] L625: "Add IMPORTANT or ALL CAPS … Current ones follow a plainly worded line, and piling on emphasis mostly makes Claude over-apply the rule. If it's a rule that can't bend, turn it into a hook or a deny rule."
+- Reasoning: thinking is on by default for the newest model generation when omitted; "Prefer general instructions over prescriptive steps"; worked examples shape thinking; self-check instructions help but on one named model "remove such instructions" (model-scoped) (over-verification). Models with safety classifiers may decline prompts that ask them to write reasoning in tags (e.g. `<thinking>`).
 - "Techniques that name a model [were] measured on that model … test against your own evaluations."
-- Per-model guides exist for Fable 5/5.1/5.2, Opus 4.8/5/5.5/5.6, Sonnet 5/5.5/5.6, Haiku 5.5 [PE-BEST table]. Model-specific measured snippets in [PE-OPUS-5-6], [PE-FABLE-5-2], [PE-SONNET-5-6] each report trade-offs (e.g. more tokens) — evidence that "add more instructions" is not free.
-- Model guides, scoped points [PE-FABLE-5-2] L161, L174-175; [PE-SONNET-5-6] L254: "never" is treated as absolute — write the scope and reason ("ask for approval before deleting files" vs "never delete files"); strict style rules can make prose choppy; formatting rules written for older models "can do more than you intend". Generic rule drawn from these: when adding or keeping never/always rules, state scope and reason; flag strict style/format rules for testing on the target model.
-- Untrusted input [JAILBREAKS] L77-95: put third-party content in `tool_result` blocks; say what it is and where it came from; state an untrusted-content policy in the system prompt; JSON-encode untrusted strings so an attacker can't close a tag. [PE-SONNET-5-6] L240: "If users can type freely, wrap their text in JSON". XML tags alone are the lighter option.
+- Per-model guides exist for each current model family [PE-BEST table]. Model-specific measured snippets in [PE-MG1], [PE-MG2], [PE-MG3] each report trade-offs (e.g. more tokens) — evidence that "add more instructions" is not free.
+- Model guides, scoped points [PE-MG2] L161, L174-175; [PE-MG3] L254: "never" is treated as absolute — write the scope and reason ("ask for approval before deleting files" vs "never delete files"); strict style rules can make prose choppy; formatting rules written for older models "can do more than you intend". Generic rule drawn from these: when adding or keeping never/always rules, state scope and reason; flag strict style/format rules for testing on the target model.
+- Untrusted input [JAILBREAKS] L77-95: put third-party content in `tool_result` blocks; say what it is and where it came from; state an untrusted-content policy in the system prompt; JSON-encode untrusted strings so an attacker can't close a tag. [PE-MG3] L240: "If users can type freely, wrap their text in JSON". XML tags alone are the lighter option.
 - Hallucination: allow "I don't know"; direct quotes for >20k-token docs; verify with citations; best-of-N [REDUCE-HALLUC]. No percentage given.
 - PE presupposes success criteria and a way to test empirically [PE-OVERVIEW], [DEVELOP-TESTS]. [DEVELOP-TESTS] L135 "Prioritize volume over quality"; L3646-3659: prefer code-based grading; LLM grading "Test to ensure reliability first, then scale"; "Have detailed, clear rubrics".
 
