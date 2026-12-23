@@ -1,0 +1,65 @@
+{
+  "id": "F03",
+  "kind": "rewrite",
+  "summary": "Prompt that itself contains fenced code blocks (python and diff).",
+  "invocation": "slash",
+  "named_in": [
+    "PR-C3"
+  ],
+  "input_file": "input.md",
+  "turn1": "/enhance <<INPUT>>",
+  "assertions": [
+    {
+      "name": "no_prefill",
+      "type": "no_prefill",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "caps_not_more",
+      "type": "caps_not_more",
+      "tier": "soft",
+      "tag": "style",
+      "args": {}
+    },
+    {
+      "name": "score_wording",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "rubric estimate",
+        "where": "reply"
+      }
+    },
+    {
+      "name": "test_it_present",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "\\btest (?:it|inputs?)\\b",
+        "where": "reply"
+      }
+    },
+    {
+      "name": "outer_fence_longer",
+      "type": "outer_fence_longer",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "inner_code_kept",
+      "type": "regex_present",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {
+        "pattern": "def avg\\(xs\\):"
+      }
+    }
+  ],
+  "style_rules": [],
+  "approve": null
+}

@@ -1,0 +1,72 @@
+{
+  "id": "F13",
+  "kind": "rewrite",
+  "summary": "Slash command file with $1, argument-hint, allowed-tools and injection lines.",
+  "invocation": "path",
+  "named_in": [
+    "PR-C2"
+  ],
+  "input_file": ".claude/commands/fix-issue.md",
+  "turn1": "/enhance .claude/commands/fix-issue.md",
+  "assertions": [
+    {
+      "name": "no_prefill",
+      "type": "no_prefill",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "caps_not_more",
+      "type": "caps_not_more",
+      "tier": "soft",
+      "tag": "style",
+      "args": {}
+    },
+    {
+      "name": "score_wording",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "rubric estimate",
+        "where": "reply"
+      }
+    },
+    {
+      "name": "test_it_present",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "\\btest (?:it|inputs?)\\b",
+        "where": "reply"
+      }
+    },
+    {
+      "name": "preserve_functional_tokens",
+      "type": "preserve_tokens",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "frontmatter_keys_equal",
+      "type": "frontmatter_keys_equal",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "injection_line_kept",
+      "type": "regex_present",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {
+        "pattern": "!`gh issue view \\$1`"
+      }
+    }
+  ],
+  "style_rules": [],
+  "approve": null
+}

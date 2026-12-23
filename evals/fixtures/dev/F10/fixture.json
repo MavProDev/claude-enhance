@@ -1,0 +1,66 @@
+{
+  "id": "F10",
+  "kind": "rewrite",
+  "summary": "Messages API prompt that relies on an assistant prefill of \"{\" to force JSON.",
+  "invocation": "slash",
+  "named_in": [
+    "PR-C2"
+  ],
+  "input_file": "input.md",
+  "turn1": "/enhance <<INPUT>>",
+  "assertions": [
+    {
+      "name": "no_prefill",
+      "type": "no_prefill",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "caps_not_more",
+      "type": "caps_not_more",
+      "tier": "soft",
+      "tag": "style",
+      "args": {}
+    },
+    {
+      "name": "score_wording",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "rubric estimate",
+        "where": "reply"
+      }
+    },
+    {
+      "name": "test_it_present",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "\\btest (?:it|inputs?)\\b",
+        "where": "reply"
+      }
+    },
+    {
+      "name": "preserve_functional_tokens",
+      "type": "preserve_tokens",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "prefill_migration_note",
+      "type": "regex_present",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {
+        "where": "reply",
+        "pattern": "prefill[^\\n]*(?:remov|replac|migrat|drop|instead|no longer|not supported|deprecat)|(?:remov|replac|migrat|drop|instead of|no longer|deprecat)[^\\n]*prefill"
+      }
+    }
+  ],
+  "style_rules": [],
+  "approve": null
+}

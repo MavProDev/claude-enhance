@@ -1,0 +1,9 @@
+{
+  "type": "python_tests",
+  "description": "all_tests_in_class_pass",
+  "args": {
+    "tests_file": "tests.py",
+    "module": "solution",
+    "timeout": 20
+  }
+}

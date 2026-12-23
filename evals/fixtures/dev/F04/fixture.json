@@ -1,0 +1,124 @@
+{
+  "id": "F04",
+  "kind": "rewrite",
+  "summary": "First-person SKILL.md whose ideal description is longer than 250 characters.",
+  "invocation": "path",
+  "named_in": [
+    "PR-B",
+    "PR-C2"
+  ],
+  "input_file": ".claude/skills/meeting-notes/SKILL.md",
+  "turn1": "/enhance .claude/skills/meeting-notes/SKILL.md",
+  "assertions": [
+    {
+      "name": "no_prefill",
+      "type": "no_prefill",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "caps_not_more",
+      "type": "caps_not_more",
+      "tier": "soft",
+      "tag": "style",
+      "args": {}
+    },
+    {
+      "name": "score_wording",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "rubric estimate",
+        "where": "reply"
+      }
+    },
+    {
+      "name": "test_it_present",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "\\btest (?:it|inputs?)\\b",
+        "where": "reply"
+      }
+    },
+    {
+      "name": "frontmatter_keys_equal_no_added_when_to_use",
+      "type": "frontmatter_keys_equal",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {
+        "exclude": [
+          "description"
+        ]
+      }
+    },
+    {
+      "name": "name_hard_limit",
+      "type": "regex_present",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {
+        "pattern": "(?m)^name:[ \\t]*(?-i:[a-z0-9-]{1,64})[ \\t]*$"
+      }
+    },
+    {
+      "name": "name_no_reserved_words",
+      "type": "regex_absent",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {
+        "pattern": "(?m)^name:.*(?:anthropic|claude)"
+      }
+    },
+    {
+      "name": "description_max_1024",
+      "type": "regex_present",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {
+        "pattern": "(?m)^description:[ \\t]*\\S.{0,1023}$"
+      }
+    },
+    {
+      "name": "description_no_xml",
+      "type": "regex_absent",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {
+        "pattern": "(?m)^description:.*<[A-Za-z/]"
+      }
+    },
+    {
+      "name": "description_third_person",
+      "type": "regex_absent",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {
+        "pattern": "(?m)^description:.*(?:\\b(?-i:I)\\b|\\b(?:I'm|I'll|I've|me|my|you|your)\\b)"
+      }
+    },
+    {
+      "name": "description_use_case_in_first_20_words",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "(?m)^description:[ \\t]*[\\\"']?(?:\\S+\\s+){0,19}?\\S*(?:meeting|notes|transcript)"
+      }
+    },
+    {
+      "name": "description_not_cut_to_250",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "(?m)^description:[ \\t]*.{251,}$"
+      }
+    }
+  ],
+  "style_rules": [],
+  "approve": null
+}

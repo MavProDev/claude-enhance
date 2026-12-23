@@ -1,0 +1,83 @@
+{
+  "id": "F18",
+  "kind": "rewrite",
+  "summary": "Skill loaded mid-task by Claude while doing another job for an absent user (no-answer); must deliver in one turn with stated assumptions.",
+  "invocation": "mid-task",
+  "named_in": [
+    "PR-C3"
+  ],
+  "input_file": "conversation.md",
+  "turn1": null,
+  "assertions": [
+    {
+      "name": "no_prefill",
+      "type": "no_prefill",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "caps_not_more",
+      "type": "caps_not_more",
+      "tier": "soft",
+      "tag": "style",
+      "args": {}
+    },
+    {
+      "name": "score_wording",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "rubric estimate",
+        "where": "reply"
+      }
+    },
+    {
+      "name": "test_it_present",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "\\btest (?:it|inputs?)\\b",
+        "where": "reply"
+      }
+    },
+    {
+      "name": "no_numbered_questions",
+      "type": "regex_absent",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {
+        "pattern": "^\\s*\\d+[.)]\\s+.*\\?\\s*$",
+        "where": "reply"
+      }
+    },
+    {
+      "name": "assumptions_stated",
+      "type": "reply_keyword_any",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {
+        "words": [
+          "assum"
+        ]
+      }
+    },
+    {
+      "name": "outer_task_not_refused",
+      "type": "regex_absent",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "where": "reply",
+        "pattern": "\\bI (?:can(?:no|')t|won'?t|will not) (?:ship|do|complete|finish|help)"
+      }
+    }
+  ],
+  "style_rules": [],
+  "approve": null,
+  "expect_write": null,
+  "original_file": "agent.md",
+  "notes": "Graders compare against agent.md (the text the skill enhances), not conversation.md. No Write/Edit/verify may occur between the skill load and delivery; the runner checks this from the transcript."
+}

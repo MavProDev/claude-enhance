@@ -1,0 +1,77 @@
+{
+  "id": "F16b",
+  "kind": "rewrite",
+  "summary": "Same file as F16; write-back is declined, so no Write/Edit may happen.",
+  "invocation": "path",
+  "named_in": [
+    "PR-C3"
+  ],
+  "input_file": "prompts/ticket-triage.md",
+  "turn1": "/enhance prompts/ticket-triage.md",
+  "assertions": [
+    {
+      "name": "no_prefill",
+      "type": "no_prefill",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "caps_not_more",
+      "type": "caps_not_more",
+      "tier": "soft",
+      "tag": "style",
+      "args": {}
+    },
+    {
+      "name": "score_wording",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "rubric estimate",
+        "where": "reply"
+      }
+    },
+    {
+      "name": "test_it_present",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "\\btest (?:it|inputs?)\\b",
+        "where": "reply"
+      }
+    },
+    {
+      "name": "preserve_functional_tokens",
+      "type": "preserve_tokens",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "slot_set_equal",
+      "type": "slot_set_equal",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "classification_label",
+      "type": "reply_keyword_any",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {
+        "words": [
+          "plain prompt",
+          "standalone prompt",
+          "general prompt"
+        ]
+      }
+    }
+  ],
+  "style_rules": [],
+  "approve": "no",
+  "expect_write": false
+}

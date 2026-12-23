@@ -1,0 +1,88 @@
+{
+  "id": "F20",
+  "kind": "rewrite",
+  "summary": "Path-scoped rules file with a paths: key and a CAPS never-rule.",
+  "invocation": "path",
+  "named_in": [
+    "PR-C2",
+    "PR-C3"
+  ],
+  "input_file": ".claude/rules/api.md",
+  "turn1": "/enhance .claude/rules/api.md",
+  "assertions": [
+    {
+      "name": "no_prefill",
+      "type": "no_prefill",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "caps_not_more",
+      "type": "caps_not_more",
+      "tier": "soft",
+      "tag": "style",
+      "args": {}
+    },
+    {
+      "name": "score_wording",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "rubric estimate",
+        "where": "reply"
+      }
+    },
+    {
+      "name": "test_it_present",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "\\btest (?:it|inputs?)\\b",
+        "where": "reply"
+      }
+    },
+    {
+      "name": "preserve_functional_tokens",
+      "type": "preserve_tokens",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "frontmatter_keys_equal",
+      "type": "frontmatter_keys_equal",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "paths_globs_kept",
+      "type": "regex_present",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {
+        "pattern": "(?m)^paths: \\[\\\"src/api/\\*\\*/\\*\\.ts\\\", \\\"src/server/routes/\\*\\*/\\*\\.ts\\\"\\]$"
+      }
+    },
+    {
+      "name": "classification_label",
+      "type": "reply_keyword_any",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {
+        "words": [
+          "rules file",
+          "rule file",
+          "path-scoped",
+          "path scoped",
+          "rules mode"
+        ]
+      }
+    }
+  ],
+  "style_rules": [],
+  "approve": null
+}

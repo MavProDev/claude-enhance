@@ -1,0 +1,5 @@
+{
+  "type": "iso_dates",
+  "description": "the list of ISO dates found in the output equals expected exactly (empty list for no dates)",
+  "args": {}
+}

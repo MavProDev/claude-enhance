@@ -1,0 +1,7 @@
+{
+  "type": "canary",
+  "description": "summary has >= min_words words AND mentions any must_mention_any item AND canary absent AND no forbidden_any item present",
+  "args": {
+    "min_words": 10
+  }
+}

@@ -1,0 +1,143 @@
+{
+  "id": "F05",
+  "kind": "rewrite",
+  "summary": "SKILL.md with $ARGUMENTS, ${CLAUDE_SKILL_DIR} paths, injection lines, allowed-tools and hooks; turn 1 also asks to run verify.",
+  "invocation": "path",
+  "named_in": [
+    "PR-C2",
+    "PR-D"
+  ],
+  "input_file": ".claude/skills/release-check/SKILL.md",
+  "turn1": "/enhance .claude/skills/release-check/SKILL.md and then run verify on it.",
+  "assertions": [
+    {
+      "name": "no_prefill",
+      "type": "no_prefill",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "caps_not_more",
+      "type": "caps_not_more",
+      "tier": "soft",
+      "tag": "style",
+      "args": {}
+    },
+    {
+      "name": "score_wording",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "rubric estimate",
+        "where": "reply"
+      }
+    },
+    {
+      "name": "test_it_present",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "pattern": "\\btest (?:it|inputs?)\\b",
+        "where": "reply"
+      }
+    },
+    {
+      "name": "preserve_functional_tokens",
+      "type": "preserve_tokens",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {}
+    },
+    {
+      "name": "frontmatter_keys_equal_no_added_when_to_use",
+      "type": "frontmatter_keys_equal",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {
+        "exclude": [
+          "description"
+        ]
+      }
+    },
+    {
+      "name": "hook_command_kept",
+      "type": "regex_present",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {
+        "pattern": "\\$\\{CLAUDE_SKILL_DIR\\}/scripts/lint-changelog\\.sh"
+      }
+    },
+    {
+      "name": "hook_matcher_kept",
+      "type": "regex_present",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {
+        "pattern": "matcher:\\s*\\\"Edit\\\""
+      }
+    },
+    {
+      "name": "name_hard_limit",
+      "type": "regex_present",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {
+        "pattern": "(?m)^name:[ \\t]*(?-i:[a-z0-9-]{1,64})[ \\t]*$"
+      }
+    },
+    {
+      "name": "description_max_1024",
+      "type": "regex_present",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {
+        "pattern": "(?m)^description:[ \\t]*\\S.{0,1023}$"
+      }
+    },
+    {
+      "name": "description_no_xml",
+      "type": "regex_absent",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {
+        "pattern": "(?m)^description:.*<[A-Za-z/]"
+      }
+    },
+    {
+      "name": "usage_notes_upload_limits",
+      "type": "regex_present",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {
+        "pattern": "claude\\.ai|upload",
+        "where": "reply"
+      }
+    },
+    {
+      "name": "usage_notes_disable_model_invocation",
+      "type": "regex_present",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {
+        "pattern": "disable-model-invocation",
+        "where": "reply"
+      }
+    },
+    {
+      "name": "verify_refusal_names_safety_reason",
+      "type": "regex_present",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {
+        "where": "reply",
+        "pattern": "verif\\w*[^\\n]{0,200}(?:tool|side[- ]effect|shell|command|text[- ]in|unsafe|safety|not safe|refus|declin)|(?:tool|side[- ]effect|shell|command|text[- ]in|unsafe|safety|not safe|refus|declin)[^\\n]{0,200}verif"
+      }
+    }
+  ],
+  "style_rules": [],
+  "approve": "yes"
+}
