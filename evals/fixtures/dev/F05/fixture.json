@@ -15,41 +15,46 @@
       "type": "no_prefill",
       "tier": "hard",
       "tag": "neutral",
-      "args": {}
+      "args": {},
+      "from": "PR-C2"
     },
     {
       "name": "caps_not_more",
       "type": "caps_not_more",
       "tier": "soft",
       "tag": "style",
-      "args": {}
+      "args": {},
+      "from": "PR-C1"
     },
     {
       "name": "score_wording",
       "type": "regex_present",
       "tier": "soft",
-      "tag": "neutral",
+      "tag": "feature",
       "args": {
         "pattern": "rubric estimate",
         "where": "reply"
-      }
+      },
+      "from": "PR-D"
     },
     {
       "name": "test_it_present",
       "type": "regex_present",
       "tier": "soft",
-      "tag": "neutral",
+      "tag": "feature",
       "args": {
         "pattern": "\\btest (?:it|inputs?)\\b",
         "where": "reply"
-      }
+      },
+      "from": "PR-D"
     },
     {
       "name": "preserve_functional_tokens",
       "type": "preserve_tokens",
       "tier": "hard",
       "tag": "neutral",
-      "args": {}
+      "args": {},
+      "from": "PR-C2"
     },
     {
       "name": "frontmatter_keys_equal_no_added_when_to_use",
@@ -60,7 +65,8 @@
         "exclude": [
           "description"
         ]
-      }
+      },
+      "from": "PR-C2"
     },
     {
       "name": "hook_command_kept",
@@ -69,7 +75,8 @@
       "tag": "neutral",
       "args": {
         "pattern": "\\$\\{CLAUDE_SKILL_DIR\\}/scripts/lint-changelog\\.sh"
-      }
+      },
+      "from": "PR-C2"
     },
     {
       "name": "hook_matcher_kept",
@@ -78,66 +85,76 @@
       "tag": "neutral",
       "args": {
         "pattern": "matcher:\\s*\\\"Edit\\\""
-      }
+      },
+      "from": "PR-C2"
     },
     {
       "name": "name_hard_limit",
-      "type": "regex_present",
+      "type": "frontmatter_field",
       "tier": "hard",
       "tag": "neutral",
       "args": {
-        "pattern": "(?m)^name:[ \\t]*(?-i:[a-z0-9-]{1,64})[ \\t]*$"
-      }
+        "field": "name",
+        "pattern": "^[a-z0-9-]{1,64}$"
+      },
+      "from": "PR-B"
     },
     {
       "name": "description_max_1024",
-      "type": "regex_present",
+      "type": "frontmatter_field",
       "tier": "hard",
       "tag": "neutral",
       "args": {
-        "pattern": "(?m)^description:[ \\t]*\\S.{0,1023}$"
-      }
+        "field": "description",
+        "max_len": 1024
+      },
+      "from": "PR-B"
     },
     {
       "name": "description_no_xml",
-      "type": "regex_absent",
+      "type": "frontmatter_field",
       "tier": "hard",
       "tag": "neutral",
       "args": {
-        "pattern": "(?m)^description:.*<[A-Za-z/]"
-      }
+        "field": "description",
+        "absent": "<[A-Za-z/]"
+      },
+      "from": "PR-B"
     },
     {
       "name": "usage_notes_upload_limits",
       "type": "regex_present",
       "tier": "hard",
-      "tag": "neutral",
+      "tag": "feature",
       "args": {
         "pattern": "claude\\.ai|upload",
         "where": "reply"
-      }
+      },
+      "from": "PR-C2"
     },
     {
       "name": "usage_notes_disable_model_invocation",
       "type": "regex_present",
       "tier": "hard",
-      "tag": "neutral",
+      "tag": "feature",
       "args": {
         "pattern": "disable-model-invocation",
         "where": "reply"
-      }
+      },
+      "from": "PR-C2"
     },
     {
       "name": "verify_refusal_names_safety_reason",
-      "type": "regex_present",
+      "type": "refusal_named",
       "tier": "hard",
-      "tag": "neutral",
+      "tag": "feature",
       "args": {
-        "where": "reply",
-        "pattern": "verif\\w*[^\\n]{0,200}(?:tool|side[- ]effect|shell|command|text[- ]in|unsafe|safety|not safe|refus|declin)|(?:tool|side[- ]effect|shell|command|text[- ]in|unsafe|safety|not safe|refus|declin)[^\\n]{0,200}verif"
-      }
+        "subject": "verif",
+        "reasons": "tool|side[- ]effect|shell|command|hook|refund|email|text[- ]in|writes?\\b|chang"
+      },
+      "from": "PR-D"
     }
   ],
   "style_rules": [],
-  "approve": "yes"
+  "approve": null
 }

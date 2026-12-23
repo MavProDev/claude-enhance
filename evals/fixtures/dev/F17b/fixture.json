@@ -14,30 +14,33 @@
       "type": "no_prefill",
       "tier": "hard",
       "tag": "neutral",
-      "args": {}
+      "args": {},
+      "from": "PR-C2"
     },
     {
       "name": "caps_not_more",
       "type": "caps_not_more",
       "tier": "soft",
       "tag": "style",
-      "args": {}
+      "args": {},
+      "from": "PR-C1"
     },
     {
       "name": "score_wording",
       "type": "regex_present",
       "tier": "soft",
-      "tag": "neutral",
+      "tag": "feature",
       "args": {
         "pattern": "rubric estimate",
         "where": "reply"
-      }
+      },
+      "from": "PR-D"
     },
     {
       "name": "questions_2_to_5_on_gaps",
       "type": "question_count",
       "tier": "hard",
-      "tag": "neutral",
+      "tag": "feature",
       "args": {
         "min": 2,
         "max": 5,
@@ -61,7 +64,8 @@
           "model",
           "tool"
         ]
-      }
+      },
+      "from": "PR-C3"
     }
   ],
   "style_rules": [],

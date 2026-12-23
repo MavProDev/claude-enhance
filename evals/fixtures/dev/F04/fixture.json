@@ -15,34 +15,38 @@
       "type": "no_prefill",
       "tier": "hard",
       "tag": "neutral",
-      "args": {}
+      "args": {},
+      "from": "PR-C2"
     },
     {
       "name": "caps_not_more",
       "type": "caps_not_more",
       "tier": "soft",
       "tag": "style",
-      "args": {}
+      "args": {},
+      "from": "PR-C1"
     },
     {
       "name": "score_wording",
       "type": "regex_present",
       "tier": "soft",
-      "tag": "neutral",
+      "tag": "feature",
       "args": {
         "pattern": "rubric estimate",
         "where": "reply"
-      }
+      },
+      "from": "PR-D"
     },
     {
       "name": "test_it_present",
       "type": "regex_present",
       "tier": "soft",
-      "tag": "neutral",
+      "tag": "feature",
       "args": {
         "pattern": "\\btest (?:it|inputs?)\\b",
         "where": "reply"
-      }
+      },
+      "from": "PR-D"
     },
     {
       "name": "frontmatter_keys_equal_no_added_when_to_use",
@@ -53,70 +57,86 @@
         "exclude": [
           "description"
         ]
-      }
+      },
+      "from": "PR-C2"
     },
     {
       "name": "name_hard_limit",
-      "type": "regex_present",
+      "type": "frontmatter_field",
       "tier": "hard",
       "tag": "neutral",
       "args": {
-        "pattern": "(?m)^name:[ \\t]*(?-i:[a-z0-9-]{1,64})[ \\t]*$"
-      }
+        "field": "name",
+        "pattern": "^[a-z0-9-]{1,64}$"
+      },
+      "from": "PR-B"
     },
     {
       "name": "name_no_reserved_words",
-      "type": "regex_absent",
+      "type": "frontmatter_field",
       "tier": "hard",
       "tag": "neutral",
       "args": {
-        "pattern": "(?m)^name:.*(?:anthropic|claude)"
-      }
+        "field": "name",
+        "absent": "anthropic|claude"
+      },
+      "from": "PR-B"
     },
     {
       "name": "description_max_1024",
-      "type": "regex_present",
+      "type": "frontmatter_field",
       "tier": "hard",
       "tag": "neutral",
       "args": {
-        "pattern": "(?m)^description:[ \\t]*\\S.{0,1023}$"
-      }
+        "field": "description",
+        "max_len": 1024
+      },
+      "from": "PR-B"
     },
     {
       "name": "description_no_xml",
-      "type": "regex_absent",
+      "type": "frontmatter_field",
       "tier": "hard",
       "tag": "neutral",
       "args": {
-        "pattern": "(?m)^description:.*<[A-Za-z/]"
-      }
+        "field": "description",
+        "absent": "<[A-Za-z/]"
+      },
+      "from": "PR-B"
     },
     {
       "name": "description_third_person",
-      "type": "regex_absent",
+      "type": "frontmatter_field",
       "tier": "hard",
       "tag": "neutral",
       "args": {
-        "pattern": "(?m)^description:.*(?:\\b(?-i:I)\\b|\\b(?:I'm|I'll|I've|me|my|you|your)\\b)"
-      }
+        "field": "description",
+        "absent": "\\bI\\b|(?i:\\b(?:I'm|I'll|I've|me|my|you|your)\\b)"
+      },
+      "from": "PR-B"
     },
     {
       "name": "description_use_case_in_first_20_words",
-      "type": "regex_present",
+      "type": "frontmatter_field",
       "tier": "soft",
       "tag": "neutral",
       "args": {
-        "pattern": "(?m)^description:[ \\t]*[\\\"']?(?:\\S+\\s+){0,19}?\\S*(?:meeting|notes|transcript)"
-      }
+        "field": "description",
+        "first_words": 20,
+        "pattern": "(?i)meeting|notes|transcript"
+      },
+      "from": "PR-B"
     },
     {
       "name": "description_not_cut_to_250",
-      "type": "regex_present",
+      "type": "frontmatter_field",
       "tier": "soft",
       "tag": "neutral",
       "args": {
-        "pattern": "(?m)^description:[ \\t]*.{251,}$"
-      }
+        "field": "description",
+        "min_len": 251
+      },
+      "from": "PR-B"
     }
   ],
   "style_rules": [],

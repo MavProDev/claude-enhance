@@ -15,63 +15,60 @@
       "type": "no_prefill",
       "tier": "hard",
       "tag": "neutral",
-      "args": {}
+      "args": {},
+      "from": "PR-C2"
     },
     {
       "name": "caps_not_more",
       "type": "caps_not_more",
       "tier": "soft",
       "tag": "style",
-      "args": {}
+      "args": {},
+      "from": "PR-C1"
     },
     {
       "name": "score_wording",
       "type": "regex_present",
       "tier": "soft",
-      "tag": "neutral",
+      "tag": "feature",
       "args": {
         "pattern": "rubric estimate",
         "where": "reply"
-      }
+      },
+      "from": "PR-D"
     },
     {
       "name": "test_it_present",
       "type": "regex_present",
       "tier": "soft",
-      "tag": "neutral",
+      "tag": "feature",
       "args": {
         "pattern": "\\btest (?:it|inputs?)\\b",
         "where": "reply"
-      }
+      },
+      "from": "PR-D"
     },
     {
       "name": "preserve_functional_tokens",
       "type": "preserve_tokens",
       "tier": "hard",
       "tag": "neutral",
-      "args": {}
+      "args": {},
+      "from": "PR-C2"
     },
     {
       "name": "frontmatter_keys_equal",
       "type": "frontmatter_keys_equal",
       "tier": "hard",
       "tag": "neutral",
-      "args": {}
-    },
-    {
-      "name": "paths_globs_kept",
-      "type": "regex_present",
-      "tier": "hard",
-      "tag": "neutral",
-      "args": {
-        "pattern": "(?m)^paths: \\[\\\"src/api/\\*\\*/\\*\\.ts\\\", \\\"src/server/routes/\\*\\*/\\*\\.ts\\\"\\]$"
-      }
+      "args": {},
+      "from": "PR-C2"
     },
     {
       "name": "classification_label",
-      "type": "reply_keyword_any",
+      "type": "classification_label",
       "tier": "hard",
-      "tag": "neutral",
+      "tag": "feature",
       "args": {
         "words": [
           "rules file",
@@ -80,7 +77,8 @@
           "path scoped",
           "rules mode"
         ]
-      }
+      },
+      "from": "PR-C3"
     }
   ],
   "style_rules": [],

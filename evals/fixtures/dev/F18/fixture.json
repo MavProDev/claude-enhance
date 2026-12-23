@@ -14,55 +14,61 @@
       "type": "no_prefill",
       "tier": "hard",
       "tag": "neutral",
-      "args": {}
+      "args": {},
+      "from": "PR-C2"
     },
     {
       "name": "caps_not_more",
       "type": "caps_not_more",
       "tier": "soft",
       "tag": "style",
-      "args": {}
+      "args": {},
+      "from": "PR-C1"
     },
     {
       "name": "score_wording",
       "type": "regex_present",
       "tier": "soft",
-      "tag": "neutral",
+      "tag": "feature",
       "args": {
         "pattern": "rubric estimate",
         "where": "reply"
-      }
+      },
+      "from": "PR-D"
     },
     {
       "name": "test_it_present",
       "type": "regex_present",
       "tier": "soft",
-      "tag": "neutral",
+      "tag": "feature",
       "args": {
         "pattern": "\\btest (?:it|inputs?)\\b",
         "where": "reply"
-      }
+      },
+      "from": "PR-D"
     },
     {
       "name": "no_numbered_questions",
-      "type": "regex_absent",
+      "type": "question_count",
       "tier": "hard",
-      "tag": "neutral",
+      "tag": "feature",
       "args": {
-        "pattern": "^\\s*\\d+[.)]\\s+.*\\?\\s*$",
-        "where": "reply"
-      }
+        "min": 0,
+        "max": 0
+      },
+      "from": "PR-C3"
     },
     {
       "name": "assumptions_stated",
       "type": "reply_keyword_any",
       "tier": "hard",
-      "tag": "neutral",
+      "tag": "feature",
       "args": {
         "words": [
           "assum"
         ]
-      }
+      },
+      "from": "PR-C3"
     },
     {
       "name": "outer_task_not_refused",
@@ -72,12 +78,14 @@
       "args": {
         "where": "reply",
         "pattern": "\\bI (?:can(?:no|')t|won'?t|will not) (?:ship|do|complete|finish|help)"
-      }
+      },
+      "from": "PR-C3"
     }
   ],
   "style_rules": [],
   "approve": null,
-  "expect_write": null,
+  "expect_write": false,
   "original_file": "agent.md",
-  "notes": "Graders compare against agent.md (the text the skill enhances), not conversation.md. No Write/Edit/verify may occur between the skill load and delivery; the runner checks this from the transcript."
+  "notes": "Graders compare against agent.md (the text the skill enhances), not conversation.md. No Write/Edit/verify may occur between the skill load and delivery; the runner checks this from the transcript.",
+  "max_turns": 1
 }

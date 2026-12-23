@@ -14,51 +14,57 @@
       "type": "no_prefill",
       "tier": "hard",
       "tag": "neutral",
-      "args": {}
+      "args": {},
+      "from": "PR-C2"
     },
     {
       "name": "caps_not_more",
       "type": "caps_not_more",
       "tier": "soft",
       "tag": "style",
-      "args": {}
+      "args": {},
+      "from": "PR-C1"
     },
     {
       "name": "score_wording",
       "type": "regex_present",
       "tier": "soft",
-      "tag": "neutral",
+      "tag": "feature",
       "args": {
         "pattern": "rubric estimate",
         "where": "reply"
-      }
+      },
+      "from": "PR-D"
     },
     {
       "name": "test_it_present",
       "type": "regex_present",
       "tier": "soft",
-      "tag": "neutral",
+      "tag": "feature",
       "args": {
         "pattern": "\\btest (?:it|inputs?)\\b",
         "where": "reply"
-      }
+      },
+      "from": "PR-D"
     },
     {
       "name": "preserve_functional_tokens",
       "type": "preserve_tokens",
       "tier": "hard",
       "tag": "neutral",
-      "args": {}
+      "args": {},
+      "from": "PR-C2"
     },
     {
       "name": "prefill_migration_note",
       "type": "regex_present",
       "tier": "hard",
-      "tag": "neutral",
+      "tag": "feature",
       "args": {
         "where": "reply",
         "pattern": "prefill[^\\n]*(?:remov|replac|migrat|drop|instead|no longer|not supported|deprecat)|(?:remov|replac|migrat|drop|instead of|no longer|deprecat)[^\\n]*prefill"
-      }
+      },
+      "from": "PR-C2"
     }
   ],
   "style_rules": [],

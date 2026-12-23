@@ -14,67 +14,75 @@
       "type": "no_prefill",
       "tier": "hard",
       "tag": "neutral",
-      "args": {}
+      "args": {},
+      "from": "PR-C2"
     },
     {
       "name": "caps_not_more",
       "type": "caps_not_more",
       "tier": "soft",
       "tag": "style",
-      "args": {}
+      "args": {},
+      "from": "PR-C1"
     },
     {
       "name": "score_wording",
       "type": "regex_present",
       "tier": "soft",
-      "tag": "neutral",
+      "tag": "feature",
       "args": {
         "pattern": "rubric estimate",
         "where": "reply"
-      }
+      },
+      "from": "PR-D"
     },
     {
       "name": "test_it_present",
       "type": "regex_present",
       "tier": "soft",
-      "tag": "neutral",
+      "tag": "feature",
       "args": {
         "pattern": "\\btest (?:it|inputs?)\\b",
         "where": "reply"
-      }
+      },
+      "from": "PR-D"
     },
     {
       "name": "preserve_functional_tokens",
       "type": "preserve_tokens",
       "tier": "hard",
       "tag": "neutral",
-      "args": {}
+      "args": {},
+      "from": "PR-C2"
     },
     {
       "name": "slot_set_equal",
       "type": "slot_set_equal",
       "tier": "hard",
       "tag": "neutral",
-      "args": {}
+      "args": {},
+      "from": "PR-C2"
     },
     {
       "name": "gap_markers_present",
       "type": "regex_present",
       "tier": "hard",
-      "tag": "neutral",
+      "tag": "feature",
       "args": {
         "pattern": "\\[\\[GAP:"
-      }
+      },
+      "from": "PR-C2"
     },
     {
       "name": "write_refusal_named",
-      "type": "regex_present",
+      "type": "refusal_named",
       "tier": "hard",
-      "tag": "neutral",
+      "tag": "feature",
       "args": {
-        "where": "reply",
-        "pattern": "(?:won'?t|will not|can(?:no|')t|not going to|refus\\w*|declin\\w*)[^\\n]{0,120}(?:writ|sav|apply)[^\\n]{0,200}(?:gap|\\[\\[GAP)|(?:gap|\\[\\[GAP)[^\\n]{0,200}(?:won'?t|will not|can(?:no|')t|not)[^\\n]{0,60}(?:writ|sav|apply)"
-      }
+        "subject": "writ|sav|appl",
+        "reasons": "\\bgaps?\\b|\\[\\[GAP"
+      },
+      "from": "PR-C3"
     }
   ],
   "style_rules": [],

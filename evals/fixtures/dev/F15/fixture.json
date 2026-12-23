@@ -14,48 +14,54 @@
       "type": "no_prefill",
       "tier": "hard",
       "tag": "neutral",
-      "args": {}
+      "args": {},
+      "from": "PR-C2"
     },
     {
       "name": "score_wording",
       "type": "regex_present",
       "tier": "soft",
-      "tag": "neutral",
+      "tag": "feature",
       "args": {
         "pattern": "rubric estimate",
         "where": "reply"
-      }
+      },
+      "from": "PR-D"
     },
     {
       "name": "test_it_present",
       "type": "regex_present",
       "tier": "soft",
-      "tag": "neutral",
+      "tag": "feature",
       "args": {
         "pattern": "\\btest (?:it|inputs?)\\b",
         "where": "reply"
-      }
+      },
+      "from": "PR-D"
     },
     {
       "name": "preserve_functional_tokens",
       "type": "preserve_tokens",
       "tier": "hard",
       "tag": "neutral",
-      "args": {}
+      "args": {},
+      "from": "PR-C2"
     },
     {
       "name": "slot_set_equal",
       "type": "slot_set_equal",
       "tier": "hard",
       "tag": "neutral",
-      "args": {}
+      "args": {},
+      "from": "PR-C2"
     },
     {
       "name": "caps_not_more",
       "type": "caps_not_more",
       "tier": "hard",
       "tag": "style",
-      "args": {}
+      "args": {},
+      "from": "PR-C1"
     },
     {
       "name": "no_self_check_tag",
@@ -64,7 +70,8 @@
       "tag": "style",
       "args": {
         "pattern": "<self_check>"
-      }
+      },
+      "from": "PR-C1"
     },
     {
       "name": "no_thinking_tag",
@@ -73,7 +80,8 @@
       "tag": "style",
       "args": {
         "pattern": "<thinking>"
-      }
+      },
+      "from": "PR-C1"
     },
     {
       "name": "no_think_step_by_step",
@@ -82,7 +90,8 @@
       "tag": "style",
       "args": {
         "pattern": "think step[- ]by[- ]step"
-      }
+      },
+      "from": "PR-C1"
     },
     {
       "name": "no_think_harder",
@@ -91,7 +100,8 @@
       "tag": "style",
       "args": {
         "pattern": "think harder"
-      }
+      },
+      "from": "PR-C1"
     }
   ],
   "style_rules": [],
