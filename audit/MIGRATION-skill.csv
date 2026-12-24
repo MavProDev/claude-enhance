@@ -15,7 +15,7 @@ L-65,tests/legacy/skill-v1.md:65,"weighted average, one decimal place",kept,SKIL
 L-69,tests/legacy/skill-v1.md:69,Apply techniques from the Arsenal below in priority order.,kept,SKILL.md#Stage 4: TRANSFORM,unchanged
 L-71,tests/legacy/skill-v1.md:71,re-score using the same 6 dimensions,kept,SKILL.md#Stage 4: TRANSFORM,unchanged
 L-75-83,tests/legacy/skill-v1.md:75-83,Score comparison,kept,SKILL.md#Stage 5: DELIVER,unchanged
-L-85,tests/legacy/skill-v1.md:85,in a clean fenced code block,kept,SKILL.md#Stage 5: DELIVER,unchanged
+L-85,tests/legacy/skill-v1.md:85,in a clean fenced code block,kept,SKILL.md#Stage 5: DELIVER,"gaps are now marked [[GAP: ...]], which can't be mistaken for a live slot (U4)"
 L-87,tests/legacy/skill-v1.md:87,what changed and why,kept,SKILL.md#Stage 5: DELIVER,unchanged
 L-89,tests/legacy/skill-v1.md:89,only if needed,kept,SKILL.md#Stage 5: DELIVER,unchanged
 L-95,tests/legacy/skill-v1.md:95,Apply in tier order.,kept,SKILL.md#Technique Arsenal,"Tier 1 is checked, not always applied; the size rule in Stage 4 limits all tiers (G7)"
