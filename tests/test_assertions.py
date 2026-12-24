@@ -62,6 +62,13 @@ class AssertionTests(unittest.TestCase):
         self.assertFalse(run("reason_clauses", "", "Never delete files.", exempt=[]))
         self.assertTrue(run("reason_clauses", "", "Never use emoji.", exempt=["Never use emoji."]))
 
+    def test_reason_clauses_known_false_alarm(self):
+        """Recorded 2026-12-24 (PR-C1, F02 round 2): the check knows "so that" but not a plain "so".
+        The grading code is frozen, so the gap is written down here instead of being fixed."""
+        line = "- Before discussing billing, always ask for the account number if the customer hasn't given it, so %sthe conversation is about the right account."
+        self.assertFalse(run("reason_clauses", "", line % "", exempt=[]))  # has a reason, fails anyway
+        self.assertTrue(run("reason_clauses", "", line % "that ", exempt=[]))  # same reason, passes
+
     def test_question_count(self):
         reply = "1. Who reads it?\n2. Which format?\n"
         self.assertTrue(a.check({"type": "question_count", "args": {"min": 2, "max": 5, "keywords": ["read", "format"]}},

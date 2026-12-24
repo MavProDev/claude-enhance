@@ -1,0 +1,8 @@
+job,fixture,variant,run,turn,input,line,used,status,tokens,tokens_processed,tool_calls,reply_sha256,transcript
+b01/001,F02,new,1,1,,named fixtures,yes,ok,16923,30014,2,ab4ccae62b6562e0ff2aa068d1ae1990524431ec7500d0990997840510b40415,agent-a2771b17acc98cd88
+b01/002,F11,new,1,1,,named fixtures,yes,ok,17951,46714,6,3ba9146a05def379d7594a6442c8a4639d95d7846883369db1044f245f42dd38,agent-a6938f7597bfee939
+b01/003,F07,new,1,1,,named fixtures,yes,ok,16646,29785,2,388d6b436209e101272f6b14e2e3a03554d1454dba9d0fd58af7d2d88e15fb3e,agent-a89cb85d307642ac4
+b01/004,F01,new,1,1,,named fixtures,yes,ok,15493,28352,2,a5d3bb34d78b6414fd54ee928181ff29999e9131af17ffd372450b447c26fb8e,agent-a1e6a989948ec3042
+b01/005,F15,new,1,1,,named fixtures,yes,ok,17182,30243,2,80d29b4f200cef9f658c2f8ae948eb767ba527a7b2b89ca5cc7fe72094787131,agent-ab77534c12ac8655a
+b01/006,T6,new,1,1,,named fixtures,yes,ok,16130,29026,2,90fb5ad44f61f5f1f86c66b523fa48d94c74e581cd040c7fa143e529a9548809,agent-af6dbbb1bedce7a91
+b02/001,F01,new,1,2,,named fixtures,yes,ok,16867,30294,2,92317df1194c6ea9565676ea7780f8f3758b412436bba4e1dd67cd256c84c969,agent-ae3eb418e3453d51f

@@ -9,7 +9,7 @@ Resumable record. If you are a fresh session, read "How to resume" at the bottom
 | 1 Audit | done 2026-12-23; format gaps listed below (gap table G-1…) | `audit/01-AUDIT.md` |
 | 2 Research | done 2026-12-23; format gaps listed below | `audit/02-RESEARCH.md` |
 | 3 Plan | **approved 2026-12-23** (rev 5 + orchestrator rulings 1–8); rev 6 applies the rulings | `audit/03-PLAN.md`, `audit/04-REVIEW-RESPONSE.md` |
-| 4 Build | in progress 2026-12-23: PR-0 open (#2, owner merge pending, enhance-D7); `next` = 4fc3f3c (squash of PR #1, enhance-D8); PR-A draft #4 (checks, CI, extractor, assertions, graders, 28 dev fixtures, draft PREREG, cost probe done; lean eval approved (enhance-D11), Design A built (enhance-D12 approved); PREREG and harness approved at eb9420f; sanity run, v1 on dev and v1 trigger calls done 2026-12-24); PR-A merged into `next` as e017633 on the orchestrator's go; PR-B built, reviewed and dev-tested; **next: PR-C1** | PRs #2, #4, PR-B |
+| 4 Build | in progress 2026-12-23: PR-0 open (#2, owner merge pending, enhance-D7); `next` = 4fc3f3c (squash of PR #1, enhance-D8); PR-A draft #4 (checks, CI, extractor, assertions, graders, 28 dev fixtures, draft PREREG, cost probe done; lean eval approved (enhance-D11), Design A built (enhance-D12 approved); PREREG and harness approved at eb9420f; sanity run, v1 on dev and v1 trigger calls done 2026-12-24); PR-A merged into `next` as e017633 on the orchestrator's go; PR-B merged as e4c65d1; PR-C1 built, reviewed and dev-tested; **next: PR-C2** | PRs #2, #4, #5, PR-C1 |
 | 5 Prove/release | not started | — |
 | 6 ClaudeSuite sync | not started | — |
 
@@ -19,7 +19,8 @@ Resumable record. If you are a fresh session, read "How to resume" at the bottom
 |---|---|---|---|---|---|
 | `fix/readme-install-url` | `master` | #2 (PR-0) | none (no CI on master) | one-line, tested | owner merge (enhance-D7); then merge `master` into `next` |
 | `pr-a/harness-next` | `next` | #4 (PR-A) | `unit`, `models` green; `skill`, `readme` red as planned | reviewed | merged 2026-12-24 as e017633; kept |
-| `pr-b/facts` | `next` | PR-B | all four jobs must be green | two reviews, 22 findings (`audit/reviews/pr-b-*.md`) | merge into `next` when green, then PR-C1 |
+| `pr-b/facts` | `next` | #5 (PR-B) | green | two reviews | merged 2026-12-24 as e4c65d1; kept |
+| `pr-c1/arsenal` | `next` | PR-C1 | all four jobs must be green | one review, 20 findings, all fixed (`audit/reviews/pr-c1.md`) | merge into `next` when green, then PR-C2 |
 | `audit/modernization-plan` | — | #1 closed (squashed into `next`) | — | — | kept, no action |
 | `pr-a/harness` | — | #3 closed (replayed as #4) | — | — | kept, no action |
 
@@ -206,6 +207,13 @@ This build supersedes the one delivered to `session_01JVdCbUbt4Fhg8ovGRvJRtz`. R
 - **Migration ledger:** 81 items of v1: 57 kept, 7 moved, 1 merged, 16 dropped. Later PRs must update a row when they change its rule; the test refuses a row marked "unchanged" whose text moved.
 - **claims.csv:** every sentence the check's word list finds needs a row. It is a keyword check, so each PR that edits SKILL.md also needs a facts review. Source quotes were matched to the live pages on 2026-12-24.
 - **G3 is partly done here** (nudges only replace step lists); PR-C1 finishes it.
+
+## PR-C1 record (2026-12-24)
+
+- **Dev runs, 6 fixtures once per round** (`evals/runs/pr-c1-round-*-grades.json`). F01, F07, F11, F15 and T6 pass every due check in both rounds; v1 failed F01, F07 and F11.
+- **F02, `reason_clauses`:** round 1 was a real failure (two style rules merged into one line) and is fixed. Round 2 is a false alarm, read by hand: the flagged line gives its reason with a plain "so", and the check knows only "so that". The grading code is frozen, so it stays as it is, and `tests/test_assertions.py` records the gap. Report F02 as failing this check in 2 of 2 runs, with that explanation.
+- **Size:** SKILL.md is 2,550 words; v1 was 1,770. Watch this in C2 to D.
+- **A5 (rubric no longer rewards XML)** was planned for PR-C3; the wording is done here because it worked against G7. The rubric anchors are still PR-C3's.
 
 ## How to resume
 
