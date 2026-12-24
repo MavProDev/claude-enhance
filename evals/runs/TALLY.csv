@@ -6,4 +6,5 @@ pilot-2,held-out,harness proof,32,287614,413310
 dry-run-1,dev,harness proof,11,111030,186525
 trigger-cost,dev,harness proof,1,9858,13772
 4b1ffe24,held-out,sanity,64,578763,830155
-255aed7d,dev,v1 on dev,44,678343,1346339
+255aed7d,dev,v1 on dev,47,730775,1484461
+f58e6216,trigger,trigger,3,29386,41158

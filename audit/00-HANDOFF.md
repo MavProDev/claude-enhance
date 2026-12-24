@@ -9,7 +9,7 @@ Resumable record. If you are a fresh session, read "How to resume" at the bottom
 | 1 Audit | done 2026-12-23; format gaps listed below (gap table G-1…) | `audit/01-AUDIT.md` |
 | 2 Research | done 2026-12-23; format gaps listed below | `audit/02-RESEARCH.md` |
 | 3 Plan | **approved 2026-12-23** (rev 5 + orchestrator rulings 1–8); rev 6 applies the rulings | `audit/03-PLAN.md`, `audit/04-REVIEW-RESPONSE.md` |
-| 4 Build | in progress 2026-12-23: PR-0 open (#2, owner merge pending, enhance-D7); `next` = 4fc3f3c (squash of PR #1, enhance-D8); PR-A draft #4 (checks, CI, extractor, assertions, graders, 28 dev fixtures, draft PREREG, cost probe done; lean eval approved (enhance-D11), Design A built (enhance-D12 approved); PREREG and harness approved at eb9420f; **next: the counted runs, in a new session**) | PRs #2, #4 |
+| 4 Build | in progress 2026-12-23: PR-0 open (#2, owner merge pending, enhance-D7); `next` = 4fc3f3c (squash of PR #1, enhance-D8); PR-A draft #4 (checks, CI, extractor, assertions, graders, 28 dev fixtures, draft PREREG, cost probe done; lean eval approved (enhance-D11), Design A built (enhance-D12 approved); PREREG and harness approved at eb9420f; sanity run, v1 on dev and v1 trigger calls done 2026-12-24; **next: the orchestrator's go for the PR-A merge, then PR-B**) | PRs #2, #4 |
 | 5 Prove/release | not started | — |
 | 6 ClaudeSuite sync | not started | — |
 
@@ -18,7 +18,7 @@ Resumable record. If you are a fresh session, read "How to resume" at the bottom
 | Branch | Base | PR | CI | Review | Next step |
 |---|---|---|---|---|---|
 | `fix/readme-install-url` | `master` | #2 (PR-0) | none (no CI on master) | one-line, tested | owner merge (enhance-D7); then merge `master` into `next` |
-| `pr-a/harness-next` | `next` | #4 (PR-A) | expected red: `skill` (18 findings, plan §1 list incl. `argument-hint`), `readme` (3); `unit`, `models` green once the fixtures commit's run finishes | orchestrator reviews PREREG + harness before merge (ruling 1) | the counted runs in a new session (open item 3) |
+| `pr-a/harness-next` | `next` | #4 (PR-A) | expected red: `skill` (18 findings, plan §1 list incl. `argument-hint`), `readme` (3); `unit`, `models` green once the fixtures commit's run finishes | orchestrator reviews PREREG + harness before merge (ruling 1) | counted runs done (open item 3); merge once the orchestrator says go |
 | `audit/modernization-plan` | — | #1 closed (squashed into `next`) | — | — | kept, no action |
 | `pr-a/harness` | — | #3 closed (replayed as #4) | — | — | kept, no action |
 
@@ -136,7 +136,7 @@ This build supersedes the one delivered to `session_01JVdCbUbt4Fhg8ovGRvJRtz`. R
 
 1. **Done 2026-12-23:** probe, runner, gate, exact statistics, sealed held-out set (`518ce97`), two harness reviews and a re-check, all findings addressed. Evidence: `evals/HARNESS-PROOF.md`.
 2. **Done 2026-12-24:** Design A built and approved at `eb9420f`; ceiling 8.8M set.
-3. **Counted runs, in a session started after that** (leaf instructions load only at session start). Commit and push `RUNS.log`, `TALLY.csv` and the ledgers after every step.
+3. **Done 2026-12-24 (results below), except the PR-A merge.** Counted runs, in a session started after that (leaf instructions load only at session start). Commit and push `RUNS.log`, `TALLY.csv` and the ledgers after every step.
    0. **Before anything else:** `python3 -I evals/seal.py clean`. If it says "removed", note it here. Never run `git log --all` or an all-refs search before this.
    1. Ask one `enh-leaf-task` and one `enh-leaf-rewrite` leaf for the first sentence of their role instructions. Record each: `run.py leafcheck --agent <type> --said "<sentence>"`. A mismatch means the session is too old. Note any CLAUDE.md files it lists.
    2. Run these in order. `S` is your scratch folder; every `run.py` and `trigger.py` line starts with `python3 -I evals/`. After each `prep` or `downstream`, start the batches it prints with the Workflow tool (`scriptPath` = `evals/runner.workflow.js`, `args` = the root, batch, agent, kind and count it prints), then `run.py collect --root …` until nothing is queued. Never open the files in `S/s1`.
@@ -156,6 +156,21 @@ This build supersedes the one delivered to `session_01JVdCbUbt4Fhg8ovGRvJRtz`. R
    ```
 
    3. Commit `SANITY.json` and copy v1's grades into `evals/runs/`. Send the orchestrator a Status, merge PR-A, continue with PR-B.
+   **Results, 2026-12-24.** `seal.py clean` found nothing to remove. (The local branch was stale and had no `seal.py`, so it was fast-forwarded to the already-fetched ref first; no fetch or log ran before `clean`.) Leaf instructions matched for both types; no CLAUDE.md files. `seal.py remove` done for both folders.
+
+   | Run | Result | Tokens (line) |
+   |---|---|---|
+   | Sanity (`evals/heldout/SANITY.json`) | H-T1: original 24 of 24, worse prompt 2 of 8. H-T2: 24 of 24 and 3 of 8. S-a and S-b pass on both | 578,763 of 590,000 |
+   | v1 on dev, 28 fixtures, 1 run (`evals/runs/v1-dev-grades.json`, ledger `255aed7d.csv`) | neutral hard 173 of 175, neutral soft 2 of 2, style 35 of 39, feature 12 of 82; no retries, no ambiguous picks | 730,775 of 920,000 |
+   | v1 trigger (`evals/runs/v1-trigger.txt`) | right 30 of 30, false 0 of 30 | 29,386 of 100,000 |
+
+   Total used 2,201,976 of 8,800,000, including the 863,052 of the harness proof.
+
+   - **v1's two neutral hard failures are real defects**, checked by hand. T8: v1 added a second live slot, `{{EARLIER_RESULTS}}`, that the user's app doesn't fill (PR-C2 fixes this). F18: v1 edited the file before showing the change (PR-C3).
+   - **v1's style failures:** F01 (added XML tags), F02 (a never/always line without a reason), F07 (rewrote an already strong prompt too much), F11 (made the instruction file longer). All are PR-C1 targets.
+   - **Noise warning for the gate.** v1 slipped on a neutral hard check in 2 of 28 rewrites (7%; 95% interval 1% to 24%). PREREG's central case assumes 1%. If both versions slipped at 7% on the held-out set, a v2 no worse than v1 would be blocked 35% of the time, not 9.9%. This is an upper-side reading: it assumes v2 keeps v1's slips, and both have a planned fix. The rules don't change; METHOD.md must report it, as PREREG says.
+   - **Trigger ceiling.** v1 is at 30 of 30 and 0 of 30, so the new description can only tie or do worse; it fails below 27 right or above 3 false.
+
 4. **After PR-D, the release candidate on dev:**
 
    ```
