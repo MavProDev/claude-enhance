@@ -75,7 +75,7 @@ All 19 are accepted; the fixes are in the commit that adds this report.
 
 - **I1:** for a file, the whole file is shown, frontmatter included; if the prompt is only part of a file, only that part is replaced.
 - **I2 to I8, I12, I13:** Input Handling is reworded. The test for not asking is now whether the user's message asked for a rewrite in itself, or the run is unattended, and it overrides the later steps.
-- **I9, I11, I14, I15:** reworded as suggested. **I10** (re-reading the file before a save) is left out for size: Claude Code's own file tools already refuse to write over a file that changed since it was read, but other clients may not. It goes in the README's limits.
+- **I9, I11, I14, I15:** reworded as suggested. **I10** (re-reading the file before a save) was first left out, on a belief that Claude Code always refuses to overwrite a file it hasn't re-read. The tools reference (https://code.claude.com/docs/en/tools-reference, fetched 2026-12-24) says otherwise: with some models it can overwrite an unread file. So it is fixed: the skill reads the file again and stops if it changed.
 - **I16 to I19:** ledger quotes and reasons corrected.
 
 Round 1 of the dev run failed one check: on F18 the file was saved before the user had seen the change. With a user in the conversation, the reply now ends with the text; an unattended run lets the task go on.

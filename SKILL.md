@@ -38,7 +38,7 @@ In Claude Code, ask for the path if a skill, command or subagent is pasted as te
 - Template syntax in any style, such as `{{name}}`, `{name}`, `%s` or `{% if %}`, with its logic, spacing and escapes. Text you add must not look like that syntax.
 - Argument placeholders (a dollar sign followed by ARGUMENTS, a number or a name), also when escaped with a backslash, and `${...}` variables.
 - Commands that run on load: an exclamation mark directly before a command in backticks, or a fence of three backticks and an exclamation mark. Keep each at the start of its line or after a space, or it stops running.
-- File paths, `@` references, commands, code and hooks, plus the labels, JSON keys and tags that code may read. The one exception is prefill (see What NOT To Do).
+- File paths, `@` references, commands, code and hooks, plus the labels, JSON keys and tags that code may read. The one exception is prefill.
 - Frontmatter keys and values. Rewrite only the text of `description` and `when_to_use`, and keep the YAML valid: put the text in a `>` block. If the YAML breaks, Claude Code ignores every key.
 
 **Missing information** that you can't ask about or safely assume gets the marker `[[GAP: what goes here]]`, never a slot or variable that something could fill.
@@ -108,7 +108,7 @@ And a compact table of both scores per dimension.
 
 **4. Usage notes** — every `[[GAP: ...]]` to fill in, and whatever this file says to put here. Skip them if there is nothing to say.
 
-**5. Saving** — if the prompt came from a file and you have file tools, offer to save it. Write only after the user says yes to that offer, exactly the text you showed, to that same file; if the prompt is only part of the file, replace only that part. If the text changes after that, show it and offer again. While a `[[GAP: ...]]` is left, don't save, even after a yes: say that you haven't saved it because of the gaps, and name them.
+**5. Saving** — if the prompt came from a file and you have file tools, offer to save it. Write only after the user says yes to that offer, exactly the text you showed, to that same file; if the prompt is only part of the file, replace only that part. Read the file again first; if it changed since you showed the text, say so instead. If your text changes, show it and offer again. While a `[[GAP: ...]]` is left, don't save, even after a yes: say that you haven't saved it because of the gaps, and name them.
 
 ## Technique Arsenal
 
@@ -180,7 +180,7 @@ Claude uses the description to decide when to apply a skill. If there is none, s
 
 Leave `name` alone; other files may refer to it. If it breaks a limit (64 characters; lowercase letters, numbers and single hyphens; no "anthropic" or "claude"), say so in the usage notes.
 
-For every skill file, the usage notes answer these two questions:
+The usage notes always answer:
 1. **Can it be uploaded to claude.ai?** An upload fails if the frontmatter has any key besides `name`, `description`, `license`, `compatibility`, `metadata` and `allowed-tools`. Name the keys that block it, or say it can.
 2. **Should Claude be able to start it on its own?** If it deploys, releases, sends, deletes or is best started by hand, suggest `disable-model-invocation: true`. That also stops subagents from preloading it and session-scoped scheduled tasks from running it.
 
