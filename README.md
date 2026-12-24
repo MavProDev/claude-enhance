@@ -27,7 +27,7 @@ curl -fsSL https://raw.githubusercontent.com/MavProDev/claude-enhance/master/SKI
   --create-dirs -o ~/.claude/skills/enhance/SKILL.md
 ```
 
-If you installed with the manual command before December 2026, run one of these again. The old command pointed to a branch that doesn't exist and saved an error page instead of the skill.
+If you installed with the manual command before December 24, 2026, run one of these again. The old command pointed to a branch that doesn't exist and saved an error page instead of the skill.
 
 ## Usage
 
@@ -51,19 +51,21 @@ The third form (no argument) enhances the most recent prompt in your conversatio
 
 ## Use it everywhere
 
-The commands above install it on one computer. For Cowork, cloud sessions and Claude app chat, put SKILL.md in a folder named `enhance`, zip the folder, and upload it in your claude.ai skill settings. To share it with a team, commit it to your repo as `.claude/skills/enhance/SKILL.md`.
+The commands above install it on one computer. For Cowork, cloud sessions and Claude app chat, put SKILL.md in a folder named `enhance`, zip the folder, and add it on [claude.ai/plugins](https://claude.ai/plugins) with "Add", then "Upload plugin". That needs code execution turned on in your claude.ai settings. To share it with a team, commit it to your repo as `.claude/skills/enhance/SKILL.md`.
 
 Where a skill loads depends on how you add it:
 
 | Where you use Claude | Installed on your computer | Added to your claude.ai account | Committed to a repo's `.claude/skills/enhance/` |
 |---|---|---|---|
 | Claude Code in the terminal | yes | yes, when signed in with that account | in that repo |
-| JetBrains, the desktop app's local sessions and scheduled tasks, Remote Control | yes | not verified | in that repo |
-| VS Code | likely, but the docs don't say so directly | yes | not verified |
+| JetBrains (it runs the terminal version) | yes | yes, when signed in with that account | in that repo |
+| The desktop app's local sessions | yes | yes, unless your organization turns it off | in that repo |
+| The desktop app's scheduled tasks, Remote Control | yes | not verified | in that repo |
+| VS Code | likely, but the docs don't say so directly | yes | likely, but the docs don't say so directly |
 | Anthropic-hosted cloud sessions and cloud scheduled tasks | no | yes | yes, in sessions that clone the repo |
 | Cowork and Claude app chat | no | yes | no |
 
-This table comes from the [Claude Code docs](https://code.claude.com/docs/en/skills), read in December 2026. We tested the skill's behavior in Claude Code cloud sessions only, by giving it to agents as a file, not by typing `/enhance` in each app. SKILL.md uses only the settings that the docs say a claude.ai upload accepts.
+This table comes from the Claude Code docs ([skills](https://code.claude.com/docs/en/skills), [desktop](https://code.claude.com/docs/en/desktop), [JetBrains](https://code.claude.com/docs/en/jetbrains)), read in December 2026. We tested the skill's behavior in Claude Code cloud sessions only, by giving it to agents as a file, not by typing `/enhance` in each app. SKILL.md uses only the settings that the docs say a claude.ai upload accepts.
 
 Some steps need tools that not every app has. Without file tools, Enhance can't read or save files. Without subagents, it doesn't offer verify.
 
@@ -78,12 +80,14 @@ Verify runs your original prompt and the new one on the same test inputs, so you
 
 ## What the test can't tell you
 
+- **It can't say version 2 is as good as version 1 in every case.** It says we found no large drop.
+- **It probably couldn't have shown "better", even if that were true.** 8 prompts are too few.
 - **It didn't show that rewriting improves answers.** The original prompts already got every test question right, so the test could show harm but not improvement.
 - **It can miss rare problems,** such as something that goes wrong in 1 of 10 rewrites of one kind of file.
 - **It covers 8 prompts and one model.** It says nothing about prompts unlike those, or about other models.
 - **The test prompts are public.** We committed to not reading them while building, but nothing enforced it.
 
-The [full method](evals/results/2.0.0-2026-12-24/METHOD.md) has the rest.
+The [full method](evals/results/2.0.0-2026-12-24/METHOD.md) has the details, and the [test plan](evals/PREREG.md) has the full list of limits.
 
 ## Limits
 
@@ -96,30 +100,32 @@ The [full method](evals/results/2.0.0-2026-12-24/METHOD.md) has the rest.
 
 ## Upgrading from 1.x
 
-To get 2.0.0, run the install command again. Nothing updates by itself.
+To get 2.0.0, run the install command again. Nothing updates by itself. If you uploaded Enhance to claude.ai or committed it to a repo, replace that copy too.
 
 What changed:
 
 - **Files:** Enhance offers to save the new version, and writes only after you say yes. It won't save while something is still missing.
 - **Missing information** is marked `[[GAP: ...]]`, not with a TODO comment.
-- **In the middle of a larger task** ("improve this prompt, then deploy it"), it doesn't stop to ask questions. It states its assumptions, shows you the text before any file changes, and ends with "Say 'go ahead' and I'll apply it and carry on." In an unattended run, such as a scheduled task, nobody can answer, so the task carries on with the new text and may write it to your files.
+- **In the middle of a larger task** ("improve this prompt, then deploy it"), it doesn't stop to ask questions. It states its assumptions, shows you the text before any file changes, and ends with "Say 'go ahead' and I'll apply it and carry on." In an unattended run, such as a scheduled task, nobody can answer, so the task carries on with the new text and may write it to your files, even if a `[[GAP: ...]]` is left in it.
 - **`/enhance` alone** tells you which prompt it picked, and no longer picks a code block.
 - **The score** is a whole number, labelled as an estimate, with a reason for each part.
 - **New parts:** test inputs with every non-trivial prompt, and the optional verify, which uses extra usage.
 - **Smaller edits:** a prompt that is already strong gets a few small changes, and a one-line request stays plain text.
 
-To go back to version 1:
+To go back to version 1, in a Mac or Linux shell:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/MavProDev/claude-enhance/a32d304/SKILL.md \
   --create-dirs -o ~/.claude/skills/enhance/SKILL.md
 ```
 
+On Windows, save [version 1's SKILL.md](https://raw.githubusercontent.com/MavProDev/claude-enhance/a32d304/SKILL.md) over `.claude\skills\enhance\SKILL.md` in your user folder. To upload version 1 to claude.ai, first delete its `argument-hint` line, which an upload rejects.
+
 The full list is in the [changelog](CHANGELOG.md).
 
 ## Related tools in Claude Code
 
-- `/doctor prompt-audit` checks all of a repo's instruction files and skills for outdated or conflicting instructions.
+- `/doctor prompt-audit` checks the instruction files and skills in your repo and in `~/.claude/` for outdated or conflicting instructions. It needs Claude Code 2.1.283 or later.
 - `/claude-api prompt-audit` and `/claude-api build-eval` are for prompts inside an app built on the Claude API.
 
 Enhance works on one prompt or file at a time, including text you paste.

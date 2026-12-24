@@ -10,14 +10,15 @@ Resumable record. If you are a fresh session, read "How to resume" at the bottom
 | 2 Research | done 2026-12-23; format gaps listed below | `audit/02-RESEARCH.md` |
 | 3 Plan | **approved 2026-12-23** (rev 5 + orchestrator rulings 1–8); rev 6 applies the rulings | `audit/03-PLAN.md`, `audit/04-REVIEW-RESPONSE.md` |
 | 4 Build | in progress 2026-12-23: PR-0 open (#2, owner merge pending, enhance-D7); `next` = 4fc3f3c (squash of PR #1, enhance-D8); PR-A draft #4 (checks, CI, extractor, assertions, graders, 28 dev fixtures, draft PREREG, cost probe done; lean eval approved (enhance-D11), Design A built (enhance-D12 approved); PREREG and harness approved at eb9420f; sanity run, v1 on dev and v1 trigger calls done 2026-12-24); PR-A merged into `next` as e017633 on the orchestrator's go; PR-B merged as e4c65d1; PR-C1 merged as b16cf34; PR-C2 merged as 0a093b3; PR-C3 merged as 4c240e2; PR-D merged as 4ae51b2; PR-E merged as 658f373; release candidate passed on dev (#11); **next: the held-out gate, in a fresh session** | PRs #2, #4 to #11 |
-| 5 Prove/release | **gate passed at stage 1, 2026-12-24**; verdict sent to the orchestrator; next: METHOD.md and README once it replies | "Gate record" below, branch `gate/heldout` |
-| 6 ClaudeSuite sync | not started | — |
+| 5 Prove/release | **gate passed at stage 1, 2026-12-24**; METHOD.md and README written (#12); release review pass 1 done, pass 2 running; next: merge #12 into `next`, then PR-F and the release Decisions message | "Gate record" and "Release review" below |
+| 6 ClaudeSuite sync | draft PR open 2026-12-24 (ClaudeSuite #3, branch `enhance-2-site`); the CLI doesn't change, so nothing to publish | merge after the release |
 
 ## Open PRs
 
 | Branch | Base | PR | CI | Review | Next step |
 |---|---|---|---|---|---|
-| `fix/readme-install-url` | `master` | #2 (PR-0) | none (no CI on master) | one-line, tested | owner merge (enhance-D7); then merge `master` into `next` |
+| `fix/readme-install-url` | `master` | #2 (PR-0) | none (no CI on master) | one-line, tested | merged 2026-12-23 as 8a071f2; reaches `next` through #12 |
+| `gate/heldout` | `next` | #12 | green | release review | merge after pass 2 |
 | `pr-a/harness-next` | `next` | #4 (PR-A) | `unit`, `models` green; `skill`, `readme` red as planned | reviewed | merged 2026-12-24 as e017633; kept |
 | `pr-b/facts` | `next` | #5 (PR-B) | green | two reviews | merged 2026-12-24 as e4c65d1; kept |
 | `pr-c1/arsenal` | `next` | #6 (PR-C1) | green | one review | merged 2026-12-24 as b16cf34; kept |
@@ -47,7 +48,7 @@ Resumable record. If you are a fresh session, read "How to resume" at the bottom
 - **Merges.** I merge PR-A…E into `next`. PR-A merges with CI red in exactly the expected way, and only after the orchestrator reviews its PREREG and harness. PR-B onward merges with CI green. The owner merges PR-0 and PR-F, with a merge commit (ruling 1, clarification 1).
 - **ClaudeSuite sync** is now mine (Phase 6), done by PR. Rev 5 had it as recommendations only.
 - **Legacy tag:** n/a. The owner chose the commit-SHA pin (ruling 5, clarification 2).
-- **No self check-ins.** `trig_01CSg9s7JPu7fmu8wdUM6aSc` was deleted on 2026-12-23 at the orchestrator's request. The earlier 05:04 check had already fired.
+- **No self check-ins.** The one scheduled check was deleted on 2026-12-23 at the orchestrator's request. The earlier 05:04 check had already fired.
 
 ## Decisions after rev 6 (orchestrator direction or relayed owner words, 2026-12-23)
 
@@ -61,7 +62,7 @@ Resumable record. If you are a fresh session, read "How to resume" at the bottom
 
 - 2026-12-23: "Audit & analyze then once you're happy with it yes" (plan approval route).
 - 2026-12-23: "Ill take your recommendations for all. Do good work and create a solid product without overengineering."
-- The orchestrator relayed rulings 1–8 (message event `d08a3e6d-c16b-4f11-93a3-59ab6ba2f3bc`):
+- The orchestrator relayed rulings 1–8:
   - enhance-D1: model-invocable with the no-answer fallback.
   - enhance-D2: human rating dropped.
   - enhance-D3: trimmed option made safe; report if over ≈1,750.
@@ -92,15 +93,9 @@ Five plan review rounds. Every finding and its disposition is in `audit/04-REVIE
 - Met through enhance-D10 (a): PR-B, PR-C3 and PR-E items in the plan.
 - The orchestrator's A5 corrections are folded in (commit 5db22ca). README and site copy follow A5's "Revised reach table".
 
-## Prompt delivery (current build, session `session_01JVdCbV3JWwGDHftBaSkjaL`)
+## Prompt delivery
 
-| Message | Event id |
-|---|---|
-| Kickoff + How to resume | `6062699a-c5af-4c94-bc6d-19195d695656` |
-| Part 1/2 (sha256 f6b0dc58…) | `3910a7b1-e043-470a-b990-dea22a53ea39` |
-| Part 2/2 | `b57453aa-a62f-4cb5-be20-b52b3346f9db` |
-
-This build supersedes the one delivered to `session_01JVdCbUbt4Fhg8ovGRvJRtz`. Recover the text with `get_event`, never from memory. Rulings 1–8 are still in that older session, event `d08a3e6d-c16b-4f11-93a3-59ab6ba2f3bc`.
+The program prompt was delivered by message in two parts. The orchestrator holds the session and event ids and gives them to a continuation session. Recover the text with `get_event`, never from memory. (The ids were removed here on 2026-12-24, before the public release.)
 
 ## Key facts established
 
@@ -120,7 +115,7 @@ This build supersedes the one delivered to `session_01JVdCbUbt4Fhg8ovGRvJRtz`. R
 - Custom agent files added mid-session don't load in this session.
 - The main session can spawn a leaf and resume it with SendMessage (pass).
 - A general-purpose leaf costs ≈94k subagent tokens per call. The project leaves load at session start and cost far less: 13,566 (rewrite, question turn) and 8,660 (task).
-- `git push` of a new branch whose tip is a32d304 is refused (GH007, private author email). The proxy refuses API ref creation.
+- `git push` of a new branch whose tip is a32d304 is refused (GH007). The proxy refuses API ref creation.
 
 ## Environment and network
 
@@ -346,6 +341,24 @@ This build supersedes the one delivered to `session_01JVdCbUbt4Fhg8ovGRvJRtz`. R
 - `evals/results/gate.json` is committed on this branch so it can't be lost. METHOD.md and the README block must join it before a PR is opened, or CI fails.
 - PR-0 (#2) is merged into `master` (8a071f2, reported by the orchestrator). Bring `master` into `next` in the release steps.
 
+## Release review (2026-12-24)
+
+Four reviewers read `origin/master...f06cd8d`: `audit/reviews/release-*.md`. Nothing HIGH. What became of each finding:
+
+| Findings | Outcome |
+|---|---|
+| I1 to I7, RC-1 to RC-11, S1, S3 (the pointer), S4, P1, P2, C1, C4, C5, C6 | fixed in PR #12; S4's SKILL.md part is a note for a later version |
+| P3 | recorded as a deviation in METHOD.md; the review ran the suite on Python 3.11, 3.12 and 3.13 |
+| S2 (transcript ids in the token ledgers) | kept: opaque ids that open nothing, written by the harness |
+| S5 ("Generated by" lines GitHub shows on PR descriptions) | owner action, already reported |
+| C2, C3, C7 | follow-ups below |
+
+**Follow-ups for a later version**
+- **Before a 2.0.1 that changes SKILL.md (C2):** decide the route. CI wants a new gate result for any new SKILL.md, and the harness allows each version one run on this sealed set. README and changelog fixes aren't affected.
+- Check the README's headline and METHOD.md's links by machine (C3), and pin the hashes of all the eval code (C7).
+- SKILL.md: what an unattended task does with a text that still has a gap; a JSON example inside a `{name}` template.
+- Plugin packaging (enhance-D10).
+
 ## How to resume
 
 Send a new session this first message:
@@ -353,7 +366,7 @@ Send a new session this first message:
 > ultracode. Resume the Enhance modernization (tool 1 of 7) as a continuation session. Your one job is the held-out release test ("the gate"), then the steps after it.
 >
 > 1. In `/home/user/claude-enhance`, run `git checkout -B next origin/next` and then, before any other git command, `python3 -I evals/seal.py clean`: a plain clone or fetch brings in held-out text you must not see. If the clone is missing: `git clone --single-branch --no-tags -b next https://github.com/MavProDev/claude-enhance`, and run the same `clean`. Then `git pull --ff-only`. Set `git config user.name MavProDev` and `git config user.email 253381753+MavProDev@users.noreply.github.com`.
-> 2. Read, in order: `audit/00-HANDOFF.md` from "Release candidate on dev" to the end; `evals/PREREG.md` in full; the docstrings of `evals/run.py`, `evals/gate.py` and `evals/seal.py`; `audit/reviews/dev-check-disputes.md`. Recover the program prompt with `get_event` on session `session_01JVdCbV3JWwGDHftBaSkjaL` for the event ids under "Prompt delivery"; never from memory. You need its sections 1, 2, 5, 6 (Phases 5 to 7), 7 and 12.
+> 2. Read, in order: `audit/00-HANDOFF.md` from "Release candidate on dev" to the end; `evals/PREREG.md` in full; the docstrings of `evals/run.py`, `evals/gate.py` and `evals/seal.py`; `audit/reviews/dev-check-disputes.md`. Recover the program prompt with `get_event` with the session and event ids the orchestrator gives; never from memory. You need its sections 1, 2, 5, 6 (Phases 5 to 7), 7 and 12.
 > 3. Check all of this, and stop with a Status if anything differs:
 >    - `git show 658f373ed567c875bf55d2cb011289c9b2449d56:SKILL.md | sha256sum` and `sha256sum SKILL.md` both give `aec320d6a59be3a699ff8f1c98daff366d61556153a07ea217c0067eaa3d73b0`;
 >    - `git diff --stat eb9420f HEAD -- evals/run.py evals/gate.py evals/stats.py evals/harness.py evals/assertions.py evals/graders.py evals/records.py evals/seal.py evals/trigger.py evals/runner.workflow.js evals/PREREG.md evals/fixtures evals/heldout/SPEC.md evals/heldout/MANIFEST.sha256 evals/heldout/SEALED_COMMIT evals/heldout/SOFT_CHECKS.json .claude` shows nothing (`evals/budget.json` changed once, enhance-D13);
@@ -362,4 +375,4 @@ Send a new session this first message:
 >    - `python3 -I -m unittest discover -s tests` passes.
 > 4. Send the orchestrator a start Status with those results, and **wait for its confirmation before any counted run** (it checks that you run on the same model and effort as the build session). Don't write a model name anywhere in the repo.
 > 5. Follow "The gate, step by step" in `audit/00-HANDOFF.md` exactly.
-> 6. Report only to the orchestrator `session_01JVdCbVA16KRpADh2xeJtnM` with `send_message`. The owner's rules apply: no model names or IDs in repo files, commits or PRs; no AI trailers or "Generated with" footers; draft PRs only; nothing merges into `master` from a session.
+> 6. Report only to the orchestrator (it gives its session id) with `send_message`. The owner's rules apply: no model names or IDs in repo files, commits or PRs; no AI trailers or "Generated with" footers; draft PRs only; nothing merges into `master` from a session.
