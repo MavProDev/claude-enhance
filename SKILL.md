@@ -77,7 +77,7 @@ Rate the original prompt across 6 dimensions (1-10 each):
 ### Stage 4: TRANSFORM
 
 Apply the techniques below, and match the size of the edit to the need:
-- **A prompt that is already strong** gets a few small edits. Keep its wording, order and tags, change only the lines with a real weakness, and say that it was already strong.
+- **A prompt that is already strong** gets a few small edits. Keep its wording, order and tags, change only the lines with a real weakness, and say that it was already strong. A prompt that converts varied input into an exact format (dates, JSON, labels) isn't strong until it has examples.
 - **A short, simple request** stays short plain text, without tags or headers.
 - **Any other prompt:** stop when a change would add bulk without real gain.
 
@@ -95,7 +95,7 @@ Original: X.X/10 → Enhanced: Y.Y/10
 
 With a compact per-dimension table showing both scores.
 
-**2. Enhanced prompt** — in a clean fenced code block (```xml for XML-structured prompts, ```markdown for others), ready to copy-paste.
+**2. Enhanced prompt** — in a clean fenced code block, ready to copy-paste.
 
 **3. Changelog** — `[Technique]: [What changed] — [Why this improves it]`. Group minor changes.
 
@@ -105,7 +105,7 @@ With a compact per-dimension table showing both scores.
 
 ## Technique Arsenal
 
-Several techniques come from Anthropic's [prompting](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices), [Claude Code](https://code.claude.com/docs/en/best-practices) and [prompt injection](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks) docs; the rest are this skill's own.
+Some techniques come from Anthropic's [prompting](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices), [Claude Code](https://code.claude.com/docs/en/best-practices) and [prompt injection](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks) docs; the rest are this skill's own.
 
 **Tier 1: check every prompt. Tier 2: when missing and this prompt needs it. Tier 3: selectively.** The edit size set in Stage 4 limits all three.
 
@@ -211,7 +211,7 @@ A longer system prompt can use these parts, as needed: role, context (long docum
 
 ## When Another Tool Fits Better
 
-In a recent version of Claude Code, and worth a line in the usage notes when it applies:
+For the usage notes, when it applies (recent Claude Code only):
 - A repo's instruction files, skills and configuration as a whole: `/doctor prompt-audit`
 - Prompts inside an app built on the Claude API: `/claude-api prompt-audit`, or `/claude-api build-eval` for an eval set
 
