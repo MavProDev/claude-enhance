@@ -3,34 +3,34 @@ L-2,tests/legacy/skill-v1.md:2,name: enhance,kept,SKILL.md#frontmatter,install p
 L-3-7,tests/legacy/skill-v1.md:3-7,"Transform any prompt into a maximally effective, Claude-optimized version.",kept,SKILL.md#frontmatter,"rewritten in third person without superlatives (A4, P6); every trigger verb stays"
 L-8,tests/legacy/skill-v1.md:8,argument-hint:,dropped,dropped,"not an Agent Skills key, so claude.ai upload rejects the file; the usage forms are listed in Input Handling"
 L-13,tests/legacy/skill-v1.md:13,Take any prompt and transform it,kept,SKILL.md#/enhance — The Prompt Alchemist,superlatives removed (P6)
-L-17-21,tests/legacy/skill-v1.md:17-21,Accept prompts in any of these forms,kept,SKILL.md#Input Handling,unchanged
-L-23,tests/legacy/skill-v1.md:23,"If input looks like a file path, read it.",kept,SKILL.md#Input Handling,unchanged
-L-27,tests/legacy/skill-v1.md:27,Follow these 5 stages in order.,kept,SKILL.md#The Pipeline,unchanged
-L-31-36,tests/legacy/skill-v1.md:31-36,Core intent,kept,SKILL.md#Stage 1: ANALYZE,unchanged
-L-40-46,tests/legacy/skill-v1.md:40-46,2-5 targeted questions,kept,SKILL.md#Stage 2: ASK,unchanged
+L-17-21,tests/legacy/skill-v1.md:17-21,Accept prompts in any of these forms,kept,SKILL.md#Input Handling,shortened; same rule
+L-23,tests/legacy/skill-v1.md:23,"If input looks like a file path, read it.",kept,SKILL.md#Input Handling,shortened; same rule
+L-27,tests/legacy/skill-v1.md:27,Follow these 5 stages in order.,kept,SKILL.md#The Pipeline,shortened; same rule
+L-31-36,tests/legacy/skill-v1.md:31-36,Core intent,kept,SKILL.md#Stage 1: ANALYZE,shortened; same rule
+L-40-46,tests/legacy/skill-v1.md:40-46,2-5 targeted questions,kept,SKILL.md#Stage 2: ASK,shortened; same rule
 L-48,tests/legacy/skill-v1.md:48,Skip this stage ONLY if,kept,SKILL.md#Stage 2: ASK,capitals removed (G1)
 L-50,tests/legacy/skill-v1.md:50,Wait for the user's answers,kept,SKILL.md#Stage 2: ASK,unchanged
 L-54-63,tests/legacy/skill-v1.md:54-63,Rate the original prompt across 6 dimensions,kept,SKILL.md#Stage 3: SCORE THE ORIGINAL,"table marked as design weights, not facts; two rows no longer reward XML by itself (A5, G7)"
 L-65,tests/legacy/skill-v1.md:65,"weighted average, one decimal place",kept,SKILL.md#Stage 3: SCORE THE ORIGINAL,unchanged
-L-69,tests/legacy/skill-v1.md:69,Apply techniques from the Arsenal below in priority order.,kept,SKILL.md#Stage 4: TRANSFORM,unchanged
-L-71,tests/legacy/skill-v1.md:71,re-score using the same 6 dimensions,kept,SKILL.md#Stage 4: TRANSFORM,unchanged
+L-69,tests/legacy/skill-v1.md:69,Apply techniques from the Arsenal below in priority order.,kept,SKILL.md#Stage 4: TRANSFORM,shortened; same rule
+L-71,tests/legacy/skill-v1.md:71,re-score using the same 6 dimensions,kept,SKILL.md#Stage 4: TRANSFORM,shortened; same rule
 L-75-83,tests/legacy/skill-v1.md:75-83,Score comparison,kept,SKILL.md#Stage 5: DELIVER,unchanged
 L-85,tests/legacy/skill-v1.md:85,in a clean fenced code block,kept,SKILL.md#Stage 5: DELIVER,"gaps are now marked [[GAP: ...]], which can't be mistaken for a live slot (U4)"
-L-87,tests/legacy/skill-v1.md:87,what changed and why,kept,SKILL.md#Stage 5: DELIVER,unchanged
-L-89,tests/legacy/skill-v1.md:89,only if needed,kept,SKILL.md#Stage 5: DELIVER,unchanged
+L-87,tests/legacy/skill-v1.md:87,what changed and why,kept,SKILL.md#Stage 5: DELIVER,shortened; same rule
+L-89,tests/legacy/skill-v1.md:89,only if needed,kept,SKILL.md#Stage 5: DELIVER,shortened; same rule
 L-95,tests/legacy/skill-v1.md:95,Apply in tier order.,kept,SKILL.md#Technique Arsenal,"Tier 1 is checked, not always applied; the size rule in Stage 4 limits all tiers (G7)"
 L-99,tests/legacy/skill-v1.md:99,"These are empirically validated, highest-impact techniques.",dropped,dropped,no evidence for it (P6)
 L-101a,tests/legacy/skill-v1.md:101,Wrap semantically distinct content in descriptive tags,moved,SKILL.md#Tier 2 — Apply When Missing,"only when a prompt mixes several kinds of content (F1, G7)"
 L-101b,tests/legacy/skill-v1.md:101,Single highest-impact formatting technique for Claude — reduces factual errors by 37%,dropped,dropped,no source found (F1)
 L-103,tests/legacy/skill-v1.md:103,Add WHY for every non-obvious rule.,kept,SKILL.md#Tier 1 — Check Every Prompt,comparison claims reworded to what the docs say; extended to never and always rules (R4)
-L-105a,tests/legacy/skill-v1.md:105,Define what the output looks like.,kept,SKILL.md#Tier 1 — Check Every Prompt,unchanged
+L-105a,tests/legacy/skill-v1.md:105,Define what the output looks like.,kept,SKILL.md#Tier 1 — Check Every Prompt,shortened; same rule
 L-105b,tests/legacy/skill-v1.md:105,Compliance improves vs request framing,dropped,dropped,no source found (F8)
 L-107a,tests/legacy/skill-v1.md:107,"Move all background, reference material, and setup ABOVE the task/question.",moved,SKILL.md#Tier 2 — Apply When Missing,"limited to long inputs, where it was measured (F3)"
 L-107b,tests/legacy/skill-v1.md:107,"Structure: context first, then constraints, then the actual task, then output format.",dropped,dropped,"a fixed order for every prompt has no source (F3, F7)"
 L-109a,tests/legacy/skill-v1.md:109,Analyze X before responding,moved,SKILL.md#Tier 3 — Apply Selectively,nudges only replace a list of thinking steps; the docs compare only those two (G3)
 L-109b,tests/legacy/skill-v1.md:109,"Nudge thinking, don't micromanage it.",dropped,dropped,says the same as the rule before it
 L-111,tests/legacy/skill-v1.md:111,Rewrite negative instructions into positive equivalents.,moved,SKILL.md#Tier 2 — Apply When Missing,"now Format Steering: limited to format, which is what the docs cover; the content example is dropped, and a hard ban is kept (G6)"
-L-115,tests/legacy/skill-v1.md:115,"Define what ""good"" looks like.",kept,SKILL.md#Tier 2 — Apply When Missing,unchanged
+L-115,tests/legacy/skill-v1.md:115,"Define what ""good"" looks like.",kept,SKILL.md#Tier 2 — Apply When Missing,shortened; same rule
 L-117a,tests/legacy/skill-v1.md:117,"List 3-5 specific failure behaviors to avoid, WITH why.",kept,SKILL.md#Tier 2 — Apply When Missing,capitals removed (G1)
 L-117b,tests/legacy/skill-v1.md:117,This gives Claude explicit permission to override its default agreeableness.,dropped,dropped,no source found (F10)
 L-119a,tests/legacy/skill-v1.md:119,say so and explain what information would increase certainty rather than guessing,kept,SKILL.md#Tier 2 — Apply When Missing,"now also allows ""I don't know"""
@@ -45,38 +45,38 @@ L-129b,tests/legacy/skill-v1.md:129,explicit task descriptions often outperform 
 L-131,tests/legacy/skill-v1.md:131,"In scope: X, Y. Out of scope: Z.",kept,SKILL.md#Tier 3 — Apply Selectively,unsourced effect removed
 L-133,tests/legacy/skill-v1.md:133,When tone or complexity calibration genuinely matters.,kept,SKILL.md#Tier 3 — Apply Selectively,unsourced effect removed
 L-139,tests/legacy/skill-v1.md:139,These are research-backed anti-patterns.,dropped,dropped,no evidence for it (P6)
-L-141,tests/legacy/skill-v1.md:141,Don't pad with filler,kept,SKILL.md#What NOT To Do,unchanged
-L-142,tests/legacy/skill-v1.md:142,Don't repeat instructions in different words,kept,SKILL.md#What NOT To Do,unchanged
-L-143,tests/legacy/skill-v1.md:143,Don't add techniques just because they exist,kept,SKILL.md#What NOT To Do,capitals removed (G1)
+L-141,tests/legacy/skill-v1.md:141,Don't pad with filler,kept,SKILL.md#What NOT To Do,shortened; same rule
+L-142,tests/legacy/skill-v1.md:142,Don't repeat instructions in different words,kept,SKILL.md#What NOT To Do,shortened; same rule
+L-143,tests/legacy/skill-v1.md:143,Don't add techniques just because they exist,merged,merged-into:L-95,the tier rule already says it
 L-144,tests/legacy/skill-v1.md:144,Don't over-decompose simple tasks,merged,merged-into:L-123,Task Decomposition already says it
-L-145,tests/legacy/skill-v1.md:145,Don't sanitize the user's voice,kept,SKILL.md#What NOT To Do,unchanged
-L-146,tests/legacy/skill-v1.md:146,Don't add constraints that restrict valid approaches,kept,SKILL.md#What NOT To Do,unchanged
+L-145,tests/legacy/skill-v1.md:145,Don't sanitize the user's voice,kept,SKILL.md#What NOT To Do,shortened; same rule
+L-146,tests/legacy/skill-v1.md:146,Don't add constraints that restrict valid approaches,kept,SKILL.md#What NOT To Do,shortened; same rule
 L-147,tests/legacy/skill-v1.md:147,Don't add examples to advanced reasoning tasks,dropped,dropped,the docs recommend worked examples for reasoning (F5)
-L-148a,tests/legacy/skill-v1.md:148,place rules at the specific points where they matter,kept,SKILL.md#What NOT To Do,unchanged
+L-148a,tests/legacy/skill-v1.md:148,place rules at the specific points where they matter,merged,merged-into:L-117a,that technique says where to put them
 L-148b,tests/legacy/skill-v1.md:148,positioned rules outperform global ones,dropped,dropped,no source found (F9)
-L-154,tests/legacy/skill-v1.md:154,When the input has YAML frontmatter,kept,SKILL.md#Skill File Enhancements,unchanged
+L-154,tests/legacy/skill-v1.md:154,When the input has YAML frontmatter,kept,SKILL.md#Skill File Enhancements,shortened; same rule
 L-158,tests/legacy/skill-v1.md:158,The `description` is the ONLY thing Claude reads at startup,kept,SKILL.md#Description Field (Highest Priority),corrected: the name is loaded too (F12)
 L-160-161,tests/legacy/skill-v1.md:160-161,Stay under 250 characters,kept,SKILL.md#Description Field (Highest Priority),wrong limit replaced by the current ones (F4)
 L-162,tests/legacy/skill-v1.md:162,Front-load the key use case,kept,SKILL.md#Description Field (Highest Priority),"""first 20 words matter most"" is now advice, not a fact"
-L-163,tests/legacy/skill-v1.md:163,"Third person, declarative voice",kept,SKILL.md#Description Field (Highest Priority),unchanged
-L-164,tests/legacy/skill-v1.md:164,Include specific trigger phrases,kept,SKILL.md#Description Field (Highest Priority),unchanged
+L-163,tests/legacy/skill-v1.md:163,"Third person, declarative voice",kept,SKILL.md#Description Field (Highest Priority),shortened; same rule
+L-164,tests/legacy/skill-v1.md:164,Include specific trigger phrases,kept,SKILL.md#Description Field (Highest Priority),shortened; same rule
 L-165,tests/legacy/skill-v1.md:165,Sound confidently useful,kept,SKILL.md#Description Field (Highest Priority),now: state plainly what it does; the example no longer claims proof (P6)
-L-166,tests/legacy/skill-v1.md:166,Mention the deliverable,kept,SKILL.md#Description Field (Highest Priority),unchanged
-L-170,tests/legacy/skill-v1.md:170,Challenge every token,kept,SKILL.md#Body Optimization,unchanged
+L-166,tests/legacy/skill-v1.md:166,Mention the deliverable,kept,SKILL.md#Description Field (Highest Priority),shortened; same rule
+L-170,tests/legacy/skill-v1.md:170,Challenge every token,kept,SKILL.md#Body Optimization,shortened; same rule
 L-171,tests/legacy/skill-v1.md:171,Keep under 500 lines,kept,SKILL.md#Body Optimization,its source is linked and in evals/claims.csv
 L-172,tests/legacy/skill-v1.md:172,The most valuable section in any skill is the **Gotchas**,kept,SKILL.md#Body Optimization,"now advice, not a ranking: its source couldn't be read (F13)"
 L-178,tests/legacy/skill-v1.md:178,When the input is a system prompt,kept,SKILL.md#System Prompt Enhancements,"""highest leverage prompt type"" removed: no source"
 L-182,tests/legacy/skill-v1.md:182,Restructure to this priority hierarchy (higher overrides lower on conflict):,dropped,dropped,no source for a priority order (F7)
-L-184,tests/legacy/skill-v1.md:184,identity and expertise framing,moved,SKILL.md#Suggested Organization,one item of an optional layout
-L-185,tests/legacy/skill-v1.md:185,hard rules that override everything below,moved,SKILL.md#Suggested Organization,one item of an optional layout; the override claim is gone (F7)
-L-186,tests/legacy/skill-v1.md:186,how to use available tools,moved,SKILL.md#Suggested Organization,one item of an optional layout
-L-187,tests/legacy/skill-v1.md:187,output shape and structure,moved,SKILL.md#Suggested Organization,one item of an optional layout
-L-188,tests/legacy/skill-v1.md:188,task-specific guidance,moved,SKILL.md#Suggested Organization,one item of an optional layout
-L-189,tests/legacy/skill-v1.md:189,background information,moved,SKILL.md#Suggested Organization,moved near the top; long documents go first (F7)
+L-184,tests/legacy/skill-v1.md:184,identity and expertise framing,moved,SKILL.md#System Prompt Enhancements,one item of an optional layout
+L-185,tests/legacy/skill-v1.md:185,hard rules that override everything below,moved,SKILL.md#System Prompt Enhancements,one item of an optional layout; the override claim is gone (F7)
+L-186,tests/legacy/skill-v1.md:186,how to use available tools,moved,SKILL.md#System Prompt Enhancements,one item of an optional layout
+L-187,tests/legacy/skill-v1.md:187,output shape and structure,moved,SKILL.md#System Prompt Enhancements,one item of an optional layout
+L-188,tests/legacy/skill-v1.md:188,task-specific guidance,moved,SKILL.md#System Prompt Enhancements,one item of an optional layout
+L-189,tests/legacy/skill-v1.md:189,background information,moved,SKILL.md#System Prompt Enhancements,moved near the top; long documents go first (F7)
 L-190,tests/legacy/skill-v1.md:190,the actual user query (lowest priority),dropped,dropped,the user's message isn't part of a system prompt
-L-194,tests/legacy/skill-v1.md:194,Apply where missing:,kept,SKILL.md#System Prompt Patterns,unchanged
+L-194,tests/legacy/skill-v1.md:194,Apply where missing:,dropped,dropped,lead-in of a list whose items were merged or dropped
 L-195,tests/legacy/skill-v1.md:195,"When confidence is below 80%, say so",merged,merged-into:L-119a,"one rule for uncertainty, without the threshold (F11)"
-L-196,tests/legacy/skill-v1.md:196,Autonomy budget,kept,SKILL.md#System Prompt Patterns,unchanged
+L-196,tests/legacy/skill-v1.md:196,Autonomy budget,dropped,dropped,"it told the model to write new permissions into a prompt without knowing which are safe (PR-C2 review, S3)"
 L-197,tests/legacy/skill-v1.md:197,Never speculate about code/data you haven't read,merged,merged-into:L-117a,the same rule is that technique's example
 L-198,tests/legacy/skill-v1.md:198,Every rule must include WHY,merged,merged-into:L-103,"now Rules With Scope and Reason, for every kind of prompt"
-L-204-206,tests/legacy/skill-v1.md:204-206,if you showed it to a smart colleague,kept,SKILL.md#The Colleague Test,unchanged
+L-204-206,tests/legacy/skill-v1.md:204-206,if you showed it to a smart colleague,kept,SKILL.md#The Colleague Test,shortened; same rule
