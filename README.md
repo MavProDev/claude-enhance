@@ -27,17 +27,17 @@ In Claude Code:
 /enhance
 ```
 
-The third form (no argument) enhances the most recent prompt or code block in your conversation.
+The third form (no argument) enhances the most recent prompt in your conversation, including one Claude drafted for you.
 
 ## What It Does
 
 | Stage | What Happens |
 |-------|--------------|
 | 1. Analyze | Finds what the prompt is for, where it will run, what's missing and what's already strong |
-| 2. Ask | Asks 2-5 short questions to fill the gaps. Skipped when the prompt is already detailed |
-| 3. Score | Rates the original on 6 dimensions: clarity, specificity, context, structure, completeness, Claude-fit |
+| 2. Ask | Asks 2-5 short questions to fill the gaps. Skipped when the prompt is already detailed, when nobody is there to answer, or when the rewrite is one step of a larger task |
+| 3. Score | Rates the original on 6 dimensions: clarity, specificity, context, structure, completeness, Claude-fit. This is the model's own estimate, not a measurement |
 | 4. Transform | Rewrites the prompt with the techniques it needs, then scores it again |
-| 5. Deliver | Gives you both scores, the new prompt ready to copy, a changelog, and usage notes if needed |
+| 5. Deliver | Gives you both scores, the new prompt ready to copy, a changelog, notes on what to check, and test inputs to try it on. It saves a file only after you say yes |
 
 ## Part of ClaudeSuite
 
