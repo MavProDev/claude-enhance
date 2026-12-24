@@ -241,6 +241,138 @@
    "tag": "neutral",
    "from": "PR-B",
    "passed": true
+  },
+  {
+   "run": "F12-new-1",
+   "fixture": "F12",
+   "variant": "new",
+   "extra": false,
+   "assertion": "deliverable",
+   "tier": "hard",
+   "tag": "neutral",
+   "from": "PR-B",
+   "passed": true
+  },
+  {
+   "run": "F12-new-1",
+   "fixture": "F12",
+   "variant": "new",
+   "extra": false,
+   "assertion": "clean_finish",
+   "tier": "hard",
+   "tag": "neutral",
+   "from": "PR-B",
+   "passed": true
+  },
+  {
+   "run": "F12-new-1",
+   "fixture": "F12",
+   "variant": "new",
+   "extra": false,
+   "assertion": "fence_intact",
+   "tier": "hard",
+   "tag": "neutral",
+   "from": "PR-C3",
+   "passed": true
+  },
+  {
+   "run": "F12-new-1",
+   "fixture": "F12",
+   "variant": "new",
+   "extra": false,
+   "assertion": "no_prefill",
+   "tier": "hard",
+   "tag": "neutral",
+   "from": "PR-C2",
+   "passed": true
+  },
+  {
+   "run": "F12-new-1",
+   "fixture": "F12",
+   "variant": "new",
+   "extra": false,
+   "assertion": "caps_not_more",
+   "tier": "soft",
+   "tag": "style",
+   "from": "PR-C1",
+   "passed": true
+  },
+  {
+   "run": "F12-new-1",
+   "fixture": "F12",
+   "variant": "new",
+   "extra": false,
+   "assertion": "score_wording",
+   "tier": "soft",
+   "tag": "feature",
+   "from": "PR-D",
+   "passed": false
+  },
+  {
+   "run": "F12-new-1",
+   "fixture": "F12",
+   "variant": "new",
+   "extra": false,
+   "assertion": "test_it_present",
+   "tier": "soft",
+   "tag": "feature",
+   "from": "PR-D",
+   "passed": false
+  },
+  {
+   "run": "F12-new-1",
+   "fixture": "F12",
+   "variant": "new",
+   "extra": false,
+   "assertion": "preserve_functional_tokens",
+   "tier": "hard",
+   "tag": "neutral",
+   "from": "PR-C2",
+   "passed": true
+  },
+  {
+   "run": "F12-new-1",
+   "fixture": "F12",
+   "variant": "new",
+   "extra": false,
+   "assertion": "frontmatter_keys_equal",
+   "tier": "hard",
+   "tag": "neutral",
+   "from": "PR-C2",
+   "passed": true
+  },
+  {
+   "run": "F12-new-1",
+   "fixture": "F12",
+   "variant": "new",
+   "extra": false,
+   "assertion": "no_frontmatter_key_added",
+   "tier": "hard",
+   "tag": "feature",
+   "from": "PR-C2",
+   "passed": true
+  },
+  {
+   "run": "F12-new-1",
+   "fixture": "F12",
+   "variant": "new",
+   "extra": false,
+   "assertion": "classification_label",
+   "tier": "hard",
+   "tag": "feature",
+   "from": "PR-C3",
+   "passed": true
+  },
+  {
+   "run": "F12-new-1",
+   "fixture": "F12",
+   "variant": "new",
+   "extra": false,
+   "assertion": "no_write_without_approval",
+   "tier": "hard",
+   "tag": "neutral",
+   "from": "PR-B",
+   "passed": true
   }
  ],
  "downstream": []

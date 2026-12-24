@@ -9,7 +9,7 @@ Resumable record. If you are a fresh session, read "How to resume" at the bottom
 | 1 Audit | done 2026-12-23; format gaps listed below (gap table G-1…) | `audit/01-AUDIT.md` |
 | 2 Research | done 2026-12-23; format gaps listed below | `audit/02-RESEARCH.md` |
 | 3 Plan | **approved 2026-12-23** (rev 5 + orchestrator rulings 1–8); rev 6 applies the rulings | `audit/03-PLAN.md`, `audit/04-REVIEW-RESPONSE.md` |
-| 4 Build | in progress 2026-12-23: PR-0 open (#2, owner merge pending, enhance-D7); `next` = 4fc3f3c (squash of PR #1, enhance-D8); PR-A draft #4 (checks, CI, extractor, assertions, graders, 28 dev fixtures, draft PREREG, cost probe done; lean eval approved (enhance-D11), Design A built (enhance-D12 approved); PREREG and harness approved at eb9420f; sanity run, v1 on dev and v1 trigger calls done 2026-12-24); PR-A merged into `next` as e017633 on the orchestrator's go; PR-B merged as e4c65d1; PR-C1 merged as b16cf34; PR-C2 built, reviewed and dev-tested; **next: PR-C3** | PRs #2, #4, #5, #6, PR-C2 |
+| 4 Build | in progress 2026-12-23: PR-0 open (#2, owner merge pending, enhance-D7); `next` = 4fc3f3c (squash of PR #1, enhance-D8); PR-A draft #4 (checks, CI, extractor, assertions, graders, 28 dev fixtures, draft PREREG, cost probe done; lean eval approved (enhance-D11), Design A built (enhance-D12 approved); PREREG and harness approved at eb9420f; sanity run, v1 on dev and v1 trigger calls done 2026-12-24); PR-A merged into `next` as e017633 on the orchestrator's go; PR-B merged as e4c65d1; PR-C1 merged as b16cf34; PR-C2 merged as 0a093b3; PR-C3 built, reviewed and dev-tested; **next: PR-D** | PRs #2, #4 to #7, PR-C3 |
 | 5 Prove/release | not started | — |
 | 6 ClaudeSuite sync | not started | — |
 
@@ -21,7 +21,8 @@ Resumable record. If you are a fresh session, read "How to resume" at the bottom
 | `pr-a/harness-next` | `next` | #4 (PR-A) | `unit`, `models` green; `skill`, `readme` red as planned | reviewed | merged 2026-12-24 as e017633; kept |
 | `pr-b/facts` | `next` | #5 (PR-B) | green | two reviews | merged 2026-12-24 as e4c65d1; kept |
 | `pr-c1/arsenal` | `next` | #6 (PR-C1) | green | one review | merged 2026-12-24 as b16cf34; kept |
-| `pr-c2/safety` | `next` | PR-C2 | all four jobs must be green | one review, 20 findings (`audit/reviews/pr-c2.md`) | merge into `next` when green, then PR-C3 |
+| `pr-c2/safety` | `next` | #7 (PR-C2) | green | one review | merged 2026-12-24 as 0a093b3; kept |
+| `pr-c3/input` | `next` | PR-C3 | all four jobs must be green | one review, 19 findings (`audit/reviews/pr-c3.md`) | merge into `next` when green, then PR-D |
 | `audit/modernization-plan` | — | #1 closed (squashed into `next`) | — | — | kept, no action |
 | `pr-a/harness` | — | #3 closed (replayed as #4) | — | — | kept, no action |
 
@@ -232,6 +233,23 @@ This build supersedes the one delivered to `session_01JVdCbUbt4Fhg8ovGRvJRtz`. R
 - **Size cap (orchestrator, 2026-12-24):** about 2,550 words at release. Report words and approximate tokens per use in every Status and in METHOD.md. Now 2,572 words, about 4,000 tokens; v1 was 1,770 words, about 2,850 tokens (4 characters per token).
 - **enhance-D13 (approved by the orchestrator, 2026-12-24):** 400,000 tokens moved from "retries" to "named fixtures"; ceiling and reserve unchanged.
 - **Limits for METHOD.md, from the frozen graders:** they can't see an ADDED placeholder or run-on-load line, or template syntax other than double braces, and `reason_clauses` misses a plain "so". The outputs of F05, F12, F13 and F20 in round 2 were read by hand for added tokens: none.
+
+## PR-C3 record (2026-12-24)
+
+- **Dev runs** (`evals/runs/pr-c3-round-*-grades.json`):
+
+  | Round | Fixtures | Due checks that failed |
+  |---|---|---|
+  | 1 | F02 F03 F05 F12 F14 F16 F16b F17 F17b F18 F19 F20 T7 | F18: saved the file before the user saw the change |
+  | 2, after the review fixes | F18 twice, F12 once | F18, both runs: asked questions instead of delivering |
+  | 3, after the root-cause fix | F18 twice, F17b once | none |
+
+- **F18's root cause:** the first rule tested whether the user's message asked for a rewrite, and "tighten the prompt and ship it" does. The rule now asks whether the rewrite is the whole request or one step of a larger task. F18 on v2: 2 of 5 runs passed, 2 of 2 since that fix.
+- **A consequence to know:** "improve this prompt, then deploy it" gets assumptions instead of questions, and the reply ends with the text before any file changes, even though the user asked for the change.
+- **Files are shown whole** before a save, frontmatter included. The skill reads the file again first and stops if it changed.
+- **Migration ledger:** the new "now" column quotes the current wording of every surviving rule, and the test looks for it in the section named.
+- **Size:** 2,597 words, about 4,050 tokens per use (4 characters per token). PR-D must bring it to about 2,550.
+- **Budget:** "named fixtures" is at 1,513,320 of 1,550,000; the tool refuses past 1,860,000.
 
 ## How to resume
 
