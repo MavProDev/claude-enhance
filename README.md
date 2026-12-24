@@ -37,7 +37,7 @@ The third form (no argument) enhances the most recent prompt in your conversatio
 | 2. Ask | Asks 2-5 short questions to fill the gaps. Skipped when the prompt is already detailed, when nobody is there to answer, or when the rewrite is one step of a larger task |
 | 3. Score | Rates the original on 6 dimensions: clarity, specificity, context, structure, completeness, Claude-fit. This is the model's own estimate, not a measurement |
 | 4. Transform | Rewrites the prompt with the techniques it needs, then scores it again |
-| 5. Deliver | Gives you both scores, the new prompt ready to copy, a changelog, notes on what to check, and test inputs to try it on. It saves a file only after you say yes |
+| 5. Deliver | Gives you both scores, the new prompt ready to copy, a changelog, notes on what to check, and test inputs to try it on. It offers to save a file, and does so only after you say yes |
 
 ## Use it everywhere
 
@@ -47,8 +47,9 @@ Where a skill loads depends on how you add it:
 
 | Where you use Claude | Installed on your computer | Added to your claude.ai account | Committed to a repo's `.claude/skills/enhance/` |
 |---|---|---|---|
-| Claude Code in the terminal, JetBrains, the desktop app's local sessions and scheduled tasks, Remote Control | yes | yes, when signed in with that account | in that repo |
-| VS Code | likely, but the docs don't say | not verified | not verified |
+| Claude Code in the terminal | yes | yes, when signed in with that account | in that repo |
+| JetBrains, the desktop app's local sessions and scheduled tasks, Remote Control | yes | not verified | in that repo |
+| VS Code | likely, but the docs don't say so directly | yes | not verified |
 | Anthropic-hosted cloud sessions and cloud scheduled tasks | no | yes | yes, in sessions that clone the repo |
 | Cowork and Claude app chat | no | yes | no |
 
@@ -81,7 +82,7 @@ What changed:
 
 - **Files:** Enhance offers to save the new version, and writes only after you say yes. It won't save while something is still missing.
 - **Missing information** is marked `[[GAP: ...]]`, not with a TODO comment.
-- **In the middle of a larger task** ("improve this prompt, then deploy it"), it doesn't stop to ask questions. It states its assumptions, shows you the text before any file changes, and ends with "Say 'go ahead' and I'll apply it and carry on."
+- **In the middle of a larger task** ("improve this prompt, then deploy it"), it doesn't stop to ask questions. It states its assumptions, shows you the text before any file changes, and ends with "Say 'go ahead' and I'll apply it and carry on." In an unattended run, such as a scheduled task, nobody can answer, so the task carries on with the new text and may write it to your files.
 - **`/enhance` alone** tells you which prompt it picked, and no longer picks a code block.
 - **The score** is a whole number, labelled as an estimate, with a reason for each part.
 - **New parts:** test inputs with every non-trivial prompt, and the optional verify, which uses extra usage.
