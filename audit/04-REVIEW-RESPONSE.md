@@ -141,7 +141,7 @@ Rejected outright: none. Narrowed: E2 (working directory) and U7 (Explore/Plan) 
 
 ## Round 5 (orchestrator re-check of rev 5 + owner rulings, 2026-12-23)
 
-Relayed in message event `d08a3e6d-c16b-4f11-93a3-59ab6ba2f3bc`. Each ID is handled by a ruling or a grouped item from that message. "Where" points to 03-PLAN rev 6.
+Relayed by message. Each ID is handled by a ruling or a grouped item from that message. "Where" points to 03-PLAN rev 6.
 
 | ID | Group | Where (03-PLAN rev 6) |
 |---|---|---|

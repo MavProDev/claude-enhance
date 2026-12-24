@@ -1,12 +1,12 @@
 name: checks
 
 # Runs on every pull request (no branch filter: PRs into next and master) and on
-# pushes to next, so the post-gate hash and results-claim checks run where the
-# release head lives.
+# pushes to next and master, so the hash and results-claim checks run on the release
+# head and on the branch that every install downloads from.
 on:
   pull_request:
   push:
-    branches: [next]
+    branches: [next, master]
 
 permissions:
   contents: read

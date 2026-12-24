@@ -6,6 +6,7 @@ rule that silently stops firing (or fires on everything) is caught.
 Run: python3 -I -m unittest discover -s tests -v
 """
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -260,6 +261,31 @@ class ReadmeTests(unittest.TestCase):
             with open(os.path.join(d, "SKILL.md"), "a", encoding="utf-8") as f:
                 f.write("changed after the gate\n")
             self.assertIn("results-claim", rules(cs.check_readme(d)))
+
+
+class ReleaseReviewTests(unittest.TestCase):
+    """Bugs the 2.0.0 release review found in these checks."""
+
+    def test_newest_method_is_picked_by_version_number(self):
+        paths = ["evals/results/2.0.%s-2027-01-01/METHOD.md" % n for n in ("10", "9", "2")]
+        self.assertEqual(cs.newest_method(paths), paths[0])
+
+    def test_readme_must_link_the_newest_method(self):
+        with tempfile.TemporaryDirectory() as d:
+            for n in ("9", "10"):
+                os.makedirs(os.path.join(d, "evals", "results", "2.0.%s-x" % n))
+                open(os.path.join(d, "evals", "results", "2.0.%s-x" % n, "METHOD.md"), "w").close()
+            open(os.path.join(d, "SKILL.md"), "w").close()
+            with open(os.path.join(d, "README.md"), "w") as f:
+                f.write("# R\n\nSee [it](evals/results/2.0.9-x/METHOD.md).\n")
+            self.assertIn("must link evals/results/2.0.10-x/METHOD.md", " ".join(x.msg for x in cs.check_readme(d)))
+
+    def test_files_with_non_ascii_names_are_listed(self):
+        with tempfile.TemporaryDirectory() as d:
+            open(os.path.join(d, "\u00e9.md"), "w").close()
+            for args in (["init", "-q"], ["add", "."]):
+                subprocess.run(["git", "-C", d] + args, check=True)
+            self.assertEqual(cs.tracked_files(d), ["\u00e9.md"])
 
 
 class ClaimsTests(unittest.TestCase):

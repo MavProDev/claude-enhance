@@ -77,6 +77,6 @@ L-190,tests/legacy/skill-v1.md:190,the actual user query (lowest priority),dropp
 L-194,tests/legacy/skill-v1.md:194,Apply where missing:,dropped,dropped,,lead-in of a list whose items were merged or dropped
 L-195,tests/legacy/skill-v1.md:195,"When confidence is below 80%, say so",merged,merged-into:L-119a,,"one rule for uncertainty, without the threshold (F11)"
 L-196,tests/legacy/skill-v1.md:196,Autonomy budget,dropped,dropped,,"it told the model to write new permissions into a prompt without knowing which are safe (PR-C2 review, S3)"
-L-197,tests/legacy/skill-v1.md:197,Never speculate about code/data you haven't read,merged,merged-into:L-117a,,the same rule is that technique's example
+L-197,tests/legacy/skill-v1.md:197,Never speculate about code/data you haven't read,dropped,dropped,,"corrected 2026-12-24: it was logged as merged into L-117a's example, but that example isn't in SKILL.md"
 L-198,tests/legacy/skill-v1.md:198,Every rule must include WHY,merged,merged-into:L-103,,"now Rules With Scope and Reason, for every kind of prompt"
 L-204-206,tests/legacy/skill-v1.md:204-206,if you showed it to a smart colleague,kept,SKILL.md#The Colleague Test,would a smart colleague with zero context know exactly what to do,"shortened to the test itself; its last clause, about an obvious bad result, is dropped"
