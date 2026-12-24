@@ -9,8 +9,8 @@ Resumable record. If you are a fresh session, read "How to resume" at the bottom
 | 1 Audit | done 2026-12-23; format gaps listed below (gap table G-1…) | `audit/01-AUDIT.md` |
 | 2 Research | done 2026-12-23; format gaps listed below | `audit/02-RESEARCH.md` |
 | 3 Plan | **approved 2026-12-23** (rev 5 + orchestrator rulings 1–8); rev 6 applies the rulings | `audit/03-PLAN.md`, `audit/04-REVIEW-RESPONSE.md` |
-| 4 Build | in progress 2026-12-23: PR-0 open (#2, owner merge pending, enhance-D7); `next` = 4fc3f3c (squash of PR #1, enhance-D8); PR-A draft #4 (checks, CI, extractor, assertions, graders, 28 dev fixtures, draft PREREG, cost probe done; lean eval approved (enhance-D11), Design A built (enhance-D12 approved); PREREG and harness approved at eb9420f; sanity run, v1 on dev and v1 trigger calls done 2026-12-24); PR-A merged into `next` as e017633 on the orchestrator's go; PR-B merged as e4c65d1; PR-C1 merged as b16cf34; PR-C2 merged as 0a093b3; PR-C3 merged as 4c240e2; PR-D merged as 4ae51b2; PR-E merged as 658f373; release candidate run on dev; **next: the orchestrator's go for the held-out gate (open item 5)** | PRs #2, #4 to #10 |
-| 5 Prove/release | not started | — |
+| 4 Build | in progress 2026-12-23: PR-0 open (#2, owner merge pending, enhance-D7); `next` = 4fc3f3c (squash of PR #1, enhance-D8); PR-A draft #4 (checks, CI, extractor, assertions, graders, 28 dev fixtures, draft PREREG, cost probe done; lean eval approved (enhance-D11), Design A built (enhance-D12 approved); PREREG and harness approved at eb9420f; sanity run, v1 on dev and v1 trigger calls done 2026-12-24); PR-A merged into `next` as e017633 on the orchestrator's go; PR-B merged as e4c65d1; PR-C1 merged as b16cf34; PR-C2 merged as 0a093b3; PR-C3 merged as 4c240e2; PR-D merged as 4ae51b2; PR-E merged as 658f373; release candidate passed on dev (#11); **next: the held-out gate, in a fresh session** | PRs #2, #4 to #11 |
+| 5 Prove/release | gate approved 2026-12-24 (enhance-D15), not started | "The gate, step by step" below |
 | 6 ClaudeSuite sync | not started | — |
 
 ## Open PRs
@@ -130,7 +130,7 @@ This build supersedes the one delivered to `session_01JVdCbUbt4Fhg8ovGRvJRtz`. R
 
 ## Owner actions
 
-- PR-0 merge into `master` (a Decisions item when opened).
+- **PR-0 (#2) merge into `master`.** Approved by the owner on 2026-12-24 (enhance-D7, "Do it"). Auto mode refused it in the build session, so the owner clicks it on GitHub: "Ready for review", then "Merge pull request" with "Create a merge commit". Head a3ad123de735119e8c8bb52e68062979a80b239f. Afterwards: check that `master`'s tree equals a3ad123's and that the live README shows the new line, then bring `master` into `next` through a PR.
 - PR-F merge, "Create a merge commit" (a Decisions item at release).
 - Closed: no change to the subagent depth setting. Verify's own runs are waived (ruling R12).
 
@@ -184,7 +184,7 @@ This build supersedes the one delivered to `session_01JVdCbUbt4Fhg8ovGRvJRtz`. R
    run.py grade --root S/r8
    ```
 
-5. **At the gate, in one sitting** (stage 2 must follow within a day, on the same model and effort):
+5. **(The current version of this item is "The gate, step by step" below.)** At the gate, in one sitting (stage 2 must follow within a day, on the same model and effort):
 
    ```
    seal.py fetch S/s2
@@ -268,22 +268,86 @@ This build supersedes the one delivered to `session_01JVdCbUbt4Fhg8ovGRvJRtz`. R
 - **Result** (`evals/runs/release-candidate-grades.json`): F03 F08 F09 F10 F14 F16b F17 F18 F19 T4, one run each. Neutral hard 58 of 58, all hard checks 66 of 68, style 11 of 11, no retries, no ambiguous picks. 350,110 tokens of the 380,000 planned.
 - **The two failures** (F17, F19) are false alarms, confirmed by a blind second opinion: `audit/reviews/dev-check-disputes.md`. PREREG allows that route ("show the check itself was wrong, recorded, with a test"). The orchestrator has the final word before the gate.
 - **Release-blocker review:** none found, 14 requests walked through (`audit/reviews/release-blockers.md`). Its three README notes are fixed. Two notes on SKILL.md are for a later version: what an unattended task should do with a text that still has a gap, and how to add a JSON example to a `{name}` template.
+- **enhance-D14 (orchestrator, 2026-12-24), verbatim:** "yes. Accept F17 and F19 (and F02) as wrong checks under PREREG's dev rule. The blind adjudication with 4 decoys is a good method. Report all three as failed checks with the explanation, keep the graders untouched, and list the same-family adjudicator as a limit. The candidate counts as passed on dev. Don't reword SKILL.md."
+- **enhance-D15 (orchestrator, 2026-12-24), verbatim:** "yes, start the gate, but in a fresh session. Your context is at about 72% (720k of 1M). The gate is one-shot, and stage 2 must follow stage 1 promptly, so I don't want a compaction or a forced handoff in the middle of it."
 - **SKILL.md must not change now.** Any change means running this again and has no budget line left.
+
+## Budget before the gate (`run.py budget`, 2026-12-24)
+
+| Line | Planned | Used | Left |
+|---|---|---|---|
+| harness proof | 865,000 | 863,052 | closed |
+| sanity | 590,000 | 578,763 | closed |
+| v1 on dev | 920,000 | 730,775 | closed |
+| trigger | 100,000 | 58,891 | closed unless the description changes |
+| named fixtures | 1,550,000 | 1,817,413 | closed; 17% over, inside the tool's 20% |
+| release candidate on dev | 380,000 | 350,110 | closed |
+| held-out rewrites | 1,625,000 | 0 | 1,625,000 |
+| held-out answers | 885,000 | 0 | 885,000 |
+| stage 2 | 1,300,000 | 0 | 1,300,000 |
+| plain request | 225,000 | 0 | 225,000 |
+| retries | 360,000 | 0 | 360,000 |
+| **total** | **8,800,000** | **4,399,004** | **4,400,996** |
+| re-run reserve (separate) | 2,700,000 | 0 | 2,700,000 |
+
+## The gate, step by step (enhance-D15)
+
+**Fixed for this run:** RELEASE = `658f373ed567c875bf55d2cb011289c9b2449d56`, SKILL.md sha256 `aec320d6a59be3a699ff8f1c98daff366d61556153a07ea217c0067eaa3d73b0`. v1 = a32d304. Sealed set = `518ce970054fce587ed32f0004e1bb758d388de6`.
+
+**Rules that hold throughout**
+- **One session.** Stage 1, stage 2 and the plain request run in the same session, one straight after the other. Start only with plenty of context free. If the session is lost in between, stop and tell the orchestrator; there may be no verdict.
+- **It runs once.** Each version can be prepared on the sealed set once. Never prepare it "to test". If a command refuses, read why; never work around it, and never edit `RUNS.log`, `TALLY.csv` or `RESERVED.json` by hand.
+- **Never see sealed text.** Don't open anything in `S/s2` or `S/r9`, any leaf transcript, or a workflow's `journal.jsonl` or `.output` file. Use only what `run.py` and `gate.py` print. Don't resume a workflow from its journal.
+- `S` is your scratch folder, outside the repo. Every command below starts with `python3 -I evals/`.
+- **After each `prep`, `stage2` or `downstream`:** commit and push `evals/heldout/RUNS.log` and `evals/runs/` first. Then start each batch it prints with the Workflow tool (`scriptPath` = `/home/user/claude-enhance/evals/runner.workflow.js`, `args` = the printed root, batch, agent, kind and count). When they finish, run `run.py collect --root S/r9`, commit and push. Repeat until `collect` prints no new batch.
+- Work on a branch `gate/heldout` cut from `next`.
+
+**Steps**
+1. Ask one `enh-leaf-task` and one `enh-leaf-rewrite` leaf for the first sentence of their role instructions, reading no files. Record each with `run.py leafcheck --agent <type> --said "<sentence>"`. The log still holds the build session's checks from the same day, so the tool would not notice if you skipped this.
+2. `seal.py clean`, then `seal.py fetch S/s2`. It must say "manifest matches: 56 files".
+3. `run.py prep --root S/r9 --fixtures S/s2 --variants old new --runs 3 --new-ref 658f373ed567c875bf55d2cb011289c9b2449d56 --line "held-out rewrites"`, then the batches.
+4. `run.py downstream --root S/r9 --line "held-out answers"`, then the batches.
+5. `gate.py --root S/r9`. Exit status: 0 pass, 1 fail, 2 no verdict or stage 2 needed, 3 pass but the owner decides first.
+6. **If it says "stage 2 needed", at once and in the same session:** `run.py stage2 --root S/r9 --line "stage 2"` and the batches; `run.py downstream --root S/r9 --line "stage 2"` if stage 2 asked for answers, and the batches; then `gate.py --root S/r9` again.
+7. **If a prompt pick is flagged as ambiguous, or a v2 output looks right but a check fails it:** follow "Wrong checks" and step 4 of "How a run works" in PREREG. A separate reviewer sees only the rule and the output, never the version, and reports to you without quoting sealed text. The result goes into `evals/heldout/CHECK_OVERRIDES.json`. Mix in bad controls, as in `audit/reviews/dev-check-disputes.md`.
+8. **Only after a pass (exit 0 or 3):** `run.py prep --root S/r9 --fixtures S/s2 --variants baseline --runs 3 --line "plain request"`, the batches, then `gate.py --root S/r9` once more.
+9. **Before removing anything:** work out the correlation between answers from the same v1 rewrite, which PREREG says METHOD.md must report, from `S/r9/grades.json` with a script that prints only that number. PREREG also says this run's v1 results are kept as pass/fail rows; keep them without check names, which could hint at sealed content, and ask the orchestrator if in doubt.
+10. Send the orchestrator a Status with the verdict and `gate.json`, before any write-up.
+11. After the last verdict: `seal.py remove S/r9` and `seal.py remove S/s2`. **After a fail, keep both** until the re-run is judged: `gate.py --first S/r9` needs them, so the session's container has to live on.
+
+**If it fails:** nothing is released and nothing is claimed. Follow "If the release rule fails" in PREREG: diagnose on dev only, one fix PR, the candidate's dev run again, then one re-run on the 2.7M reserve (`--line "re-run"`, `gate.py --root <new> --first S/r9`). The dev lines are used up, so ask the orchestrator for budget first.
+
+**If it passes**
+1. **METHOD.md**, in `evals/results/2.0.0-<date>/`, in the FORTRESS shape (program prompt, Phase 5 step 2). It must have a line `SKILL.md sha256: aec320d6a59be3a699ff8f1c98daff366d61556153a07ea217c0067eaa3d73b0`, which CI compares. Report:
+   - the gate's counts, the verdict before and after any override, retries, and "the model the owner's sessions ran on <date>", with no name;
+   - v1's dev slips: 2 of 28 rewrites, 7%, 95% interval 1% to 24%. If both versions slipped that often, a sound v2 would be blocked 35.1% of the time, against 9.9% in the central case;
+   - the correlation measured on v1 (step 9);
+   - v2's failures during the build, F18, T7 and F05 included, and that they were fixed before the candidate;
+   - the three disputed dev checks (F02, F17, F19) as failed checks, with the explanation and the limit that the blind judge is the same kind of model;
+   - what the frozen graders can't see: added placeholders or run-on-load lines, template styles other than double braces, a plain "so", "haven't" as a refusal;
+   - cost: 1,770 words and about 2,850 tokens per use for v1, 2,575 words and about 3,900 for v2 (4 characters per token);
+   - deviations: enhance-D13 (400,000 tokens moved between lines) and "named fixtures" 17% over plan.
+2. **README:** a block between `<!-- measured -->` and `<!-- /measured -->` with exactly the sentences in `evals/results/gate.json`, one per line. The first line of text after the title must link `evals/results/2.0.0-<date>/METHOD.md`. Commit `gate.json`, METHOD.md and the README together: CI fails if only some of them are there.
+3. One PR into `next` (draft, CI green, then merge). SKILL.md must not change.
+4. Run the release review and its second pass on the whole diff from `master` to `next`, and prepare the ClaudeSuite PR (Phase 6 steps 1 to 4) so that both can go live on the same day.
+5. Open PR-F, `next` into `master`, as a draft. Its body shows the evaluated and the released SKILL.md sha256, which must be equal.
+6. **Send the release Decisions item.** The owner merges PR-F on GitHub, with "Create a merge commit": auto mode refuses merges into `master` from a session, and must not be worked around. There is no tag; the owner chose the commit pin a32d304. PR-0 (#2) is a separate owner merge and should go first.
+7. After the merge: `master`'s tree equals the tested head, the raw SKILL.md URL serves sha256 `aec320d6…3d73b0`, then the rest of Phase 6 and section 12.
 
 ## How to resume
 
 Send a new session this first message:
 
-> Resume the Enhance modernization (tool 1 of 7) as a continuation session.
+> ultracode. Resume the Enhance modernization (tool 1 of 7) as a continuation session. Your one job is the held-out release test ("the gate"), then the steps after it.
 >
-> 1. In `/home/user/claude-enhance`, run `git checkout pr-a/harness-next` and then, before any other git command, `python3 -I evals/seal.py clean`: a plain clone or fetch brings in held-out text you must not see. Then `git pull`. If the clone is missing: `git clone --single-branch --no-tags -b pr-a/harness-next https://github.com/MavProDev/claude-enhance`, and run the same `clean`. Set `git config user.name MavProDev` and `git config user.email 253381753+MavProDev@users.noreply.github.com`.
-> 2. Read, in order:
->    - `audit/00-HANDOFF.md`, especially "Open items for PR-A" and "Harness facts";
->    - `audit/03-PLAN.md` (rev 6, §0–§4);
->    - `evals/PREREG.md`;
->    - `evals/HARNESS-PROOF.md`.
->
->    Recover the program prompt with `get_event` on session `session_01JVdCbV3JWwGDHftBaSkjaL` for the event ids under "Prompt delivery"; never from memory.
-> 3. Check that the Agent tool lists `enh-leaf-rewrite`, `enh-leaf-task` and `enh-leaf-write`.
-> 4. PREREG and the harness are approved at `eb9420f`. Check that `git diff --stat eb9420f HEAD -- evals tests .claude` shows no changes, then do open item 3 in the order given. After it, send the orchestrator a Status before merging PR-A.
-> 5. Report only to the orchestrator `session_01JVdCbVA16KRpADh2xeJtnM` with `send_message`. The owner's rules apply: no model names or IDs in repo files, commits or PRs; no AI trailers or "Generated with" footers; draft PRs only; PR-A merges only after the orchestrator's review.
+> 1. In `/home/user/claude-enhance`, run `git checkout -B next origin/next` and then, before any other git command, `python3 -I evals/seal.py clean`: a plain clone or fetch brings in held-out text you must not see. If the clone is missing: `git clone --single-branch --no-tags -b next https://github.com/MavProDev/claude-enhance`, and run the same `clean`. Then `git pull --ff-only`. Set `git config user.name MavProDev` and `git config user.email 253381753+MavProDev@users.noreply.github.com`.
+> 2. Read, in order: `audit/00-HANDOFF.md` from "Release candidate on dev" to the end; `evals/PREREG.md` in full; the docstrings of `evals/run.py`, `evals/gate.py` and `evals/seal.py`; `audit/reviews/dev-check-disputes.md`. Recover the program prompt with `get_event` on session `session_01JVdCbV3JWwGDHftBaSkjaL` for the event ids under "Prompt delivery"; never from memory. You need its sections 1, 2, 5, 6 (Phases 5 to 7), 7 and 12.
+> 3. Check all of this, and stop with a Status if anything differs:
+>    - `git show 658f373ed567c875bf55d2cb011289c9b2449d56:SKILL.md | sha256sum` and `sha256sum SKILL.md` both give `aec320d6a59be3a699ff8f1c98daff366d61556153a07ea217c0067eaa3d73b0`;
+>    - `git diff --stat eb9420f HEAD -- evals/run.py evals/gate.py evals/stats.py evals/harness.py evals/assertions.py evals/graders.py evals/records.py evals/seal.py evals/trigger.py evals/runner.workflow.js evals/PREREG.md evals/fixtures evals/heldout/SPEC.md evals/heldout/MANIFEST.sha256 evals/heldout/SEALED_COMMIT evals/heldout/SOFT_CHECKS.json .claude` shows nothing (`evals/budget.json` changed once, enhance-D13);
+>    - the Agent tool lists `enh-leaf-rewrite` and `enh-leaf-task`, and the Workflow tool is available;
+>    - `python3 -I evals/run.py budget` matches the table under "Budget before the gate";
+>    - `python3 -I -m unittest discover -s tests` passes.
+> 4. Send the orchestrator a start Status with those results, and **wait for its confirmation before any counted run** (it checks that you run on the same model and effort as the build session). Don't write a model name anywhere in the repo.
+> 5. Follow "The gate, step by step" in `audit/00-HANDOFF.md` exactly.
+> 6. Report only to the orchestrator `session_01JVdCbVA16KRpADh2xeJtnM` with `send_message`. The owner's rules apply: no model names or IDs in repo files, commits or PRs; no AI trailers or "Generated with" footers; draft PRs only; nothing merges into `master` from a session.
