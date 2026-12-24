@@ -8,9 +8,9 @@ L-23,tests/legacy/skill-v1.md:23,"If input looks like a file path, read it.",kep
 L-27,tests/legacy/skill-v1.md:27,Follow these 5 stages in order.,kept,SKILL.md#The Pipeline,unchanged
 L-31-36,tests/legacy/skill-v1.md:31-36,Core intent,kept,SKILL.md#Stage 1: ANALYZE,unchanged
 L-40-46,tests/legacy/skill-v1.md:40-46,2-5 targeted questions,kept,SKILL.md#Stage 2: ASK,unchanged
-L-48,tests/legacy/skill-v1.md:48,Skip this stage ONLY if,kept,SKILL.md#Stage 2: ASK,unchanged
+L-48,tests/legacy/skill-v1.md:48,Skip this stage ONLY if,kept,SKILL.md#Stage 2: ASK,capitals removed (G1)
 L-50,tests/legacy/skill-v1.md:50,Wait for the user's answers,kept,SKILL.md#Stage 2: ASK,unchanged
-L-54-63,tests/legacy/skill-v1.md:54-63,Rate the original prompt across 6 dimensions,kept,SKILL.md#Stage 3: SCORE THE ORIGINAL,"table marked as design weights, not facts"
+L-54-63,tests/legacy/skill-v1.md:54-63,Rate the original prompt across 6 dimensions,kept,SKILL.md#Stage 3: SCORE THE ORIGINAL,"table marked as design weights, not facts; two rows no longer reward XML by itself (A5, G7)"
 L-65,tests/legacy/skill-v1.md:65,"weighted average, one decimal place",kept,SKILL.md#Stage 3: SCORE THE ORIGINAL,unchanged
 L-69,tests/legacy/skill-v1.md:69,Apply techniques from the Arsenal below in priority order.,kept,SKILL.md#Stage 4: TRANSFORM,unchanged
 L-71,tests/legacy/skill-v1.md:71,re-score using the same 6 dimensions,kept,SKILL.md#Stage 4: TRANSFORM,unchanged
@@ -20,23 +20,23 @@ L-87,tests/legacy/skill-v1.md:87,what changed and why,kept,SKILL.md#Stage 5: DEL
 L-89,tests/legacy/skill-v1.md:89,only if needed,kept,SKILL.md#Stage 5: DELIVER,unchanged
 L-95,tests/legacy/skill-v1.md:95,Apply in tier order.,kept,SKILL.md#Technique Arsenal,unchanged
 L-99,tests/legacy/skill-v1.md:99,"These are empirically validated, highest-impact techniques.",dropped,dropped,no evidence for it (P6)
-L-101a,tests/legacy/skill-v1.md:101,Wrap semantically distinct content in descriptive tags,kept,SKILL.md#Tier 1 — Always Apply,the reason now follows the docs
+L-101a,tests/legacy/skill-v1.md:101,Wrap semantically distinct content in descriptive tags,moved,SKILL.md#Tier 2 — Apply When Missing,"only when a prompt mixes several kinds of content (F1, G7)"
 L-101b,tests/legacy/skill-v1.md:101,Single highest-impact formatting technique for Claude — reduces factual errors by 37%,dropped,dropped,no source found (F1)
-L-103,tests/legacy/skill-v1.md:103,Add WHY for every non-obvious rule.,kept,SKILL.md#Tier 1 — Always Apply,comparison claims reworded to what the docs say
+L-103,tests/legacy/skill-v1.md:103,Add WHY for every non-obvious rule.,kept,SKILL.md#Tier 1 — Always Apply,comparison claims reworded to what the docs say; extended to never and always rules (R4)
 L-105a,tests/legacy/skill-v1.md:105,Define what the output looks like.,kept,SKILL.md#Tier 1 — Always Apply,unchanged
 L-105b,tests/legacy/skill-v1.md:105,Compliance improves vs request framing,dropped,dropped,no source found (F8)
-L-107a,tests/legacy/skill-v1.md:107,"Move all background, reference material, and setup ABOVE the task/question.",kept,SKILL.md#Tier 1 — Always Apply,"limited to long inputs, where it was measured (F3)"
+L-107a,tests/legacy/skill-v1.md:107,"Move all background, reference material, and setup ABOVE the task/question.",moved,SKILL.md#Tier 2 — Apply When Missing,"limited to long inputs, where it was measured (F3)"
 L-107b,tests/legacy/skill-v1.md:107,"Structure: context first, then constraints, then the actual task, then output format.",dropped,dropped,"a fixed order for every prompt has no source (F3, F7)"
-L-109a,tests/legacy/skill-v1.md:109,Analyze X before responding,kept,SKILL.md#Tier 1 — Always Apply,"rule narrowed: nudges replace step lists and are no longer added everywhere; the docs compare only those two (G3, planned for PR-C1, partly done here)"
+L-109a,tests/legacy/skill-v1.md:109,Analyze X before responding,moved,SKILL.md#Tier 3 — Apply Selectively,nudges only replace a list of thinking steps; the docs compare only those two (G3)
 L-109b,tests/legacy/skill-v1.md:109,"Nudge thinking, don't micromanage it.",dropped,dropped,says the same as the rule before it
-L-111,tests/legacy/skill-v1.md:111,Rewrite negative instructions into positive equivalents.,kept,SKILL.md#Tier 1 — Always Apply,the docs' own example is about format; scope is finished in PR-C1 (G6)
+L-111,tests/legacy/skill-v1.md:111,Rewrite negative instructions into positive equivalents.,moved,SKILL.md#Tier 2 — Apply When Missing,"now Format Steering: limited to format, which is what the docs cover (G6)"
 L-115,tests/legacy/skill-v1.md:115,"Define what ""good"" looks like.",kept,SKILL.md#Tier 2 — Apply When Missing,unchanged
-L-117a,tests/legacy/skill-v1.md:117,"List 3-5 specific failure behaviors to avoid, WITH why.",kept,SKILL.md#Tier 2 — Apply When Missing,unchanged
+L-117a,tests/legacy/skill-v1.md:117,"List 3-5 specific failure behaviors to avoid, WITH why.",kept,SKILL.md#Tier 2 — Apply When Missing,capitals removed (G1)
 L-117b,tests/legacy/skill-v1.md:117,This gives Claude explicit permission to override its default agreeableness.,dropped,dropped,no source found (F10)
 L-119a,tests/legacy/skill-v1.md:119,say so and explain what information would increase certainty rather than guessing,kept,SKILL.md#Tier 2 — Apply When Missing,"now also allows ""I don't know"""
 L-119b,tests/legacy/skill-v1.md:119,Reduces hallucination by 40-60%.,dropped,dropped,no source found (F2)
-L-121,tests/legacy/skill-v1.md:121,Add a `<self_check>` section near the end,kept,SKILL.md#Tier 2 — Apply When Missing,unchanged
-L-123,tests/legacy/skill-v1.md:123,Break genuinely complex tasks into sequential steps,kept,SKILL.md#Tier 2 — Apply When Missing,unchanged
+L-121,tests/legacy/skill-v1.md:121,Add a `<self_check>` section near the end,moved,SKILL.md#Tier 3 — Apply Selectively,"no tag, and only on request: some models over-verify (G3)"
+L-123,tests/legacy/skill-v1.md:123,Break genuinely complex tasks into sequential steps,moved,SKILL.md#Tier 3 — Apply Selectively,for complex tasks only; capitals removed (G1)
 L-127a,tests/legacy/skill-v1.md:127,Use 2-3 diverse examples that show edge cases,moved,SKILL.md#Tier 2 — Apply When Missing,"now 3-5 examples in tags, added whenever format or tone matters (F5)"
 L-127b,tests/legacy/skill-v1.md:127,examples can actually degrade performance,dropped,dropped,no source found (F5)
 L-127c,tests/legacy/skill-v1.md:127,"when in doubt, omit",dropped,dropped,the docs say the opposite (F5)
@@ -78,5 +78,5 @@ L-194,tests/legacy/skill-v1.md:194,Apply where missing:,kept,SKILL.md#System Pro
 L-195,tests/legacy/skill-v1.md:195,"When confidence is below 80%, say so",merged,merged-into:L-119a,"one rule for uncertainty, without the threshold (F11)"
 L-196,tests/legacy/skill-v1.md:196,Autonomy budget,kept,SKILL.md#System Prompt Patterns,unchanged
 L-197,tests/legacy/skill-v1.md:197,Never speculate about code/data you haven't read,kept,SKILL.md#System Prompt Patterns,unchanged
-L-198,tests/legacy/skill-v1.md:198,Every rule must include WHY,kept,SKILL.md#System Prompt Patterns,unchanged
+L-198,tests/legacy/skill-v1.md:198,Every rule must include WHY,kept,SKILL.md#System Prompt Patterns,capitals removed (G1)
 L-204-206,tests/legacy/skill-v1.md:204-206,if you showed it to a smart colleague,kept,SKILL.md#The Colleague Test,unchanged
