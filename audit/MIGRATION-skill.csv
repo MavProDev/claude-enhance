@@ -60,9 +60,9 @@ L-160-161,tests/legacy/skill-v1.md:160-161,Stay under 250 characters,kept,SKILL.
 L-162,tests/legacy/skill-v1.md:162,Front-load the key use case,kept,SKILL.md#Description Field (Highest Priority),Front-load the key use case,"""first 20 words matter most"" is now advice, not a fact"
 L-163,tests/legacy/skill-v1.md:163,"Third person, declarative voice",kept,SKILL.md#Description Field (Highest Priority),**Third person**,shortened; same rule
 L-164,tests/legacy/skill-v1.md:164,Include specific trigger phrases,kept,SKILL.md#Description Field (Highest Priority),**Specific trigger phrases**,shortened; same rule
-L-165,tests/legacy/skill-v1.md:165,Sound confidently useful,kept,SKILL.md#Description Field (Highest Priority),plainly,"now: what it does, stated plainly; no claim of proof (P6)"
+L-165,tests/legacy/skill-v1.md:165,Sound confidently useful,kept,SKILL.md#Description Field (Highest Priority),"**What it does and delivers**, plainly","now: what it does, stated plainly; no claim of proof (P6)"
 L-166,tests/legacy/skill-v1.md:166,Mention the deliverable,kept,SKILL.md#Description Field (Highest Priority),What it does and delivers,shortened; same rule
-L-170,tests/legacy/skill-v1.md:170,Challenge every token,kept,SKILL.md#Body Optimization,Cut what Claude already knows,shortened; same rule
+L-170,tests/legacy/skill-v1.md:170,Challenge every token,kept,SKILL.md#Body Optimization,Cut what Claude already knows,narrowed to what Claude already knows
 L-171,tests/legacy/skill-v1.md:171,Keep under 500 lines,kept,SKILL.md#Body Optimization,Keep it under 500 lines,its source is linked and in evals/claims.csv
 L-172,tests/legacy/skill-v1.md:172,The most valuable section in any skill is the **Gotchas**,kept,SKILL.md#Body Optimization,**Gotchas** section,"now advice, not a ranking: its source couldn't be read (F13)"
 L-178,tests/legacy/skill-v1.md:178,When the input is a system prompt,kept,SKILL.md#System Prompt Enhancements,A longer system prompt,"""highest leverage prompt type"" removed: no source"

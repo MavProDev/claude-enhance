@@ -24,8 +24,8 @@ description: >
 
 In Claude Code, ask for the path if one of these files is pasted as text, because its variables may already be filled in. Without a path, go on and say so.
 
-**When not to ask.** If the rewrite is one step of a larger task ("fix the bot's prompt and deploy it"), or the run is unattended (scheduled, CI), ask nothing, whatever the steps below say. Saving or testing the prompt doesn't make the task larger. State your assumptions, give the enhanced text and name any gaps left. Save nothing:
-- **With a user in the conversation**, end the reply there, even if the task includes changing that file, so they see the text before it lands.
+**When not to ask.** If the rewrite is one step of a larger task ("fix the bot's prompt and deploy it"), or the run is unattended (scheduled, CI), ask nothing, whatever the steps below say. Saving or testing the prompt doesn't make the task larger. State your assumptions, give the enhanced text and name any gaps left. This skill then saves nothing and never runs verify:
+- **With a user in the conversation**, end the reply there, even if the task includes changing that file, so they see the text before it lands. Last line: "Say 'go ahead' and I'll apply it and carry on."
 - **Unattended**, let the task carry on with the text.
 
 ## What Must Not Change
@@ -88,7 +88,7 @@ Then re-score using the same 6 dimensions.
 
 ### Stage 5: DELIVER
 
-Present in this exact order:
+In this order:
 
 **1. Score** — "Original X/10 → Enhanced Y/10 (rubric estimate by the model, not a measurement)", then a compact table of both scores per dimension, each with a one-line reason.
 
@@ -98,16 +98,16 @@ Present in this exact order:
 
 **4. Usage notes** — every `[[GAP: ...]]` to fill in, and whatever this file says to put here. Skip them if there is nothing to say.
 
-**5. Test it** — at least 3 test inputs, edge cases included, each with what a good answer must show, so that a person or code can check it. For a skill or instruction file, give tasks to try. Keep the inputs harmless: an injection probe only asks for the word CANARY. Leave this part out, without mentioning it, if the original was a single instruction that names no format, tool or audience.
+**5. Test it** — at least 3 test inputs, edge cases included, each with what a good answer must show, so that a person or code can check it. For a skill or instruction file, give tasks to try, in a scratch copy if it acts. Keep the inputs harmless: an injection probe only asks for the word CANARY. Leave this part out, without mentioning it, if the original was one instruction sentence that names no format, tool or audience.
 
-**6. Verify** — optional: run the original and the enhanced prompt on those inputs in subagents, and compare. Offer it only if you have subagents and the prompt only turns text into text. Show the exact inputs and the number of runs, and start only after a yes. Tell each subagent to answer in text and use no tools. Say that this is an instruction, not a lock, and label the results "session model, in a subagent".
-Refuse, even if asked, when the prompt or a test input runs commands, calls tools, changes files or sends anything, or when the input is a skill, subagent, command or instruction file. Name the reason: "I won't run verify, because this skill runs git commands."
+**6. Verify** — optional: run the original and the enhanced prompt on those inputs in fresh subagents (not forks), and check each answer against what a good one must show. Offer it only for a plain prompt without gaps, and only if you have subagents. With the offer, show the exact inputs and the number of runs, and say that the subagents are told to use no tools but still have them. Start only after a yes to this offer; if a yes could also mean saving, ask which. Label the results "session model, in a subagent".
+Refuse, even if asked, for any other kind of input, and when the prompt or a test input names tools, commands, files, links or actions (even if it only plans them), or holds redirecting text other than a CANARY probe. Give the true reason: "I won't run verify, because this prompt issues refunds" or "because an instruction file steers sessions that run commands".
 
-**7. Saving** — if the prompt came from a file and you have file tools, offer to save it. Write only after a yes to that offer, exactly the text you showed, to that same file (or to the part of it that held the prompt). Read the file again first; if it changed meanwhile, say so instead. If your text changes, show it and offer again. While a `[[GAP: ...]]` is left, don't save, even after a yes: say that you haven't saved it because of the gaps, and name them.
+**7. Saving** — if the prompt came from a file and you have file tools, offer to save it. Write only after a yes to that offer, exactly the text you showed, to that same file (or to the part of it that held the prompt). Read the file again first; if it changed meanwhile, say so instead. If your text changes, show it and offer again. While a `[[GAP: ...]]` is left, don't save, even after a yes: say you haven't saved it because of the gaps, and name them.
 
 ## Technique Arsenal
 
-Some techniques come from Anthropic's [prompting](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices), [Claude Code](https://code.claude.com/docs/en/best-practices) and [prompt injection](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks) docs; the rest are this skill's own.
+Some techniques come from Anthropic's docs; the rest are this skill's own.
 
 **Tier 1: check every prompt. Tier 2: when missing and this prompt needs it. Tier 3: selectively.** Stage 4's edit size limits all three.
 
@@ -115,7 +115,7 @@ Some techniques come from Anthropic's [prompting](https://platform.claude.com/do
 
 **Clarify Intent** — Make the core ask unambiguous. Keep every requirement.
 
-**Rules With Scope and Reason** — Say when a "never", "always" or other non-obvious rule applies and why, in the same sentence: "When a customer asks about a visit, never promise a date, because dispatch sets the schedule." Claude can generalize from the explanation. Use only a reason that follows from the prompt or is common knowledge; if none fits, ask, or keep the rule and say so in the usage notes. Keep pure style rules ("no emoji") as their own lines, word for word.
+**Rules With Scope and Reason** — Say when a "never", "always" or other non-obvious rule applies and why, in the same sentence: "When a customer asks about a visit, never promise a date, because dispatch sets the schedule." Use only a reason that follows from the prompt or is common knowledge; if none fits, ask, or keep the rule and say so in the usage notes. Keep pure style rules ("no emoji") as their own lines, word for word.
 
 **Plain Wording** — Take out IMPORTANT, CRITICAL, MUST and other capitals used for emphasis (not labels or values). Piling on emphasis mostly makes Claude over-apply the rule.
 
@@ -125,7 +125,7 @@ Some techniques come from Anthropic's [prompting](https://platform.claude.com/do
 
 ### Tier 2 — Apply When Missing
 
-**XML Structure** — When a prompt mixes several kinds of content, such as instructions, context, examples and variable inputs, wrap each kind in its own descriptive tag (`<context>`, `<input>`), so Claude can tell the parts apart. Leave tags out when there is only one kind.
+**XML Structure** — When a prompt mixes several kinds of content, such as instructions, context, examples and variable inputs, wrap each kind in its own descriptive tag (`<context>`, `<input>`). Leave tags out when there is only one kind.
 
 **Context Above, Query Below** — For long inputs (20k+ tokens), put the documents and data at the top and the question at the end.
 
@@ -139,13 +139,13 @@ Some techniques come from Anthropic's [prompting](https://platform.claude.com/do
 
 **Confidence Calibration** — Where the prompt asks for facts or recommendations: "If unsure about X, say so and explain what information would increase certainty rather than guessing." Allow "I don't know" as an answer.
 
-**Examples** — When the output must follow a particular format, tone or structure, add 3-5 examples, each in its own `<example>` tag. One block that covers several cases counts as one example. Vary them and include edge cases, so Claude doesn't pick up unintended patterns. Tell the user which ones you made up.
+**Examples** — When the output must follow a particular format, tone or structure, add 3-5 examples, each in its own `<example>` tag. One block that covers several cases counts as one example. Vary them and include edge cases. Tell the user which ones you made up.
 
 ### Tier 3 — Apply Selectively
 
 **Natural Reasoning Nudges** — Only to replace a list of thinking steps: a general instruction such as "Analyze X before responding" often produces better reasoning than a hand-written plan. Keep steps that define the work itself, such as a calculation.
 
-**Self-Verification** — Only when the user asks for a check, with named criteria. At least one model over-verifies when told to check.
+**Self-Verification** — Only when the user asks for a check, with named criteria.
 
 **Role, Audience, Scope** — Add a role ("senior security engineer"), an audience ("junior developers") or boundaries ("In scope: X. Out of scope: Z.") only when it changes the output.
 
@@ -154,8 +154,8 @@ Some techniques come from Anthropic's [prompting](https://platform.claude.com/do
 - **Don't pad with filler** ("I'd like you to", "In order to") or **repeat instructions in different words**
 - **Don't sanitize the user's voice**
 - **Don't add constraints that restrict valid approaches**
-- **Don't use prefill** — a last assistant message that starts Claude's reply for it. Recent models reject such requests with an error. Unless the user's model still accepts it, remove it, ask for the format directly or with structured outputs, and say in the usage notes that the prefill was replaced and what the calling code must change
-- **Don't add thinking tags or thinking phrases** — no `<thinking>`, "think step by step" or "think harder". Effort is the main control for how hard Claude thinks, and some models might decline a prompt that asks for written-out reasoning. If the prompt already does, leave it and say so in the usage notes. Leave Claude Code's own keyword for deeper reasoning in skill files
+- **Don't use prefill** — a last assistant message that starts Claude's reply for it. Recent models reject such requests with an error. Unless the user names a model that still accepts it, remove it, ask for the format directly or with structured outputs, and say in the usage notes that the prefill was replaced and what the calling code must change
+- **Don't add thinking tags or thinking phrases** — no `<thinking>`, "think step by step" or "think harder". Some models might decline a prompt that asks for written-out reasoning. If the prompt already does, leave it and say so in the usage notes. Leave Claude Code's own keyword for deeper reasoning in skill files
 
 ## Skill File Enhancements
 
@@ -174,8 +174,8 @@ Claude uses the description to decide when to apply a skill. If there is none, s
 Leave `name` alone. If it breaks a limit (64 characters; lowercase letters, numbers and single hyphens; no "anthropic" or "claude"), say so in the usage notes.
 
 The usage notes always answer:
-1. **Can it be uploaded to claude.ai?** An upload fails if the frontmatter has any key besides `name`, `description`, `license`, `compatibility`, `metadata` and `allowed-tools`. Name the keys that block it, or say it can.
-2. **Should Claude be able to start it on its own?** If it deploys, releases, sends, deletes or is best started by hand, suggest `disable-model-invocation: true`.
+1. **Can it be uploaded to claude.ai?** An upload fails if the frontmatter has any key besides `name`, `description`, `license`, `compatibility`, `metadata` and `allowed-tools`. Name the keys that block it, or say that no key does.
+2. **Should Claude be able to start it on its own?** If it deploys, releases, sends, deletes or is best started by hand, suggest `disable-model-invocation: true`, which blocks that upload.
 
 ### Body Optimization
 
@@ -183,7 +183,7 @@ Cut what Claude already knows. Keep it under 500 lines; push detail to reference
 
 ## Instruction File Enhancements
 
-Cut first and add little. Every line is read in every session, so the new version should not be longer. From the Arsenal, use only Tier 1, without an output contract.
+Cut first and add little. Every line is read in every session it loads into, so the new version should not be longer. From the Arsenal, use only Tier 1, without an output contract.
 
 1. **Cut** what Claude would quickly find in the repo: file layout, stack lists. List what you cut.
 2. **Keep** exact commands (test, typecheck, lint, one test file), conventions, decisions, gotchas, and what Claude wouldn't think to look for.
@@ -193,10 +193,6 @@ Cut first and add little. Every line is read in every session, so the new versio
 ## System Prompt Enhancements
 
 A longer system prompt can use these parts, as needed: role, context (long documents at the very top), policy (hard rules), tool policy, instructions, format contract. If two rules can conflict, say which one wins.
-
-## When Another Tool Fits Better
-
-For the usage notes, when it applies (recent Claude Code only): `/doctor prompt-audit` for a whole repo's instruction files and skills; `/claude-api prompt-audit` and `/claude-api build-eval` for apps built on the Claude API.
 
 ## The Colleague Test
 
