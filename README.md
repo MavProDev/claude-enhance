@@ -20,12 +20,16 @@ You get the new version, a changelog of what changed and why, and the model's ow
 npx claudesuite install enhance
 ```
 
-Or manually, in a Mac or Linux shell (this command is not verified on Windows; use the one above there):
+This needs Node.js 18 or later. It also adds one to a public install count: it sends the skill's name, `enhance`, to claudesuite.xyz. The manual ways below don't.
+
+Or manually, in a Mac or Linux shell:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/MavProDev/claude-enhance/master/SKILL.md \
   --create-dirs -o ~/.claude/skills/enhance/SKILL.md
 ```
+
+On Windows without Node.js, save [SKILL.md](https://raw.githubusercontent.com/MavProDev/claude-enhance/master/SKILL.md) as `.claude\skills\enhance\SKILL.md` in your user folder. We haven't tested any of these on Windows.
 
 If you installed with the manual command before December 24, 2026, run one of these again. The old command pointed to a branch that doesn't exist and saved an error page instead of the skill.
 
@@ -51,14 +55,14 @@ The third form (no argument) enhances the most recent prompt in your conversatio
 
 ## Use it everywhere
 
-The commands above install it on one computer. For Cowork, cloud sessions and Claude app chat, put SKILL.md in a folder named `enhance`, zip the folder, and add it on [claude.ai/plugins](https://claude.ai/plugins) with "Add", then "Upload plugin". That needs code execution turned on in your claude.ai settings. To share it with a team, commit it to your repo as `.claude/skills/enhance/SKILL.md`.
+The commands above install it on one computer. For Cowork, cloud sessions and Claude app chat, put SKILL.md in a folder named `enhance`, zip the folder, and add it on [claude.ai/plugins](https://claude.ai/plugins) with "Add", then "Upload plugin". If your sidebar still shows "Customize", go to Customize > Skills, then "+", "Create skill", "Upload a skill". Either way, code execution must be turned on in your claude.ai settings. To share it with a team, commit it to your repo as `.claude/skills/enhance/SKILL.md`.
 
 Where a skill loads depends on how you add it:
 
 | Where you use Claude | Installed on your computer | Added to your claude.ai account | Committed to a repo's `.claude/skills/enhance/` |
 |---|---|---|---|
-| Claude Code in the terminal | yes | yes, when signed in with that account | in that repo |
-| JetBrains (it runs the terminal version) | yes | yes, when signed in with that account | in that repo |
+| Claude Code in the terminal | yes | yes, when signed in with that account (Claude Code 2.1.273 or later) | in that repo |
+| JetBrains (it runs the terminal version) | yes | same as the terminal | in that repo |
 | The desktop app's local sessions | yes | yes, unless your organization turns it off | in that repo |
 | The desktop app's scheduled tasks, Remote Control | yes | not verified | in that repo |
 | VS Code | likely, but the docs don't say so directly | yes | likely, but the docs don't say so directly |
@@ -82,6 +86,8 @@ Verify runs your original prompt and the new one on the same test inputs, so you
 
 - **It can't say version 2 is as good as version 1 in every case.** It says we found no large drop.
 - **It probably couldn't have shown "better", even if that were true.** 8 prompts are too few.
+- **Only 2 of the 8 prompts were run to get answers,** with 8 inputs each, 3 times. For the other 6, code checked the rewritten text.
+- **The comparison with simply asking wasn't on equal terms.** Version 2 usually asked questions first and got answers. The plain request never asked.
 - **It didn't show that rewriting improves answers.** The original prompts already got every test question right, so the test could show harm but not improvement.
 - **It can miss rare problems,** such as something that goes wrong in 1 of 10 rewrites of one kind of file.
 - **It covers 8 prompts and one model.** It says nothing about prompts unlike those, or about other models.
@@ -110,6 +116,7 @@ What changed:
 - **`/enhance` alone** tells you which prompt it picked, and no longer picks a code block.
 - **The score** is a whole number, labelled as an estimate, with a reason for each part.
 - **New parts:** test inputs with every non-trivial prompt, and the optional verify, which uses extra usage.
+- **More questions, more usage:** it asks questions first far more often than version 1, and a finished rewrite used about 80% more tokens in our test.
 - **Smaller edits:** a prompt that is already strong gets a few small changes, and a one-line request stays plain text.
 
 To go back to version 1, in a Mac or Linux shell:

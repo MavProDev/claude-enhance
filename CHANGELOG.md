@@ -17,6 +17,7 @@
 - Removes prefill (starting Claude's reply for it), which recent models reject, and says what your code must change.
 - Marks missing information with `[[GAP: ...]]`.
 - Adds a self-check only when you ask for one, and no longer adds an "autonomy budget" or splits complex tasks into steps.
+- Asks questions first far more often than version 1. A finished rewrite used about 80% more tokens in our test.
 - Labels the score as an estimate, in whole numbers with reasons.
 - States its assumptions instead of asking when the rewrite is one step of a larger task or nobody is there to answer.
 - `/enhance` alone names the prompt it picked, and doesn't pick code.

@@ -16,7 +16,7 @@ Question: does version 2 do worse than version 1? Verdict: **no large drop found
 The original prompts, unchanged, also got 48 of 48 task answers right.
 
 - **"Better than version 1" is not shown.** Version 2 won 2 fixtures, tied 6 and lost 0. The claim needed at least 5 wins and no losses, or 7 to 1.
-- **Plain request, background only.** Against "Improve this prompt for Claude." with no skill, version 2 won 4 of 6 rewrite fixtures, tied 2 and lost 0. The plain request passed 107 of 111 neutral hard checks, 80 of 81 neutral soft checks and 22 of 24 style checks. It ran afterwards, only because version 2 had passed, and not side by side.
+- **Plain request, background only.** Against "Improve this prompt for Claude." with no skill, version 2 won 4 of 6 rewrite fixtures, tied 2 and lost 0. The plain request passed 107 of 111 neutral hard checks, 80 of 81 neutral soft checks and 22 of 24 style checks. It ran afterwards, only because version 2 had passed, and not side by side. It wasn't on equal terms either: the plain request never asked a question, while version 2 asked in most runs and got the fixed answers.
 
 ## Reading it
 
@@ -41,7 +41,7 @@ A finished rewrite cost about 80% more with version 2, mostly because it usually
 ## What ran
 
 - **Versions:** version 1 is commit a32d304, SKILL.md sha256 `c5081aaec50f5f5fc3ff6ebeb53eb3a980e9b37ebd051f0cc07386993adfcc2f`. Version 2 is commit 658f373ed567c875bf55d2cb011289c9b2449d56, with the hash at the top.
-- **Pre-registration and harness:** commit eb9420f4ea247274c6132fb8584cb30ca73607d3, approved before any counted run. The rules, graders and fixtures haven't changed since. `evals/PREREG.md` has every threshold. Its first line still says "waiting for approval" because the approved text was left untouched; the approval is recorded in `audit/00-HANDOFF.md`.
+- **Pre-registration and harness:** commit eb9420f4ea247274c6132fb8584cb30ca73607d3, fixed before any counted run. The owner approved the design and its budget; the coordinating AI session reviewed and approved the exact text and code. The rules, graders and fixtures haven't changed since. `evals/PREREG.md` has every threshold. Its first line still says "waiting for approval" because the approved text was left untouched; the approval is recorded in `audit/00-HANDOFF.md`.
 - **Held-out set:** commit 518ce970054fce587ed32f0004e1bb758d388de6. All 56 files matched the committed manifest. Two tasks with 8 inputs each, and six rewrites.
 - **Runs on 2026-12-24, in one session:** 48 rewrites (69 calls), 96 task answers and 18 plain-request rewrites. No retries, no unfinished runs, no ambiguous prompt picks. Stage 2 wasn't needed.
 - **Model:** the model the owner's sessions ran on 2026-12-24. The gate checked that every call used the same model and effort setting.
@@ -67,9 +67,9 @@ A finished rewrite cost about 80% more with version 2, mostly because it usually
 
 These runs guided the work. They prove nothing by themselves.
 
-- **Version 2's failures during the build:** T7 (gave one example instead of three, then slipped back after a later change), F05 (left out upload limits and a setting's effect), F18 (saved a file before showing the change, then asked questions instead of delivering), F02 (merged two style rules into one line) and T8 (refused verify without giving the safety reason). Each was fixed. T7, F05, F18 and T8 passed their due checks in every run after the last fix. F02 then failed the same check twice more, as a false alarm (below), and passed it in two later runs.
+- **Version 2's failures during the build:** T7 (gave one example instead of three, then slipped back after a later change), F05 (left out upload limits and a setting's effect), F18 (saved a file before showing the change, then asked questions instead of delivering), F02 (merged two style rules into one line) and T8 (refused verify without giving the safety reason). Each was fixed. Runs that passed every due check after the last fix: T7 4 of 4, F05 3 of 3, F18 5 of 5, T8 1 of 1. F02 then failed the same check twice more, as a false alarm (below), and passed it in two later runs.
 - **The release candidate** ran once on 10 dev fixtures: neutral hard checks 58 of 58, all hard checks 66 of 68, style 11 of 11. The two failures are disputed below.
-- **An exception to the plan.** PREREG says every hard check on the candidate must pass, or the check itself must be shown to be wrong, recorded and tested. F17 and F19 went ahead by that second route. The program's coordinator accepted it before the gate (enhance-D14); it wasn't put to the owner as a separate decision.
+- **An exception to the plan.** PREREG says every hard check on the candidate must pass, or the check itself must be shown to be wrong, recorded and tested. F17 and F19 went ahead by that second route. The AI session that coordinates the project accepted it before the gate (enhance-D14); it wasn't put to the owner as a separate decision.
 - **Triggering:** the new description was right 30 of 30 times, with 0 of 30 false triggers, the same as version 1. This was simulated, not run in the apps.
 
 ## Hand adjudication
