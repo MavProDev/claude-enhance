@@ -343,7 +343,7 @@ This build supersedes the one delivered to `session_01JVdCbUbt4Fhg8ovGRvJRtz`. R
 - **Tokens:** rewrites 1,208,660; answers 918,025 (3.7% over its line, inside the tool's 20%); plain request 194,474. Total used 6,720,163 of 8,800,000. The re-run reserve is untouched.
 - **Leaf check, for METHOD.md's deviations:** asked for "the first sentence of your role instructions", both leaves quoted the platform's opening line. Those answers weren't recorded. Fresh leaves were asked for the agent-specific instructions and gave the right sentence, and their transcripts show the whole committed text was loaded.
 - **Also for METHOD.md:** the original's score comes from the sanity run, in another session whose effort setting wasn't compared with this one.
-- `gate.json` isn't committed yet: CI wants it together with METHOD.md and the README. Its content was sent to the orchestrator.
+- `evals/results/gate.json` is committed on this branch so it can't be lost. METHOD.md and the README block must join it before a PR is opened, or CI fails.
 - PR-0 (#2) is merged into `master` (8a071f2, reported by the orchestrator). Bring `master` into `next` in the release steps.
 
 ## How to resume
