@@ -267,6 +267,7 @@ This build supersedes the one delivered to `session_01JVdCbUbt4Fhg8ovGRvJRtz`. R
 - **Candidate:** SKILL.md at 658f373, sha256 `aec320d6a59be3a699ff8f1c98daff366d61556153a07ea217c0067eaa3d73b0`, 2,575 words.
 - **Result** (`evals/runs/release-candidate-grades.json`): F03 F08 F09 F10 F14 F16b F17 F18 F19 T4, one run each. Neutral hard 58 of 58, all hard checks 66 of 68, style 11 of 11, no retries, no ambiguous picks. 350,110 tokens of the 380,000 planned.
 - **The two failures** (F17, F19) are false alarms, confirmed by a blind second opinion: `audit/reviews/dev-check-disputes.md`. PREREG allows that route ("show the check itself was wrong, recorded, with a test"). The orchestrator has the final word before the gate.
+- **Release-blocker review:** none found, 14 requests walked through (`audit/reviews/release-blockers.md`). Its three README notes are fixed. Two notes on SKILL.md are for a later version: what an unattended task should do with a text that still has a gap, and how to add a JSON example to a `{name}` template.
 - **SKILL.md must not change now.** Any change means running this again and has no budget line left.
 
 ## How to resume
