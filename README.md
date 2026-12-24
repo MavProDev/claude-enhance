@@ -1,8 +1,8 @@
 # Enhance
 
-Your prompt, but better. Analyzed. Restructured. Sharpened. You get the new version, a changelog of what changed and why, and the model's own estimate of the score before and after.
+Rewrites your prompt using current Claude guidance, is built to keep its working syntax and requirements, and gives you inputs to test it with.
 
-A Claude Code skill that takes any prompt and runs it through a 5-stage optimization pipeline.
+You get the new version, a changelog of what changed and why, and the model's own estimate of the score before and after. It works on plain prompts, system prompts, skill files, CLAUDE.md and other instruction files, subagents and commands.
 
 ## Install
 
@@ -10,16 +10,16 @@ A Claude Code skill that takes any prompt and runs it through a 5-stage optimiza
 npx claudesuite install enhance
 ```
 
-Or manually:
+Or manually, in a Mac or Linux shell (this command is not verified on Windows; use the one above there):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/MavProDev/claude-enhance/master/SKILL.md \
   --create-dirs -o ~/.claude/skills/enhance/SKILL.md
 ```
 
-## Usage
+If you installed with the manual command before December 2026, run one of these again. The old command pointed to a branch that doesn't exist and saved an error page instead of the skill.
 
-In Claude Code:
+## Usage
 
 ```
 /enhance Write a function that processes data
@@ -27,7 +27,7 @@ In Claude Code:
 /enhance
 ```
 
-The third form (no argument) enhances the most recent prompt in your conversation, including one Claude drafted for you.
+The third form (no argument) enhances the most recent prompt in your conversation, including one Claude drafted for you. You can also just ask: "improve this prompt: ...".
 
 ## What It Does
 
@@ -38,6 +38,70 @@ The third form (no argument) enhances the most recent prompt in your conversatio
 | 3. Score | Rates the original on 6 dimensions: clarity, specificity, context, structure, completeness, Claude-fit. This is the model's own estimate, not a measurement |
 | 4. Transform | Rewrites the prompt with the techniques it needs, then scores it again |
 | 5. Deliver | Gives you both scores, the new prompt ready to copy, a changelog, notes on what to check, and test inputs to try it on. It saves a file only after you say yes |
+
+## Use it everywhere
+
+The commands above install it on one computer. For Cowork, cloud sessions and Claude app chat, put SKILL.md in a folder named `enhance`, zip the folder, and upload it in your claude.ai skill settings. To share it with a team, commit it to your repo as `.claude/skills/enhance/SKILL.md`.
+
+Where a skill loads depends on how you add it:
+
+| Where you use Claude | Installed on your computer | Added to your claude.ai account | Committed to a repo's `.claude/skills/enhance/` |
+|---|---|---|---|
+| Claude Code in the terminal, JetBrains, the desktop app's local sessions and scheduled tasks, Remote Control | yes | yes, when signed in with that account | in that repo |
+| VS Code | likely, but the docs don't say | not verified | not verified |
+| Anthropic-hosted cloud sessions and cloud scheduled tasks | no | yes | yes, in sessions that clone the repo |
+| Cowork and Claude app chat | no | yes | no |
+
+This table comes from the [Claude Code docs](https://code.claude.com/docs/en/skills), read in December 2026. We tested the skill's behavior in Claude Code cloud sessions only, by giving it to agents as a file, not by typing `/enhance` in each app. SKILL.md uses only the settings that the docs say a claude.ai upload accepts.
+
+Some steps need tools that not every app has. Without file tools, Enhance can't read or save files. Without subagents, it doesn't offer verify.
+
+## Verify, and its limits
+
+Verify runs your original prompt and the new one on the same test inputs, so you can compare the answers. It is optional and starts only after you say yes.
+
+- **It costs usage.** Each run is a separate subagent. Enhance shows you how many before it starts.
+- **"Use no tools" is an instruction, not a lock.** The subagents still have their tools, and depending on your permission mode a tool call may run without asking you.
+- **It refuses anything that could act:** prompts that name tools, commands, files, links or actions, and every skill, command, subagent or instruction file.
+- **Verify's own test runs were not tested; only its refusals were.** The environment we test in doesn't let a subagent start another one.
+
+## Limits
+
+- **The score is the model's own estimate.** Use the test inputs to judge the result.
+- **It can still get things wrong.** Read the changelog, and look at the rewrite before you use it.
+- **Pasted skill files:** Claude Code may fill in a file's variables before Enhance sees the text. Give the path instead.
+- **Questions:** Enhance uses Claude Code's question window where there is one. We tested only the plain numbered list.
+- **Length:** SKILL.md is about 3,900 tokens each time it loads (estimated). Version 1 was about 2,850.
+
+## Upgrading from 1.x
+
+To get 2.0.0, run the install command again. Nothing updates by itself.
+
+What changed:
+
+- **Files:** Enhance offers to save the new version, and writes only after you say yes. It won't save while something is still missing.
+- **Missing information** is marked `[[GAP: ...]]`, not with a TODO comment.
+- **In the middle of a larger task** ("improve this prompt, then deploy it"), it doesn't stop to ask questions. It states its assumptions, shows you the text before any file changes, and ends with "Say 'go ahead' and I'll apply it and carry on."
+- **`/enhance` alone** tells you which prompt it picked, and no longer picks a code block.
+- **The score** is a whole number, labelled as an estimate, with a reason for each part.
+- **New parts:** test inputs with every non-trivial prompt, and the optional verify, which uses extra usage.
+- **Smaller edits:** a prompt that is already strong gets a few small changes, and a one-line request stays plain text.
+
+To go back to version 1:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/MavProDev/claude-enhance/a32d304/SKILL.md \
+  --create-dirs -o ~/.claude/skills/enhance/SKILL.md
+```
+
+The full list is in the [changelog](CHANGELOG.md).
+
+## Related tools in Claude Code
+
+- `/doctor prompt-audit` checks all of a repo's instruction files and skills for outdated or conflicting instructions.
+- `/claude-api prompt-audit` and `/claude-api build-eval` are for prompts inside an app built on the Claude API.
+
+Enhance works on one prompt or file at a time, including text you paste.
 
 ## Part of ClaudeSuite
 

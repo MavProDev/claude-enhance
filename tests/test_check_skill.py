@@ -220,6 +220,11 @@ class ReadmeTests(unittest.TestCase):
     def test_main_branch_url_fails(self):
         self.assertIn("install-url", self.run_readme(self.readme(self.GOOD_URL.replace("/master/", "/main/"))))
 
+    def test_only_the_rollback_commit_may_be_pinned(self):
+        url = "curl -fsSL https://raw.githubusercontent.com/MavProDev/claude-enhance/%s/SKILL.md -o x"
+        self.assertNotIn("install-url", self.run_readme(self.readme(url % "a32d304")))
+        self.assertIn("install-url", self.run_readme(self.readme(url % "a32d305")))
+
     def test_curl_without_f_fails(self):
         self.assertIn("install-url", self.run_readme(self.readme(self.GOOD_URL.replace("-fsSL", "-sL"))))
 
