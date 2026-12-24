@@ -96,7 +96,7 @@ With a compact per-dimension table showing both scores.
 
 ## Technique Arsenal
 
-This follows Anthropic's [prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices).
+Several of these techniques come from Anthropic's [prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices); the rest are this skill's own advice.
 
 Apply in tier order. **Tier 1: always. Tier 2: when missing. Tier 3: selectively.**
 
@@ -108,7 +108,7 @@ Apply in tier order. **Tier 1: always. Tier 2: when missing. Tier 3: selectively
 
 **Output Format as Contract** — Define what the output looks like. Frame as binding contract: "Your response follows this structure: ..." Be specific: shape, sections, length expectations.
 
-**Context Above, Query Below** — For long inputs (about 20,000 tokens or more), put the documents and data at the top and the question at the end. In tests, a question at the end improved response quality by up to 30 percent, especially with complex inputs made of several documents ([docs](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices)). Shorter prompts don't need reordering for this reason.
+**Context Above, Query Below** — For long inputs (20k+ tokens), put the documents and data at the top and the question at the end. In tests, a question at the end improved response quality by up to 30 percent, especially with complex inputs made of several documents ([docs](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices)). Leave shorter prompts in the order that reads best.
 
 **Natural Reasoning Nudges** — Where a prompt spells out how to think step by step, prefer a general instruction such as "Analyze X before responding" or "Consider Y before deciding." It often produces better reasoning than a hand-written plan.
 
@@ -122,7 +122,7 @@ Apply in tier order. **Tier 1: always. Tier 2: when missing. Tier 3: selectively
 
 **Confidence Calibration** — "If unsure about X, say so and explain what information would increase certainty rather than guessing." Allow "I don't know" as an answer: that permission can drastically reduce false information. Place this where the prompt asks for factual claims or recommendations.
 
-**Examples** — Add 3-5 examples when the output's format, tone or structure matters, and put each one in its own `<example>` tag. Make them relevant and varied, edge cases included. Examples are one of the most reliable ways to steer Claude's output. When reasoning matters, use worked examples: the problem, the method, the answer. Label examples you made up, so the user can check them.
+**Examples** — When the output must follow a particular format, tone or structure, add 3-5 examples, each in its own `<example>` tag. One block that covers several cases counts as one example. Make them relevant and varied, edge cases included, so Claude doesn't pick up unintended patterns. Examples are one of the most reliable ways to steer format, tone and structure. When reasoning matters, use worked examples: the problem, the method, the answer. Label examples you made up, so the user can check them.
 
 **Self-Verification** — Add a `<self_check>` section near the end: "Before finalizing, verify: [specific criteria relevant to this task]." Acts as a quality gate.
 
@@ -130,11 +130,11 @@ Apply in tier order. **Tier 1: always. Tier 2: when missing. Tier 3: selectively
 
 ### Tier 3 — Apply Selectively
 
-**Role Assignment** — Only when domain expertise framing genuinely changes output quality. "Senior security engineer" for a code review changes what gets flagged. Even one sentence in the system prompt can make a difference. Don't add generic roles.
+**Role Assignment** — Only when domain expertise framing genuinely changes output quality. Example: "Senior security engineer" for a security review. Even one sentence in the system prompt can make a difference. Don't add generic roles.
 
-**Scope Boundaries** — "In scope: X, Y. Out of scope: Z." Prevents scope creep on open-ended tasks. Only add when the task has genuine ambiguity about boundaries.
+**Scope Boundaries** — "In scope: X, Y. Out of scope: Z." Only add when the task has genuine ambiguity about boundaries.
 
-**Audience Specification** — When tone or complexity calibration genuinely matters. "For junior developers new to the codebase" changes how Claude explains things. Don't add audience specs that don't affect output.
+**Audience Specification** — When tone or complexity calibration genuinely matters. Example: "For junior developers new to the codebase." Don't add audience specs that don't affect output.
 
 ---
 
@@ -158,7 +158,7 @@ When the input has YAML frontmatter (it's a SKILL.md), apply these additional op
 
 ### Description Field (Highest Priority)
 
-At startup, Claude sees only each skill's name and `description`. The description decides whether the skill gets used, so rewrite it first.
+At startup, Claude normally sees a skill's name and `description`, not its body. It uses the description to decide when to apply the skill, so rewrite that first.
 
 Optimization checklist:
 - **Stay within the limits** — at most 1,024 characters ([docs](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices)). Claude Code cuts `description` plus `when_to_use` at 1,536 characters in its skill listing ([docs](https://code.claude.com/docs/en/skills)). Shorter is better when nothing is lost
@@ -170,17 +170,15 @@ Optimization checklist:
 
 ### Body Optimization
 
-This follows Anthropic's [skill best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices).
-
 - Challenge every token: "Does Claude actually need this, or does it already know this?"
-- Keep it under 500 lines; push detail to reference files if needed
+- Keep it under 500 lines; push detail to reference files if needed ([docs](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices))
 - If the skill has known pitfalls, list them in a short **Gotchas** section: common mistakes and how to avoid them
 
 ---
 
 ## System Prompt Enhancements
 
-When the input is a system prompt (shapes every subsequent interaction — highest leverage prompt type):
+When the input is a system prompt (it shapes every later turn):
 
 ### Suggested Organization
 

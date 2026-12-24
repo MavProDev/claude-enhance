@@ -27,7 +27,8 @@ L-105a,tests/legacy/skill-v1.md:105,Define what the output looks like.,kept,SKIL
 L-105b,tests/legacy/skill-v1.md:105,Compliance improves vs request framing,dropped,dropped,no source found (F8)
 L-107a,tests/legacy/skill-v1.md:107,"Move all background, reference material, and setup ABOVE the task/question.",kept,SKILL.md#Tier 1 — Always Apply,"limited to long inputs, where it was measured (F3)"
 L-107b,tests/legacy/skill-v1.md:107,"Structure: context first, then constraints, then the actual task, then output format.",dropped,dropped,"a fixed order for every prompt has no source (F3, F7)"
-L-109,tests/legacy/skill-v1.md:109,Analyze X before responding,kept,SKILL.md#Tier 1 — Always Apply,claim limited to what the docs compare: general instructions against step lists
+L-109a,tests/legacy/skill-v1.md:109,Analyze X before responding,kept,SKILL.md#Tier 1 — Always Apply,"rule narrowed: nudges replace step lists and are no longer added everywhere; the docs compare only those two (G3, planned for PR-C1, partly done here)"
+L-109b,tests/legacy/skill-v1.md:109,"Nudge thinking, don't micromanage it.",dropped,dropped,says the same as the rule before it
 L-111,tests/legacy/skill-v1.md:111,Rewrite negative instructions into positive equivalents.,kept,SKILL.md#Tier 1 — Always Apply,the docs' own example is about format; scope is finished in PR-C1 (G6)
 L-115,tests/legacy/skill-v1.md:115,"Define what ""good"" looks like.",kept,SKILL.md#Tier 2 — Apply When Missing,unchanged
 L-117a,tests/legacy/skill-v1.md:117,"List 3-5 specific failure behaviors to avoid, WITH why.",kept,SKILL.md#Tier 2 — Apply When Missing,unchanged
@@ -37,11 +38,12 @@ L-119b,tests/legacy/skill-v1.md:119,Reduces hallucination by 40-60%.,dropped,dro
 L-121,tests/legacy/skill-v1.md:121,Add a `<self_check>` section near the end,kept,SKILL.md#Tier 2 — Apply When Missing,unchanged
 L-123,tests/legacy/skill-v1.md:123,Break genuinely complex tasks into sequential steps,kept,SKILL.md#Tier 2 — Apply When Missing,unchanged
 L-127a,tests/legacy/skill-v1.md:127,Use 2-3 diverse examples that show edge cases,moved,SKILL.md#Tier 2 — Apply When Missing,"now 3-5 examples in tags, added whenever format or tone matters (F5)"
-L-127b,tests/legacy/skill-v1.md:127,"when in doubt, omit",dropped,dropped,the docs say the opposite (F5)
-L-129a,tests/legacy/skill-v1.md:129,Only when domain expertise framing genuinely changes output quality.,kept,SKILL.md#Tier 3 — Apply Selectively,unchanged
-L-129b,tests/legacy/skill-v1.md:129,explicit task descriptions often outperform role assignments,dropped,dropped,the docs say the opposite (F6)
-L-131,tests/legacy/skill-v1.md:131,"In scope: X, Y. Out of scope: Z.",kept,SKILL.md#Tier 3 — Apply Selectively,unchanged
-L-133,tests/legacy/skill-v1.md:133,When tone or complexity calibration genuinely matters.,kept,SKILL.md#Tier 3 — Apply Selectively,unchanged
+L-127b,tests/legacy/skill-v1.md:127,examples can actually degrade performance,dropped,dropped,no source found (F5)
+L-127c,tests/legacy/skill-v1.md:127,"when in doubt, omit",dropped,dropped,the docs say the opposite (F5)
+L-129a,tests/legacy/skill-v1.md:129,Only when domain expertise framing genuinely changes output quality.,kept,SKILL.md#Tier 3 — Apply Selectively,example shortened; a sourced sentence on one-line roles added (F6)
+L-129b,tests/legacy/skill-v1.md:129,explicit task descriptions often outperform role assignments,dropped,dropped,no source found; the docs recommend a role (F6)
+L-131,tests/legacy/skill-v1.md:131,"In scope: X, Y. Out of scope: Z.",kept,SKILL.md#Tier 3 — Apply Selectively,unsourced effect removed
+L-133,tests/legacy/skill-v1.md:133,When tone or complexity calibration genuinely matters.,kept,SKILL.md#Tier 3 — Apply Selectively,unsourced effect removed
 L-139,tests/legacy/skill-v1.md:139,These are research-backed anti-patterns.,dropped,dropped,no evidence for it (P6)
 L-141,tests/legacy/skill-v1.md:141,Don't pad with filler,kept,SKILL.md#What NOT To Do,unchanged
 L-142,tests/legacy/skill-v1.md:142,Don't repeat instructions in different words,kept,SKILL.md#What NOT To Do,unchanged
@@ -55,15 +57,15 @@ L-148b,tests/legacy/skill-v1.md:148,positioned rules outperform global ones,drop
 L-154,tests/legacy/skill-v1.md:154,When the input has YAML frontmatter,kept,SKILL.md#Skill File Enhancements,unchanged
 L-158,tests/legacy/skill-v1.md:158,The `description` is the ONLY thing Claude reads at startup,kept,SKILL.md#Description Field (Highest Priority),corrected: the name is loaded too (F12)
 L-160-161,tests/legacy/skill-v1.md:160-161,Stay under 250 characters,kept,SKILL.md#Description Field (Highest Priority),wrong limit replaced by the current ones (F4)
-L-162,tests/legacy/skill-v1.md:162,Front-load the key use case,kept,SKILL.md#Description Field (Highest Priority),unchanged
+L-162,tests/legacy/skill-v1.md:162,Front-load the key use case,kept,SKILL.md#Description Field (Highest Priority),"""first 20 words matter most"" is now advice, not a fact"
 L-163,tests/legacy/skill-v1.md:163,"Third person, declarative voice",kept,SKILL.md#Description Field (Highest Priority),unchanged
 L-164,tests/legacy/skill-v1.md:164,Include specific trigger phrases,kept,SKILL.md#Description Field (Highest Priority),unchanged
-L-165,tests/legacy/skill-v1.md:165,Sound confidently useful,kept,SKILL.md#Description Field (Highest Priority),example no longer claims proof (P6)
+L-165,tests/legacy/skill-v1.md:165,Sound confidently useful,kept,SKILL.md#Description Field (Highest Priority),now: state plainly what it does; the example no longer claims proof (P6)
 L-166,tests/legacy/skill-v1.md:166,Mention the deliverable,kept,SKILL.md#Description Field (Highest Priority),unchanged
 L-170,tests/legacy/skill-v1.md:170,Challenge every token,kept,SKILL.md#Body Optimization,unchanged
-L-171,tests/legacy/skill-v1.md:171,Keep under 500 lines,kept,SKILL.md#Body Optimization,its source is in evals/claims.csv
+L-171,tests/legacy/skill-v1.md:171,Keep under 500 lines,kept,SKILL.md#Body Optimization,its source is linked and in evals/claims.csv
 L-172,tests/legacy/skill-v1.md:172,The most valuable section in any skill is the **Gotchas**,kept,SKILL.md#Body Optimization,"now advice, not a ranking: its source couldn't be read (F13)"
-L-178,tests/legacy/skill-v1.md:178,When the input is a system prompt,kept,SKILL.md#System Prompt Enhancements,unchanged
+L-178,tests/legacy/skill-v1.md:178,When the input is a system prompt,kept,SKILL.md#System Prompt Enhancements,"""highest leverage prompt type"" removed: no source"
 L-182,tests/legacy/skill-v1.md:182,Restructure to this priority hierarchy (higher overrides lower on conflict):,dropped,dropped,no source for a priority order (F7)
 L-184,tests/legacy/skill-v1.md:184,identity and expertise framing,moved,SKILL.md#Suggested Organization,one item of an optional layout
 L-185,tests/legacy/skill-v1.md:185,hard rules that override everything below,moved,SKILL.md#Suggested Organization,one item of an optional layout; the override claim is gone (F7)
