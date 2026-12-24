@@ -12,13 +12,13 @@
   "sanity": 590000,
   "v1 on dev": 920000,
   "trigger": 100000,
-  "named fixtures": 1150000,
+  "named fixtures": 1550000,
   "release candidate on dev": 380000,
   "held-out rewrites": 1625000,
   "held-out answers": 885000,
   "stage 2": 1300000,
   "plain request": 225000,
-  "retries": 760000
+  "retries": 360000
  },
  "turns": {
   "old": 2,
