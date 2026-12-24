@@ -6,6 +6,7 @@ rule that silently stops firing (or fires on everything) is caught.
 Run: python3 -I -m unittest discover -s tests -v
 """
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -260,6 +261,21 @@ class ReadmeTests(unittest.TestCase):
             with open(os.path.join(d, "SKILL.md"), "a", encoding="utf-8") as f:
                 f.write("changed after the gate\n")
             self.assertIn("results-claim", rules(cs.check_readme(d)))
+
+
+class ReleaseReviewTests(unittest.TestCase):
+    """Bugs the 2.0.0 release review found in these checks."""
+
+    def test_newest_method_is_picked_by_version_number(self):
+        paths = ["evals/results/2.0.%s-2027-01-01/METHOD.md" % n for n in ("10", "9", "2")]
+        self.assertEqual(cs.newest_method(paths), paths[0])
+
+    def test_files_with_non_ascii_names_are_listed(self):
+        with tempfile.TemporaryDirectory() as d:
+            open(os.path.join(d, "\u00e9.md"), "w").close()
+            for args in (["init", "-q"], ["add", "."]):
+                subprocess.run(["git", "-C", d] + args, check=True)
+            self.assertEqual(cs.tracked_files(d), ["\u00e9.md"])
 
 
 class ClaimsTests(unittest.TestCase):

@@ -300,8 +300,9 @@ def check_claims(text, rows, path="SKILL.md"):
 # ---------------------------------------------------------------- models job
 
 def tracked_files(root):
-    res = subprocess.run(["git", "-C", root, "ls-files"], capture_output=True, text=True, check=True)
-    return [p for p in res.stdout.splitlines() if p]
+    res = subprocess.run(["git", "-C", root, "ls-files", "-z"], capture_output=True, check=True)
+    # -z: without it git puts quotes and escapes around names that aren't plain ASCII
+    return [os.fsdecode(p) for p in res.stdout.split(b"\0") if p]
 
 
 def check_models_files(root, files):
@@ -361,19 +362,24 @@ def check_readme(root, path="README.md"):
         out.append(Finding("stages", path, 1, "README stages %s != SKILL.md stages %s" % (readme_stages, skill_stages)))
 
     out += check_measured(root, text)
-    methods = sorted(glob.glob(os.path.join(root, "evals", "results", "*", "METHOD.md")))
+    methods = glob.glob(os.path.join(root, "evals", "results", "*", "METHOD.md"))
     if methods:
-        method = methods[-1]
+        method = newest_method(methods)
         rel = os.path.relpath(method, root).replace(os.sep, "/")
         first_claim = next((l for l in lines if l.strip() and not l.startswith("#")), "")
         if rel not in first_claim:
-            out.append(Finding("results-claim", path, 1, "first claim line must link " + rel))
+            out.append(Finding("results-claim", path, 1, "the first line of text after the title (no badge or intro above it) must link " + rel))
         with open(method, encoding="utf-8") as f:
             recorded = re.search(r"SKILL\.md sha256:\s*([0-9a-f]{64})", f.read())
         actual = sha256_file(os.path.join(root, "SKILL.md"))
         if not recorded or recorded.group(1) != actual:
             out.append(Finding("results-claim", rel, 1, "SKILL.md changed after the gate (sha256 differs from METHOD.md)"))
     return out
+
+
+def newest_method(paths):
+    """By version number, since 2.0.10 sorts before 2.0.9 as text."""
+    return max(paths, key=lambda p: [int(n) for n in re.findall(r"\d+", os.path.basename(os.path.dirname(p)))])
 
 
 MEASURED = re.compile(r"<!-- measured -->\n(.*?)<!-- /measured -->", re.S)
