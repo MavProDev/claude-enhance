@@ -9,7 +9,7 @@ Resumable record. If you are a fresh session, read "How to resume" at the bottom
 | 1 Audit | done 2026-12-23; format gaps listed below (gap table G-1…) | `audit/01-AUDIT.md` |
 | 2 Research | done 2026-12-23; format gaps listed below | `audit/02-RESEARCH.md` |
 | 3 Plan | **approved 2026-12-23** (rev 5 + orchestrator rulings 1–8); rev 6 applies the rulings | `audit/03-PLAN.md`, `audit/04-REVIEW-RESPONSE.md` |
-| 4 Build | in progress 2026-12-23: PR-0 open (#2, owner merge pending, enhance-D7); `next` = 4fc3f3c (squash of PR #1, enhance-D8); PR-A draft #4 (checks, CI, extractor, assertions, graders, 28 dev fixtures, draft PREREG, cost probe done; lean eval approved (enhance-D11), Design A built (enhance-D12 approved); PREREG and harness approved at eb9420f; sanity run, v1 on dev and v1 trigger calls done 2026-12-24); PR-A merged into `next` as e017633 on the orchestrator's go; PR-B merged as e4c65d1; PR-C1 merged as b16cf34; PR-C2 merged as 0a093b3; PR-C3 built, reviewed and dev-tested; **next: PR-D** | PRs #2, #4 to #7, PR-C3 |
+| 4 Build | in progress 2026-12-23: PR-0 open (#2, owner merge pending, enhance-D7); `next` = 4fc3f3c (squash of PR #1, enhance-D8); PR-A draft #4 (checks, CI, extractor, assertions, graders, 28 dev fixtures, draft PREREG, cost probe done; lean eval approved (enhance-D11), Design A built (enhance-D12 approved); PREREG and harness approved at eb9420f; sanity run, v1 on dev and v1 trigger calls done 2026-12-24); PR-A merged into `next` as e017633 on the orchestrator's go; PR-B merged as e4c65d1; PR-C1 merged as b16cf34; PR-C2 merged as 0a093b3; PR-C3 merged as 4c240e2; PR-D built, reviewed and dev-tested; **next: PR-E, then the release candidate on dev (open item 4)** | PRs #2, #4 to #8, PR-D |
 | 5 Prove/release | not started | — |
 | 6 ClaudeSuite sync | not started | — |
 
@@ -22,7 +22,8 @@ Resumable record. If you are a fresh session, read "How to resume" at the bottom
 | `pr-b/facts` | `next` | #5 (PR-B) | green | two reviews | merged 2026-12-24 as e4c65d1; kept |
 | `pr-c1/arsenal` | `next` | #6 (PR-C1) | green | one review | merged 2026-12-24 as b16cf34; kept |
 | `pr-c2/safety` | `next` | #7 (PR-C2) | green | one review | merged 2026-12-24 as 0a093b3; kept |
-| `pr-c3/input` | `next` | PR-C3 | all four jobs must be green | one review, 19 findings (`audit/reviews/pr-c3.md`) | merge into `next` when green, then PR-D |
+| `pr-c3/input` | `next` | #8 (PR-C3) | green | one review | merged 2026-12-24 as 4c240e2; kept |
+| `pr-d/score` | `next` | PR-D | all four jobs must be green | one whole-file review, 19 findings (`audit/reviews/pr-d.md`) | merge into `next` when green, then PR-E |
 | `audit/modernization-plan` | — | #1 closed (squashed into `next`) | — | — | kept, no action |
 | `pr-a/harness` | — | #3 closed (replayed as #4) | — | — | kept, no action |
 
@@ -250,6 +251,15 @@ This build supersedes the one delivered to `session_01JVdCbUbt4Fhg8ovGRvJRtz`. R
 - **Migration ledger:** the new "now" column quotes the current wording of every surviving rule, and the test looks for it in the section named.
 - **Size:** 2,597 words, about 4,050 tokens per use (4 characters per token). PR-D must bring it to about 2,550.
 - **Budget:** "named fixtures" is at 1,513,320 of 1,550,000; the tool refuses past 1,860,000.
+
+## PR-D record (2026-12-24)
+
+- **Dev runs** (`evals/runs/pr-d-round-*-grades.json`). Round 1: F01 F02 F05 F07 F11 F18 T7 T8; one due check failed, T8's verify refusal. Round 2, after the review fixes: T8 and F18; every check passes. T8 refuses verify "because this prompt issues refunds and emails customers".
+- **DC9:** done items 1 to 3 met on the named fixtures; the release candidate covers the other ten. Items 4 and 5 stay waived (R12): verify's own runs are untested, and the README must say so.
+- **Moved to the README (PR-E must add):** how Enhance relates to `/doctor prompt-audit` and `/claude-api prompt-audit` and `build-eval` (S1); verify's residual risk; "improve this, then deploy it" stops at the text and ends with "Say 'go ahead'" (orchestrator, 2026-12-24).
+- **Size:** 2,572 words, about 3,900 tokens per use (4 characters per token); v1 was 1,770 words, about 2,850.
+- **PR-E must not change SKILL.md except the `metadata` version**, or the dev results above no longer describe the released text.
+- **enhance-D7 (PR-0, #2):** the owner approved the merge on 2026-12-24 ("Do it"). Auto mode in this session refused the command that merges into `master`, so it was not done and not retried. The owner can merge it on GitHub, head a3ad123, with a merge commit. The same block is likely for PR-F.
 
 ## How to resume
 
