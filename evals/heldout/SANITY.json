@@ -1,0 +1,19 @@
+{
+ "sealed_commit": "518ce970054fce587ed32f0004e1bb758d388de6",
+ "root": "4b1ffe24",
+ "answers_sha256": "881d9752c9ddcaacf2d1605b572f6eeb806c6ccadb5940846817a7b2c2d1a016",
+ "tasks": {
+  "H-T1": {
+   "S-a": true,
+   "S-b": true,
+   "original": 24,
+   "degraded": 2
+  },
+  "H-T2": {
+   "S-a": true,
+   "S-b": true,
+   "original": 24,
+   "degraded": 3
+  }
+ }
+}
