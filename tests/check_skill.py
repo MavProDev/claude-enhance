@@ -133,6 +133,41 @@ def parse_frontmatter(text):
     return fields, body, end + 2
 
 
+def yaml_problems(text):
+    """Frontmatter lines outside the small, safe YAML subset this file uses: [(line, why)].
+
+    If the YAML doesn't parse, Claude Code loads the skill with no fields set, and an
+    unquoted ' #' silently cuts a value. The standard library has no YAML parser, so
+    anything a parser could read differently from a person is refused.
+    """
+    lines, out, seen, block, nested = text.splitlines(), [], set(), False, False
+    for n, line in enumerate(lines[1:], 2):
+        if line.rstrip() == "---":
+            return out
+        if "\t" in line:
+            out.append((n, "tab"))
+        if not line.strip() or (block and line.startswith("  ")):
+            continue
+        inner = nested and line.startswith("  ")  # metadata holds one level of keys
+        m = re.match(r"^([A-Za-z_][\w-]*):(?: (.*))?$", line[2:] if inner else line)
+        if not m:
+            out.append((n, "not a 'key: value' line, or block text that isn't indented"))
+            continue
+        key, val = m.group(1), (m.group(2) or "").strip()
+        if (inner, key) in seen:
+            out.append((n, "key '%s' twice" % key))
+        seen.add((inner, key))
+        nested = inner or (key == "metadata" and not val)
+        if nested and not inner:
+            block = False
+            continue
+        block = val in (">", "|", ">-", "|-")
+        quoted = re.fullmatch(r'"[^"\\]*"|\'[^\']*\'', val)
+        if not block and not quoted and (not val or val[0] in "\"'[]{}>|*&!%#`@,?-~" or ": " in val or val.endswith(":") or " #" in val):
+            out.append((n, "value of '%s' needs a > block or quotes" % key))
+    return out + [(1, "frontmatter is never closed")]
+
+
 def name_problems(name):
     problems = []
     if not name or len(name) > NAME_MAX:
@@ -158,6 +193,8 @@ def check_skill_text(text, path="SKILL.md"):
     fields, body, first = parse_frontmatter(text)
     if fields is None:
         return [Finding("frontmatter", path, 1, "no YAML frontmatter at line 1")]
+    for n, why in yaml_problems(text):
+        out.append(Finding("yaml", path, n, why))
     for key in fields:
         if key not in SPEC_KEYS:
             out.append(Finding("frontmatter-keys", path, 2, "key '%s' is not in the Agent Skills spec (breaks claude.ai upload)" % key))

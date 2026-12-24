@@ -95,7 +95,7 @@ class MigrationLedgerTests(unittest.TestCase):
         self.assertTrue(problems(self.rows, self.v1, self.skill.replace("**Wait for the user's answers before proceeding to Stage 3.**", "")))
         self.assertTrue(problems(self.rows, self.v1, self.skill + "\nReduces hallucination by 40-60%.\n"))
         self.assertTrue(problems(self.changed("L-50", action="dropped", dest="dropped"), self.v1, self.skill))
-        self.assertTrue(problems(self.changed("L-141", dest="SKILL.md#Body Optimization"), self.v1, self.skill))
+        self.assertTrue(problems(self.changed("L-50", dest="SKILL.md#Body Optimization"), self.v1, self.skill))
 
     def test_a_bad_row_is_caught(self):
         for bad in ({"text": "not in v1 at all", "reason": "reworded"}, {"text": ""}, {"reason": " "}, {"legacy_id": "L-48"}, {"action": "lost"}):

@@ -9,7 +9,7 @@ Resumable record. If you are a fresh session, read "How to resume" at the bottom
 | 1 Audit | done 2026-12-23; format gaps listed below (gap table G-1…) | `audit/01-AUDIT.md` |
 | 2 Research | done 2026-12-23; format gaps listed below | `audit/02-RESEARCH.md` |
 | 3 Plan | **approved 2026-12-23** (rev 5 + orchestrator rulings 1–8); rev 6 applies the rulings | `audit/03-PLAN.md`, `audit/04-REVIEW-RESPONSE.md` |
-| 4 Build | in progress 2026-12-23: PR-0 open (#2, owner merge pending, enhance-D7); `next` = 4fc3f3c (squash of PR #1, enhance-D8); PR-A draft #4 (checks, CI, extractor, assertions, graders, 28 dev fixtures, draft PREREG, cost probe done; lean eval approved (enhance-D11), Design A built (enhance-D12 approved); PREREG and harness approved at eb9420f; sanity run, v1 on dev and v1 trigger calls done 2026-12-24); PR-A merged into `next` as e017633 on the orchestrator's go; PR-B merged as e4c65d1; PR-C1 built, reviewed and dev-tested; **next: PR-C2** | PRs #2, #4, #5, PR-C1 |
+| 4 Build | in progress 2026-12-23: PR-0 open (#2, owner merge pending, enhance-D7); `next` = 4fc3f3c (squash of PR #1, enhance-D8); PR-A draft #4 (checks, CI, extractor, assertions, graders, 28 dev fixtures, draft PREREG, cost probe done; lean eval approved (enhance-D11), Design A built (enhance-D12 approved); PREREG and harness approved at eb9420f; sanity run, v1 on dev and v1 trigger calls done 2026-12-24); PR-A merged into `next` as e017633 on the orchestrator's go; PR-B merged as e4c65d1; PR-C1 merged as b16cf34; PR-C2 built, reviewed and dev-tested; **next: PR-C3** | PRs #2, #4, #5, #6, PR-C2 |
 | 5 Prove/release | not started | — |
 | 6 ClaudeSuite sync | not started | — |
 
@@ -20,7 +20,8 @@ Resumable record. If you are a fresh session, read "How to resume" at the bottom
 | `fix/readme-install-url` | `master` | #2 (PR-0) | none (no CI on master) | one-line, tested | owner merge (enhance-D7); then merge `master` into `next` |
 | `pr-a/harness-next` | `next` | #4 (PR-A) | `unit`, `models` green; `skill`, `readme` red as planned | reviewed | merged 2026-12-24 as e017633; kept |
 | `pr-b/facts` | `next` | #5 (PR-B) | green | two reviews | merged 2026-12-24 as e4c65d1; kept |
-| `pr-c1/arsenal` | `next` | PR-C1 | all four jobs must be green | one review, 20 findings, all fixed (`audit/reviews/pr-c1.md`) | merge into `next` when green, then PR-C2 |
+| `pr-c1/arsenal` | `next` | #6 (PR-C1) | green | one review | merged 2026-12-24 as b16cf34; kept |
+| `pr-c2/safety` | `next` | PR-C2 | all four jobs must be green | one review, 20 findings (`audit/reviews/pr-c2.md`) | merge into `next` when green, then PR-C3 |
 | `audit/modernization-plan` | — | #1 closed (squashed into `next`) | — | — | kept, no action |
 | `pr-a/harness` | — | #3 closed (replayed as #4) | — | — | kept, no action |
 
@@ -214,6 +215,23 @@ This build supersedes the one delivered to `session_01JVdCbUbt4Fhg8ovGRvJRtz`. R
 - **F02, `reason_clauses`:** round 1 was a real failure (two style rules merged into one line) and is fixed. Round 2 is a false alarm, read by hand: the flagged line gives its reason with a plain "so", and the check knows only "so that". The grading code is frozen, so it stays as it is, and `tests/test_assertions.py` records the gap. Report F02 as failing this check in 2 of 2 runs, with that explanation.
 - **Size:** SKILL.md is 2,550 words; v1 was 1,770. Watch this in C2 to D.
 - **A5 (rubric no longer rewards XML)** was planned for PR-C3; the wording is done here because it worked against G7. The rubric anchors are still PR-C3's.
+
+## PR-C2 record (2026-12-24)
+
+- **Dev runs** (`evals/runs/pr-c2-round-*-grades.json`):
+
+  | Round | Fixtures | Due checks that failed |
+  |---|---|---|
+  | 1 | F04 F05 F06 F09 F10 F12 F13 F20 T8 | F05: upload limits, `disable-model-invocation` |
+  | 2, after the review fixes and the trim | the same, plus F02 F15 T6 T7 | T7 `three_example_blocks`; F02 `reason_clauses` (the known false alarm) |
+  | 3, after the T7 fix | T7 twice, F07 once | none |
+
+- **v1's T8 defect (an invented slot) is fixed:** `slot_set_equal` passes in rounds 1 and 2.
+- **T7 was our own regression.** PR-C1's small-edits rule overrode PR-B's examples rule, and C1 didn't re-run T7. T7 on v2 so far: fail, pass, fail, pass, pass.
+- **Rule for PR-C3 and PR-D (orchestrator, 2026-12-24):** re-run every fixture whose due checks the PR's text could plausibly affect, and at least every one that failed earlier in the stack: F02, F05, T7.
+- **Size cap (orchestrator, 2026-12-24):** about 2,550 words at release. Report words and approximate tokens per use in every Status and in METHOD.md. Now 2,572 words, about 4,000 tokens; v1 was 1,770 words, about 2,850 tokens (4 characters per token).
+- **enhance-D13 (approved by the orchestrator, 2026-12-24):** 400,000 tokens moved from "retries" to "named fixtures"; ceiling and reserve unchanged.
+- **Limits for METHOD.md, from the frozen graders:** they can't see an ADDED placeholder or run-on-load line, or template syntax other than double braces, and `reason_clauses` misses a plain "so". The outputs of F05, F12, F13 and F20 in round 2 were read by hand for added tokens: none.
 
 ## How to resume
 
