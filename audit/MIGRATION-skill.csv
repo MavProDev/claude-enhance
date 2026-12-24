@@ -18,18 +18,18 @@ L-75-83,tests/legacy/skill-v1.md:75-83,Score comparison,kept,SKILL.md#Stage 5: D
 L-85,tests/legacy/skill-v1.md:85,in a clean fenced code block,kept,SKILL.md#Stage 5: DELIVER,unchanged
 L-87,tests/legacy/skill-v1.md:87,what changed and why,kept,SKILL.md#Stage 5: DELIVER,unchanged
 L-89,tests/legacy/skill-v1.md:89,only if needed,kept,SKILL.md#Stage 5: DELIVER,unchanged
-L-95,tests/legacy/skill-v1.md:95,Apply in tier order.,kept,SKILL.md#Technique Arsenal,unchanged
+L-95,tests/legacy/skill-v1.md:95,Apply in tier order.,kept,SKILL.md#Technique Arsenal,"Tier 1 is checked, not always applied; the size rule in Stage 4 limits all tiers (G7)"
 L-99,tests/legacy/skill-v1.md:99,"These are empirically validated, highest-impact techniques.",dropped,dropped,no evidence for it (P6)
 L-101a,tests/legacy/skill-v1.md:101,Wrap semantically distinct content in descriptive tags,moved,SKILL.md#Tier 2 — Apply When Missing,"only when a prompt mixes several kinds of content (F1, G7)"
 L-101b,tests/legacy/skill-v1.md:101,Single highest-impact formatting technique for Claude — reduces factual errors by 37%,dropped,dropped,no source found (F1)
-L-103,tests/legacy/skill-v1.md:103,Add WHY for every non-obvious rule.,kept,SKILL.md#Tier 1 — Always Apply,comparison claims reworded to what the docs say; extended to never and always rules (R4)
-L-105a,tests/legacy/skill-v1.md:105,Define what the output looks like.,kept,SKILL.md#Tier 1 — Always Apply,unchanged
+L-103,tests/legacy/skill-v1.md:103,Add WHY for every non-obvious rule.,kept,SKILL.md#Tier 1 — Check Every Prompt,comparison claims reworded to what the docs say; extended to never and always rules (R4)
+L-105a,tests/legacy/skill-v1.md:105,Define what the output looks like.,kept,SKILL.md#Tier 1 — Check Every Prompt,unchanged
 L-105b,tests/legacy/skill-v1.md:105,Compliance improves vs request framing,dropped,dropped,no source found (F8)
 L-107a,tests/legacy/skill-v1.md:107,"Move all background, reference material, and setup ABOVE the task/question.",moved,SKILL.md#Tier 2 — Apply When Missing,"limited to long inputs, where it was measured (F3)"
 L-107b,tests/legacy/skill-v1.md:107,"Structure: context first, then constraints, then the actual task, then output format.",dropped,dropped,"a fixed order for every prompt has no source (F3, F7)"
 L-109a,tests/legacy/skill-v1.md:109,Analyze X before responding,moved,SKILL.md#Tier 3 — Apply Selectively,nudges only replace a list of thinking steps; the docs compare only those two (G3)
 L-109b,tests/legacy/skill-v1.md:109,"Nudge thinking, don't micromanage it.",dropped,dropped,says the same as the rule before it
-L-111,tests/legacy/skill-v1.md:111,Rewrite negative instructions into positive equivalents.,moved,SKILL.md#Tier 2 — Apply When Missing,"now Format Steering: limited to format, which is what the docs cover (G6)"
+L-111,tests/legacy/skill-v1.md:111,Rewrite negative instructions into positive equivalents.,moved,SKILL.md#Tier 2 — Apply When Missing,"now Format Steering: limited to format, which is what the docs cover; the content example is dropped, and a hard ban is kept (G6)"
 L-115,tests/legacy/skill-v1.md:115,"Define what ""good"" looks like.",kept,SKILL.md#Tier 2 — Apply When Missing,unchanged
 L-117a,tests/legacy/skill-v1.md:117,"List 3-5 specific failure behaviors to avoid, WITH why.",kept,SKILL.md#Tier 2 — Apply When Missing,capitals removed (G1)
 L-117b,tests/legacy/skill-v1.md:117,This gives Claude explicit permission to override its default agreeableness.,dropped,dropped,no source found (F10)
@@ -47,8 +47,8 @@ L-133,tests/legacy/skill-v1.md:133,When tone or complexity calibration genuinely
 L-139,tests/legacy/skill-v1.md:139,These are research-backed anti-patterns.,dropped,dropped,no evidence for it (P6)
 L-141,tests/legacy/skill-v1.md:141,Don't pad with filler,kept,SKILL.md#What NOT To Do,unchanged
 L-142,tests/legacy/skill-v1.md:142,Don't repeat instructions in different words,kept,SKILL.md#What NOT To Do,unchanged
-L-143,tests/legacy/skill-v1.md:143,Don't add techniques just because they exist,kept,SKILL.md#What NOT To Do,unchanged
-L-144,tests/legacy/skill-v1.md:144,Don't over-decompose simple tasks,kept,SKILL.md#What NOT To Do,unchanged
+L-143,tests/legacy/skill-v1.md:143,Don't add techniques just because they exist,kept,SKILL.md#What NOT To Do,capitals removed (G1)
+L-144,tests/legacy/skill-v1.md:144,Don't over-decompose simple tasks,merged,merged-into:L-123,Task Decomposition already says it
 L-145,tests/legacy/skill-v1.md:145,Don't sanitize the user's voice,kept,SKILL.md#What NOT To Do,unchanged
 L-146,tests/legacy/skill-v1.md:146,Don't add constraints that restrict valid approaches,kept,SKILL.md#What NOT To Do,unchanged
 L-147,tests/legacy/skill-v1.md:147,Don't add examples to advanced reasoning tasks,dropped,dropped,the docs recommend worked examples for reasoning (F5)
@@ -77,6 +77,6 @@ L-190,tests/legacy/skill-v1.md:190,the actual user query (lowest priority),dropp
 L-194,tests/legacy/skill-v1.md:194,Apply where missing:,kept,SKILL.md#System Prompt Patterns,unchanged
 L-195,tests/legacy/skill-v1.md:195,"When confidence is below 80%, say so",merged,merged-into:L-119a,"one rule for uncertainty, without the threshold (F11)"
 L-196,tests/legacy/skill-v1.md:196,Autonomy budget,kept,SKILL.md#System Prompt Patterns,unchanged
-L-197,tests/legacy/skill-v1.md:197,Never speculate about code/data you haven't read,kept,SKILL.md#System Prompt Patterns,unchanged
-L-198,tests/legacy/skill-v1.md:198,Every rule must include WHY,kept,SKILL.md#System Prompt Patterns,capitals removed (G1)
+L-197,tests/legacy/skill-v1.md:197,Never speculate about code/data you haven't read,merged,merged-into:L-117a,the same rule is that technique's example
+L-198,tests/legacy/skill-v1.md:198,Every rule must include WHY,merged,merged-into:L-103,"now Rules With Scope and Reason, for every kind of prompt"
 L-204-206,tests/legacy/skill-v1.md:204-206,if you showed it to a smart colleague,kept,SKILL.md#The Colleague Test,unchanged
