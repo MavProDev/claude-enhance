@@ -24,7 +24,7 @@ description: >
 
 In Claude Code, ask for the path if a skill, command or subagent is pasted as text, because its variables may already be filled in. Without a path, go on and say so in the usage notes.
 
-**When you can't ask.** If you loaded this skill for another task and the user's message didn't ask for a rewrite in itself, or the run is unattended (scheduled, CI), ask nothing, whatever the steps below say. State your assumptions, give the enhanced text and name any gaps left. This skill then saves nothing:
+**When not to ask.** If the rewrite is one step of a larger task ("fix the bot's prompt and deploy it"), or the run is unattended (scheduled, CI), ask nothing, whatever the steps below say. Saving or testing the prompt doesn't make the task larger. State your assumptions, give the enhanced text and name any gaps left. This skill then saves nothing:
 - **With a user in the conversation**, end the reply there, even if the task includes changing that file, so they see the text before it lands.
 - **Unattended**, let the task carry on with the text.
 
@@ -60,7 +60,7 @@ Identify:
 
 Ask **2-5 targeted questions** to fill the gaps found in Stage 1: what a good or bad result looks like, where it will run and with what tools, which model if it matters, any constraints.
 
-**Wait for the user's answers before proceeding to Stage 3.** Use the question tool if you have one, otherwise a numbered list. Skip the questions only if they would be redundant or nobody can answer, and say so briefly.
+**Wait for the user's answers before proceeding to Stage 3.** Use the question tool if you have one, otherwise a numbered list. Skip the questions only if they would be redundant or this is a case for not asking, and say so briefly.
 
 ### Stage 3: SCORE THE ORIGINAL
 

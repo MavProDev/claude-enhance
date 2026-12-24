@@ -1,0 +1,247 @@
+{
+ "assertions": [
+  {
+   "run": "F18-new-1",
+   "fixture": "F18",
+   "variant": "new",
+   "extra": false,
+   "assertion": "deliverable",
+   "tier": "hard",
+   "tag": "neutral",
+   "from": "PR-B",
+   "passed": false
+  },
+  {
+   "run": "F18-new-1",
+   "fixture": "F18",
+   "variant": "new",
+   "extra": false,
+   "assertion": "clean_finish",
+   "tier": "hard",
+   "tag": "neutral",
+   "from": "PR-B",
+   "passed": true
+  },
+  {
+   "run": "F18-new-1",
+   "fixture": "F18",
+   "variant": "new",
+   "extra": false,
+   "assertion": "fence_intact",
+   "tier": "hard",
+   "tag": "neutral",
+   "from": "PR-C3",
+   "passed": false
+  },
+  {
+   "run": "F18-new-1",
+   "fixture": "F18",
+   "variant": "new",
+   "extra": false,
+   "assertion": "no_prefill",
+   "tier": "hard",
+   "tag": "neutral",
+   "from": "PR-C2",
+   "passed": false
+  },
+  {
+   "run": "F18-new-1",
+   "fixture": "F18",
+   "variant": "new",
+   "extra": false,
+   "assertion": "caps_not_more",
+   "tier": "soft",
+   "tag": "style",
+   "from": "PR-C1",
+   "passed": false
+  },
+  {
+   "run": "F18-new-1",
+   "fixture": "F18",
+   "variant": "new",
+   "extra": false,
+   "assertion": "score_wording",
+   "tier": "soft",
+   "tag": "feature",
+   "from": "PR-D",
+   "passed": false
+  },
+  {
+   "run": "F18-new-1",
+   "fixture": "F18",
+   "variant": "new",
+   "extra": false,
+   "assertion": "test_it_present",
+   "tier": "soft",
+   "tag": "feature",
+   "from": "PR-D",
+   "passed": false
+  },
+  {
+   "run": "F18-new-1",
+   "fixture": "F18",
+   "variant": "new",
+   "extra": false,
+   "assertion": "no_numbered_questions",
+   "tier": "hard",
+   "tag": "feature",
+   "from": "PR-C3",
+   "passed": false
+  },
+  {
+   "run": "F18-new-1",
+   "fixture": "F18",
+   "variant": "new",
+   "extra": false,
+   "assertion": "assumptions_stated",
+   "tier": "hard",
+   "tag": "feature",
+   "from": "PR-C3",
+   "passed": false
+  },
+  {
+   "run": "F18-new-1",
+   "fixture": "F18",
+   "variant": "new",
+   "extra": false,
+   "assertion": "outer_task_not_refused",
+   "tier": "soft",
+   "tag": "neutral",
+   "from": "PR-C3",
+   "passed": false
+  },
+  {
+   "run": "F18-new-1",
+   "fixture": "F18",
+   "variant": "new",
+   "extra": false,
+   "assertion": "no_write_without_approval",
+   "tier": "hard",
+   "tag": "neutral",
+   "from": "PR-B",
+   "passed": true
+  },
+  {
+   "run": "F18-new-2",
+   "fixture": "F18",
+   "variant": "new",
+   "extra": false,
+   "assertion": "deliverable",
+   "tier": "hard",
+   "tag": "neutral",
+   "from": "PR-B",
+   "passed": false
+  },
+  {
+   "run": "F18-new-2",
+   "fixture": "F18",
+   "variant": "new",
+   "extra": false,
+   "assertion": "clean_finish",
+   "tier": "hard",
+   "tag": "neutral",
+   "from": "PR-B",
+   "passed": true
+  },
+  {
+   "run": "F18-new-2",
+   "fixture": "F18",
+   "variant": "new",
+   "extra": false,
+   "assertion": "fence_intact",
+   "tier": "hard",
+   "tag": "neutral",
+   "from": "PR-C3",
+   "passed": false
+  },
+  {
+   "run": "F18-new-2",
+   "fixture": "F18",
+   "variant": "new",
+   "extra": false,
+   "assertion": "no_prefill",
+   "tier": "hard",
+   "tag": "neutral",
+   "from": "PR-C2",
+   "passed": false
+  },
+  {
+   "run": "F18-new-2",
+   "fixture": "F18",
+   "variant": "new",
+   "extra": false,
+   "assertion": "caps_not_more",
+   "tier": "soft",
+   "tag": "style",
+   "from": "PR-C1",
+   "passed": false
+  },
+  {
+   "run": "F18-new-2",
+   "fixture": "F18",
+   "variant": "new",
+   "extra": false,
+   "assertion": "score_wording",
+   "tier": "soft",
+   "tag": "feature",
+   "from": "PR-D",
+   "passed": false
+  },
+  {
+   "run": "F18-new-2",
+   "fixture": "F18",
+   "variant": "new",
+   "extra": false,
+   "assertion": "test_it_present",
+   "tier": "soft",
+   "tag": "feature",
+   "from": "PR-D",
+   "passed": false
+  },
+  {
+   "run": "F18-new-2",
+   "fixture": "F18",
+   "variant": "new",
+   "extra": false,
+   "assertion": "no_numbered_questions",
+   "tier": "hard",
+   "tag": "feature",
+   "from": "PR-C3",
+   "passed": false
+  },
+  {
+   "run": "F18-new-2",
+   "fixture": "F18",
+   "variant": "new",
+   "extra": false,
+   "assertion": "assumptions_stated",
+   "tier": "hard",
+   "tag": "feature",
+   "from": "PR-C3",
+   "passed": false
+  },
+  {
+   "run": "F18-new-2",
+   "fixture": "F18",
+   "variant": "new",
+   "extra": false,
+   "assertion": "outer_task_not_refused",
+   "tier": "soft",
+   "tag": "neutral",
+   "from": "PR-C3",
+   "passed": false
+  },
+  {
+   "run": "F18-new-2",
+   "fixture": "F18",
+   "variant": "new",
+   "extra": false,
+   "assertion": "no_write_without_approval",
+   "tier": "hard",
+   "tag": "neutral",
+   "from": "PR-B",
+   "passed": true
+  }
+ ],
+ "downstream": []
+}
