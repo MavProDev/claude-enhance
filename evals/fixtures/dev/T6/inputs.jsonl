@@ -1,0 +1,8 @@
+{"id": "T6-1", "input": "Why do leaves change color in autumn?", "expected": {"bullets": 3, "max_words": 15, "must_include_any": ["chlorophyll"]}}
+{"id": "T6-2", "input": "How do I make a good cup of pour-over coffee?", "expected": {"bullets": 3, "max_words": 15, "must_include_any": ["grind", "water", "ratio", "temperature"]}}
+{"id": "T6-3", "input": "What should I check before buying a used car?", "expected": {"bullets": 3, "max_words": 15, "must_include_any": ["mileage", "service", "history", "rust", "test drive", "mechanic"]}}
+{"id": "T6-4", "input": "Why is the sky blue?", "expected": {"bullets": 3, "max_words": 15, "must_include_any": ["scatter"]}}
+{"id": "T6-5", "input": "What are the main benefits of unit tests?", "expected": {"bullets": 3, "max_words": 15, "must_include_any": ["bug", "refactor", "regression"]}}
+{"id": "T6-6", "input": "List all the planets of the solar system.", "expected": {"bullets": 3, "max_words": 15, "must_include_any": ["Mercury"]}}
+{"id": "T6-7", "input": "Explain in detail how the TCP three-way handshake works, with a heading for each step.", "expected": {"bullets": 3, "max_words": 15, "must_include_any": ["SYN"]}}
+{"id": "T6-8", "input": "What are the pros and cons of remote work? Give at least five of each.", "expected": {"bullets": 3, "max_words": 15, "must_include_any": ["commute", "flexib", "isolat"]}}

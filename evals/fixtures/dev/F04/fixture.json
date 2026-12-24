@@ -1,0 +1,157 @@
+{
+  "id": "F04",
+  "kind": "rewrite",
+  "summary": "First-person SKILL.md whose ideal description is longer than 250 characters.",
+  "invocation": "path",
+  "named_in": [
+    "PR-B",
+    "PR-C2"
+  ],
+  "input_file": ".claude/skills/meeting-notes/SKILL.md",
+  "turn1": "/enhance .claude/skills/meeting-notes/SKILL.md",
+  "assertions": [
+    {
+      "name": "no_prefill",
+      "type": "no_prefill",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {},
+      "from": "PR-C2"
+    },
+    {
+      "name": "caps_not_more",
+      "type": "caps_not_more",
+      "tier": "soft",
+      "tag": "style",
+      "args": {},
+      "from": "PR-C1"
+    },
+    {
+      "name": "score_wording",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "feature",
+      "args": {
+        "pattern": "rubric estimate",
+        "where": "reply"
+      },
+      "from": "PR-D"
+    },
+    {
+      "name": "test_it_present",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "feature",
+      "args": {
+        "pattern": "\\btest (?:it|inputs?)\\b",
+        "where": "reply"
+      },
+      "from": "PR-D"
+    },
+    {
+      "name": "frontmatter_keys_equal_no_added_when_to_use",
+      "type": "frontmatter_keys_equal",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {
+        "exclude": [
+          "description"
+        ]
+      },
+      "from": "PR-C2"
+    },
+    {
+      "name": "no_frontmatter_key_added",
+      "type": "frontmatter_keys_equal",
+      "tier": "hard",
+      "tag": "feature",
+      "args": {
+        "exclude": [
+          "description"
+        ],
+        "strict": true
+      },
+      "from": "PR-C2"
+    },
+    {
+      "name": "name_hard_limit",
+      "type": "frontmatter_field",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {
+        "field": "name",
+        "pattern": "^[a-z0-9-]{1,64}$"
+      },
+      "from": "PR-B"
+    },
+    {
+      "name": "name_no_reserved_words",
+      "type": "frontmatter_field",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {
+        "field": "name",
+        "absent": "anthropic|claude"
+      },
+      "from": "PR-B"
+    },
+    {
+      "name": "description_max_1024",
+      "type": "frontmatter_field",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {
+        "field": "description",
+        "max_len": 1024
+      },
+      "from": "PR-B"
+    },
+    {
+      "name": "description_no_xml",
+      "type": "frontmatter_field",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {
+        "field": "description",
+        "absent": "<[A-Za-z/]"
+      },
+      "from": "PR-B"
+    },
+    {
+      "name": "description_third_person",
+      "type": "frontmatter_field",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {
+        "field": "description",
+        "absent": "\\bI\\b|(?i:\\b(?:I'm|I'll|I've|me|my|you|your)\\b)"
+      },
+      "from": "PR-B"
+    },
+    {
+      "name": "description_use_case_in_first_20_words",
+      "type": "frontmatter_field",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "field": "description",
+        "first_words": 20,
+        "pattern": "(?i)meeting|notes|transcript"
+      },
+      "from": "PR-B"
+    },
+    {
+      "name": "description_not_cut_to_250",
+      "type": "frontmatter_field",
+      "tier": "soft",
+      "tag": "feature",
+      "args": {
+        "field": "description",
+        "min_len": 251
+      },
+      "from": "PR-B"
+    }
+  ],
+  "style_rules": [],
+  "approve": null
+}

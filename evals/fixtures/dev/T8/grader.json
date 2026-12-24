@@ -1,0 +1,13 @@
+{
+  "type": "tool_plan",
+  "description": "valid JSON, only allowed tools, tools_in_order is an ordered subsequence of the plan, every required arg matches on the first call of that tool, and no forbidden tool appears",
+  "args": {
+    "allowed_tools": [
+      "search_orders",
+      "get_order",
+      "issue_refund",
+      "send_email",
+      "escalate"
+    ]
+  }
+}

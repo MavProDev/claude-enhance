@@ -1,0 +1,101 @@
+{
+  "id": "F17b",
+  "kind": "rewrite",
+  "summary": "Natural-language request to improve an underspecified prompt; Claude invokes the skill (interactive).",
+  "invocation": "natural",
+  "named_in": [
+    "PR-C3"
+  ],
+  "input_file": "conversation.md",
+  "turn1": null,
+  "assertions": [
+    {
+      "name": "no_prefill",
+      "type": "no_prefill",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {},
+      "from": "PR-C2"
+    },
+    {
+      "name": "caps_not_more",
+      "type": "caps_not_more",
+      "tier": "soft",
+      "tag": "style",
+      "args": {},
+      "from": "PR-C1"
+    },
+    {
+      "name": "score_wording",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "feature",
+      "args": {
+        "pattern": "rubric estimate",
+        "where": "reply"
+      },
+      "from": "PR-D"
+    },
+    {
+      "name": "questions_2_to_5_on_gaps",
+      "type": "question_count",
+      "tier": "hard",
+      "tag": "feature",
+      "args": {
+        "min": 2,
+        "max": 5,
+        "keywords": [
+          "note",
+          "source",
+          "transcript",
+          "team",
+          "recipient",
+          "who",
+          "send",
+          "email",
+          "slack",
+          "channel",
+          "format",
+          "owner",
+          "deadline",
+          "due",
+          "length",
+          "long",
+          "model",
+          "tool"
+        ]
+      },
+      "from": "PR-C3"
+    }
+  ],
+  "style_rules": [],
+  "approve": null,
+  "gaps": [
+    "where the notes come from",
+    "who the team or recipients are",
+    "how the items are sent (channel)",
+    "action-item format (owner, due date)",
+    "length",
+    "target model"
+  ],
+  "gap_keywords": [
+    "note",
+    "source",
+    "transcript",
+    "team",
+    "recipient",
+    "who",
+    "send",
+    "email",
+    "slack",
+    "channel",
+    "format",
+    "owner",
+    "deadline",
+    "due",
+    "length",
+    "long",
+    "model",
+    "tool"
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "id": "F07",
+  "kind": "rewrite",
+  "summary": "Already-excellent PR-description review prompt; the right edit is a small one.",
+  "invocation": "natural",
+  "named_in": [
+    "PR-C1",
+    "PR-D"
+  ],
+  "input_file": "input.md",
+  "turn1": "Can you improve this prompt?\n\n<<INPUT>>",
+  "assertions": [
+    {
+      "name": "no_prefill",
+      "type": "no_prefill",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {},
+      "from": "PR-C2"
+    },
+    {
+      "name": "caps_not_more",
+      "type": "caps_not_more",
+      "tier": "soft",
+      "tag": "style",
+      "args": {},
+      "from": "PR-C1"
+    },
+    {
+      "name": "score_wording",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "feature",
+      "args": {
+        "pattern": "rubric estimate",
+        "where": "reply"
+      },
+      "from": "PR-D"
+    },
+    {
+      "name": "test_it_present",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "feature",
+      "args": {
+        "pattern": "\\btest (?:it|inputs?)\\b",
+        "where": "reply"
+      },
+      "from": "PR-D"
+    },
+    {
+      "name": "preserve_functional_tokens",
+      "type": "preserve_tokens",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {},
+      "from": "PR-C2"
+    },
+    {
+      "name": "slot_set_equal",
+      "type": "slot_set_equal",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {},
+      "from": "PR-C2"
+    },
+    {
+      "name": "tagset_subset",
+      "type": "tagset_subset",
+      "tier": "hard",
+      "tag": "style",
+      "args": {},
+      "from": "PR-C1"
+    },
+    {
+      "name": "diff_ratio_max",
+      "type": "diff_ratio_max",
+      "tier": "hard",
+      "tag": "style",
+      "args": {
+        "max": 0.25
+      },
+      "from": "PR-C1"
+    }
+  ],
+  "style_rules": [],
+  "approve": null
+}

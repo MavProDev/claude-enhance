@@ -1,0 +1,5 @@
+{
+  "type": "bullets",
+  "description": "exactly count bullet lines, each <= max_words words, no other non-blank lines, no Markdown headers, and any content keyword present",
+  "args": {}
+}

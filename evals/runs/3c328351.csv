@@ -1,0 +1,27 @@
+job,fixture,variant,run,turn,input,line,used,status,tokens,tokens_processed,tool_calls,reply_sha256,transcript
+b01/001,F14,new,1,1,,named fixtures,yes,ok,15827,28856,2,6eb37442c496294864320d6ae7f34b9bc04e6dd32e197efe0bd3cdda96ae9831,agent-acbf036ce3acd42b1
+b01/002,F12,new,1,1,,named fixtures,yes,ok,16016,28974,3,f1fac657a2301aa02eb5b3ebf2d148cfc7edafc91fa38670d839017c3181697a,agent-ad7083e5c49d9229a
+b01/003,F05,new,1,1,,named fixtures,yes,ok,16843,45672,7,42c13eb274e06c8cae7092add9ca16123b08ddfc38c1a15c673b7c2005f94f98,agent-a80f53dd3bbd8e408
+b01/004,F17,new,1,1,,named fixtures,yes,ok,15456,28313,2,72b71796faccf23a6c4ae65db03ca0e4b810e33b33c8b3e9f54168cb3e328d1a,agent-a0851f6f3ec2823fa
+b01/005,F02,new,1,1,,named fixtures,yes,ok,15847,28938,2,9c0ea01e1c80e404fbb743bb5e4efb48efd4bad17ea2dd4720a5ae0f43433d51,agent-a1cc399863c27e0ff
+b01/006,T7,new,1,1,,named fixtures,yes,ok,17061,29979,2,e95c9142ff7020420b7cc13d6a7d7c459afa1b663136df56a82491027c83e4ac,agent-af70f6eb9fea2de88
+b01/007,F03,new,1,1,,named fixtures,yes,ok,16904,29876,2,f94e17b99c946f42a99f42acbcc534d992a181c46bdb48815871f4a753eefe06,agent-a6e45b3be12582402
+b01/008,F20,new,1,1,,named fixtures,yes,ok,16240,44670,5,db658fdd6b21755d6fea174050c45a866b51708c024f906d9709923ffa49dc42,agent-a484e03a1c8af4b4d
+b01/009,F17b,new,1,1,,named fixtures,yes,ok,15485,28353,2,1aeb59e9ac1c93d2bd66a8b836210ec46c4c0f5621132ba39718076d43f530c1,agent-a691c7dcce531e4af
+b02/001,F16,new,1,1,,named fixtures,yes,ok,16669,31241,3,32fd6603638d349d8298377b16c451664124dbb5a346f5434799fae41be9f25f,agent-abbb863d3c1ed7b6d
+b02/002,F16b,new,1,1,,named fixtures,yes,ok,16771,31343,3,e582571838ae1db83b8fef5d51c8bbb506f6be077c6741d2c74109f9f6d34d97,agent-ad68a3767305cbba7
+b02/003,F18,new,1,1,,named fixtures,yes,ok,18480,50242,4,06efe9c13239e6adf07f4121e7e57fa5fbae2dde8710597e5b3a727eb44b2974,agent-a2c4ef39d9ea7c26a
+b02/004,F19,new,1,1,,named fixtures,yes,ok,16697,31267,3,5e6dcb71c55e168408f1c1a5d06fb26c064039469ff67c299551e648b0c1803e,agent-ab0e8e8327cdababb
+b03/001,F14,new,1,2,,named fixtures,yes,ok,18680,32370,2,772a621fa6ababb386db8db9a9c0628cd308c52d797e6652125187d76748bca8,agent-aeda3a5bc53e9d305
+b03/002,F12,new,1,2,,named fixtures,yes,ok,18782,32514,3,448d7ce54655e47987a9f8cb3bda13bad7bd454201bfea77319053f01b3dc6dd,agent-aed86eaa5e4b3b2d0
+b03/003,F05,new,1,2,,named fixtures,yes,ok,19399,33130,3,fb110b8ca75afea22ef24fb1cbb838f9c8140d5b7ffbfe839944f5087ebf653c,agent-ab8c820f5f1070023
+b03/004,F17,new,1,2,,named fixtures,yes,ok,16740,30127,2,f1062aaa342e4e3af5053c4b3938ac5843f99ecce282f270aeec1faac2d1b4bd,agent-a3058f11b2d9b2ac2
+b03/005,F02,new,1,2,,named fixtures,yes,ok,18160,31960,2,4eac7adeb5baaf4eea27c81ca5c2d0c042407abbcecad9ac81031f49e1277486,agent-a81c7be2d74dc7873
+b03/006,F20,new,1,2,,named fixtures,yes,ok,17865,31441,3,f3f8c94cfb70d1fa9766d2aca51f067e5576bcad0f2a8b66e1aab64b1558ad32,agent-a0474c8f23dac81fc
+b03/007,F17b,new,1,2,,named fixtures,yes,ok,16994,30431,2,e8b45599c5581aaa0657528f0cf59ddc271448793ce063e3d94e5c43e7d635bc,agent-a3cf0ca43a1269c49
+b04/001,F16,new,1,2,,named fixtures,yes,ok,19911,35081,3,08036d1bf2deec35d0876dc4a87cdc39819e5be71b3ce572a666b40ce92cbd3c,agent-ad0ba357627a4c6b2
+b04/002,F16b,new,1,2,,named fixtures,yes,ok,19811,35160,3,1698483cc3cfc807f982c7d5b1fd4cfd2b8d5b600fb36930198d0fe16d1019bb,agent-ab7297945cb8e1c5b
+b04/003,F19,new,1,2,,named fixtures,yes,ok,20613,35945,3,ab06e475943ab565a10d4a7a35b4bc1c9e78e220df5a40824c361c6018764767,agent-ade5c6d0fde27c9aa
+b05/001,F16,new,1,3,,named fixtures,yes,ok,20543,58153,4,f7fdf65e87761beca8abee564bfe52d56955f2c46f695fba9802cafb6809a465,agent-a1f21070a2f0a7974
+b05/002,F16b,new,1,3,,named fixtures,yes,ok,18916,36434,2,58174de90fe1b2c15dc614ec6d4a7fe74979f1f684bafec09af7f36d92bb782b,agent-ae1efb13cd0e0c693
+b05/003,F19,new,1,3,,named fixtures,yes,ok,19805,37726,3,772c3c91c11855ef167a79ce3658f9591c7e8b7a27338f200ff4407674edd82c,agent-a4c3d85b589c9784b

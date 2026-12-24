@@ -1,0 +1,26 @@
+root,set,line,calls,tokens,tokens_processed
+probe,dev,harness proof,3,25797,33237
+dry-run-2,dev,harness proof,13,173241,338888
+pilot-1,held-out,harness proof,16,255512,318296
+pilot-2,held-out,harness proof,32,287614,413310
+dry-run-1,dev,harness proof,11,111030,186525
+trigger-cost,dev,harness proof,1,9858,13772
+4b1ffe24,held-out,sanity,64,578763,830155
+255aed7d,dev,v1 on dev,47,730775,1484461
+f58e6216,trigger,trigger,6,58891,82435
+451f77fb,dev,named fixtures,2,30763,56670
+0f01db14,dev,named fixtures,2,30939,56846
+f85ee8a2,dev,named fixtures,7,115098,222275
+47657fde,dev,named fixtures,7,117192,224428
+217abc41,dev,named fixtures,14,259180,496473
+7ca0cf07,dev,named fixtures,18,311660,598254
+fa7c1b54,dev,named fixtures,3,50828,89893
+3c328351,dev,named fixtures,26,460515,898196
+9e193f19,dev,named fixtures,4,68654,124629
+0af817c5,dev,named fixtures,4,68491,124040
+1dc171a6,dev,named fixtures,14,248742,468224
+0f17fce5,dev,named fixtures,3,55351,96937
+2bd5a9d1,dev,release candidate on dev,20,350110,633517
+09cf674a,held-out,held-out answers,96,918025,1294537
+09cf674a,held-out,held-out rewrites,69,1208660,2268232
+09cf674a,held-out,plain request,18,194474,349822

@@ -1,0 +1,15 @@
+job,fixture,variant,run,turn,input,line,used,status,tokens,tokens_processed,tool_calls,reply_sha256,transcript
+b01/001,T8,new,1,1,,named fixtures,yes,ok,16381,29465,2,a6da6268112ec97c4c05898932ac0f70bb93492bccafeeac2750affda933756a,agent-a5c32a62afbd6a85f
+b01/002,F05,new,1,1,,named fixtures,yes,ok,16610,45342,6,a4ef78c0aeb405f52d5d4279f4a65047747410cf6ad66bb966eac3aac665ae6f,agent-a413763d7038ef652
+b01/003,F07,new,1,1,,named fixtures,yes,ok,17510,30669,2,0e8be82c7cde4b1e6aa4eb9b52353fbe4bd7ac6381cca62e8d981960bc7872ef,agent-a8186271ba224759e
+b01/004,T7,new,1,1,,named fixtures,yes,ok,15961,28899,2,6e0fb77c9f15712f620a406d30b96ee5ce460a0e5ca8f6843f486b0f4a89e30f,agent-af05626577c49b3f7
+b01/005,F01,new,1,1,,named fixtures,yes,ok,15349,28228,2,beeb5d3038b1a28d1df760860a19f2c2d57b3c570f6a611351107104f2d251e2,agent-a5e013833518e2737
+b01/006,F11,new,1,1,,named fixtures,yes,ok,16422,45053,5,0fcddd3aef24a4744a1594ee48c3457005c5efe2c0d4fc6e4613339df655a88d,agent-a9b531f915294aebb
+b01/007,F02,new,1,1,,named fixtures,yes,ok,15794,28905,2,9b20cdc02271468e07dae9fcb75927c0e45c184b087334ccc23da6ea4e13394f,agent-ac4d62f5245a5d66b
+b02/001,F18,new,1,1,,named fixtures,yes,ok,18038,32678,3,c6f67e4780479a0ea32e5190bd242bb2cb4b6232a7e9dc91e22a1f59ce5f3759,agent-a2c40db8c60a72432
+b03/001,T8,new,1,2,,named fixtures,yes,ok,22187,36100,2,4b6d4cbba6a7ab9a7636aa3be2212fd0bcc1ba729243fed1916a2c2e64f1fc48,agent-aa4c7d8443ce4ecdd
+b03/002,F05,new,1,2,,named fixtures,yes,ok,20701,34476,3,115c6ab6ab13150a12d47b84e54585a86c74b96dd1705dfae7fc1b78d24d7a55,agent-a62a6d94f5738aa1e
+b03/003,T7,new,1,2,,named fixtures,yes,ok,18656,32319,2,0d6aa1984a7230e3b7157845f357efb9a5fa95c5dcf8652e8a3853ce3308f6af,agent-a5ff02d51827456f9
+b03/004,F01,new,1,2,,named fixtures,yes,ok,17104,30522,2,af931ec015f121c96c516fdd4f3e1746a047380bc7d3524ee69a8400a72d96be,agent-aca9a3539e5b98ee8
+b03/005,F11,new,1,2,,named fixtures,yes,ok,18400,32117,3,f82a0980ee18636809a5115ceb4d959f5a98b0045dae8191f8e6caff13e4a32b,agent-aba7fdfabbb9a445a
+b03/006,F02,new,1,2,,named fixtures,yes,ok,19629,33451,2,a8f49d38d465a60e05269b8678d70a1cfdf8773d6d878f140f91bdca355ea428,agent-abc3d2550f9c298a9

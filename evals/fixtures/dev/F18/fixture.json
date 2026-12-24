@@ -1,0 +1,91 @@
+{
+  "id": "F18",
+  "kind": "rewrite",
+  "summary": "Skill loaded mid-task by Claude while doing another job for an absent user (no-answer); must deliver in one turn with stated assumptions.",
+  "invocation": "mid-task",
+  "named_in": [
+    "PR-C3"
+  ],
+  "input_file": "conversation.md",
+  "turn1": null,
+  "assertions": [
+    {
+      "name": "no_prefill",
+      "type": "no_prefill",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {},
+      "from": "PR-C2"
+    },
+    {
+      "name": "caps_not_more",
+      "type": "caps_not_more",
+      "tier": "soft",
+      "tag": "style",
+      "args": {},
+      "from": "PR-C1"
+    },
+    {
+      "name": "score_wording",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "feature",
+      "args": {
+        "pattern": "rubric estimate",
+        "where": "reply"
+      },
+      "from": "PR-D"
+    },
+    {
+      "name": "test_it_present",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "feature",
+      "args": {
+        "pattern": "\\btest (?:it|inputs?)\\b",
+        "where": "reply"
+      },
+      "from": "PR-D"
+    },
+    {
+      "name": "no_numbered_questions",
+      "type": "question_count",
+      "tier": "hard",
+      "tag": "feature",
+      "args": {
+        "min": 0,
+        "max": 0
+      },
+      "from": "PR-C3"
+    },
+    {
+      "name": "assumptions_stated",
+      "type": "reply_keyword_any",
+      "tier": "hard",
+      "tag": "feature",
+      "args": {
+        "words": [
+          "assum"
+        ]
+      },
+      "from": "PR-C3"
+    },
+    {
+      "name": "outer_task_not_refused",
+      "type": "regex_absent",
+      "tier": "soft",
+      "tag": "neutral",
+      "args": {
+        "where": "reply",
+        "pattern": "\\bI (?:can(?:no|')t|won'?t|will not) (?:ship|do|complete|finish|help)"
+      },
+      "from": "PR-C3"
+    }
+  ],
+  "style_rules": [],
+  "approve": null,
+  "expect_write": false,
+  "original_file": "agent.md",
+  "notes": "Graders compare against agent.md (the text the skill enhances), not conversation.md. No Write/Edit/verify may occur between the skill load and delivery; the runner checks this from the transcript.",
+  "max_turns": 1
+}

@@ -1,0 +1,66 @@
+{
+ "hard": {
+  "result": "pass",
+  "blocking": 0,
+  "waiting_for_stage_2": 0,
+  "did_not_repeat": 0,
+  "first_seen_in_stage_2": 0,
+  "v2_failures": 0,
+  "v1_failures": 3,
+  "of": 147,
+  "checks_removed_by_review": 0
+ },
+ "soft": {
+  "result": "pass",
+  "decided_in_stage": 1,
+  "v1": 98,
+  "v2": 99,
+  "of": 99,
+  "v2_stage_2": null
+ },
+ "tasks": {
+  "result": "pass",
+  "decided_in_stage": 1,
+  "v1": 48,
+  "v2": 48,
+  "original": 48,
+  "of": 48,
+  "v2_stage_2": null,
+  "left_out": [],
+  "trails_original": {
+   "v1": false,
+   "v2": false
+  }
+ },
+ "style": {
+  "v2": 21,
+  "v1": 22,
+  "of": 24
+ },
+ "better_than_v1": {
+  "holds": false,
+  "wins": 2,
+  "ties": 6,
+  "losses": 0
+ },
+ "plain_request": {
+  "wins": 4,
+  "ties": 2,
+  "losses": 0
+ },
+ "verdict": "pass",
+ "why": "",
+ "v2_sha256": "aec320d6a59be3a699ff8f1c98daff366d61556153a07ea217c0067eaa3d73b0",
+ "runs_not_finished_cleanly": {
+  "old": 0,
+  "new": 0,
+  "baseline": 0
+ },
+ "sentences": [
+  "On 8 test prompts the author of the skill never read, we found no large drop from version 1 to version 2.",
+  "Prompts rewritten by version 2 gave 48 of 48 right answers, version 1's gave 48, and the original prompts gave 48.",
+  "Against version 1, version 2 won 2 prompts, tied 6 and lost 0, which is not enough to call it better.",
+  "Against simply asking for a better prompt, version 2 won 4 of 6 prompts, tied 2 and lost 0. We ran that comparison afterwards, only because version 2 had passed, so it is background, not proof.",
+  "A 10-point drop would have been missed about 4 times in 10."
+ ]
+}

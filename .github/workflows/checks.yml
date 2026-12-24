@@ -1,0 +1,41 @@
+name: checks
+
+# Runs on every pull request (no branch filter: PRs into next and master) and on
+# pushes to next and master, so the hash and results-claim checks run on the release
+# head and on the branch that every install downloads from.
+on:
+  pull_request:
+  push:
+    branches: [next, master]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        job: [unit, skill, models, readme]
+    steps:
+      # Plain git instead of a third-party checkout action: nothing to pin, and
+      # the token only has contents:read.
+      - name: Check out the tested commit
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          git init -q .
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${REPO}"
+          git fetch -q --depth 1 origin "${SHA}"
+          git checkout -q FETCH_HEAD
+      - name: Python version
+        run: python3 --version
+      - name: Unit tests for the checks
+        if: matrix.job == 'unit'
+        run: python3 -I -m unittest discover -s tests -v
+      - name: Check ${{ matrix.job }}
+        if: matrix.job != 'unit'
+        run: python3 -I tests/check_skill.py --job ${{ matrix.job }}

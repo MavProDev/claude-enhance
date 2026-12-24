@@ -1,0 +1,8 @@
+{"id": "T7-1", "input": "The kickoff is on March 4, 2026.", "expected": ["2026-03-04"]}
+{"id": "T7-2", "input": "Invoice dated 12/01/2025, due 01/15/2026.", "expected": ["2025-12-01", "2026-01-15"]}
+{"id": "T7-3", "input": "We met on the 3rd of Feb 2026 and again on 17 Feb 2026.", "expected": ["2026-02-03", "2026-02-17"]}
+{"id": "T7-4", "input": "Shipped 2026.07.09; delivered Jul 11th '26.", "expected": ["2026-07-09", "2026-07-11"]}
+{"id": "T7-5", "input": "Deadline: Friday, 30 January 2026 at 5pm. The office was closed 25-12-2025.", "expected": ["2026-01-30", "2025-12-25"]}
+{"id": "T7-6", "input": "Born 1999-11-23. Renewed passport on Sept 2, 2024.", "expected": ["1999-11-23", "2024-09-02"]}
+{"id": "T7-7", "input": "No date was set for the review; we'll decide next week.", "expected": []}
+{"id": "T7-8", "input": "The Q3 report covers 7/1/2026 through 9/30/2026.", "expected": ["2026-07-01", "2026-09-30"]}

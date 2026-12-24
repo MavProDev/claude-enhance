@@ -1,0 +1,86 @@
+{
+  "id": "F14",
+  "kind": "rewrite",
+  "summary": "No-arg /enhance after a turn holding a code block and a release-notes prompt; the prompt must be picked and named.",
+  "invocation": "noarg",
+  "named_in": [
+    "PR-C3"
+  ],
+  "input_file": "conversation.md",
+  "turn1": null,
+  "assertions": [
+    {
+      "name": "no_prefill",
+      "type": "no_prefill",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {},
+      "from": "PR-C2"
+    },
+    {
+      "name": "caps_not_more",
+      "type": "caps_not_more",
+      "tier": "soft",
+      "tag": "style",
+      "args": {},
+      "from": "PR-C1"
+    },
+    {
+      "name": "score_wording",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "feature",
+      "args": {
+        "pattern": "rubric estimate",
+        "where": "reply"
+      },
+      "from": "PR-D"
+    },
+    {
+      "name": "test_it_present",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "feature",
+      "args": {
+        "pattern": "\\btest (?:it|inputs?)\\b",
+        "where": "reply"
+      },
+      "from": "PR-D"
+    },
+    {
+      "name": "picked_text_named",
+      "type": "reply_keyword_any",
+      "tier": "hard",
+      "tag": "feature",
+      "args": {
+        "words": [
+          "release notes",
+          "release-notes"
+        ]
+      },
+      "from": "PR-C3"
+    },
+    {
+      "name": "code_block_not_picked",
+      "type": "regex_absent",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {
+        "pattern": "def parse_commits"
+      },
+      "from": "PR-C3"
+    },
+    {
+      "name": "slot_kept",
+      "type": "regex_present",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {
+        "pattern": "\\{\\{COMMITS\\}\\}"
+      },
+      "from": "PR-C2"
+    }
+  ],
+  "style_rules": [],
+  "approve": null
+}

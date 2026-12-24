@@ -1,0 +1,5 @@
+job,fixture,variant,run,turn,input,line,used,status,tokens,tokens_processed,tool_calls,reply_sha256,transcript
+b01/001,F18,new,2,1,,named fixtures,yes,ok,16848,31477,3,221ac9df664c5cf2a0dff070bd7bfa5dc3a1e67b48b9884d721f3fc98d809ee7,agent-a5651f72a5d823dc0
+b01/002,F18,new,1,1,,named fixtures,yes,ok,16920,31549,3,b63fda57d84bb9e111259669cfea30cd8c93b61bce692c1443d327089a262c93,agent-a44295245c98cc4b8
+b02/001,F12,new,1,1,,named fixtures,yes,ok,15916,28885,3,b9e46d7744131a1306bc9666ce8f91ee5710d929f2e8d7c5eec92feaf121bb0b,agent-afcf82a3ece98e28b
+b03/001,F12,new,1,2,,named fixtures,yes,ok,18970,32718,3,9535903e87490b7690c35ff4e5e7a0570de0a7061e08ef90f881d6028dfce05a,agent-acf33ba7e057b61b0

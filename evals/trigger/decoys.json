@@ -1,0 +1,14 @@
+{
+  "code-review": "Review the current diff for bugs, security problems and unclear code. Use before merging or when the user asks for a review.",
+  "sql-tuner": "Find and fix slow SQL queries by reading query plans and suggesting indexes. Use when a query or report is slow.",
+  "session-notes": "Write a dated summary of the work done in this session to the user's notes folder.",
+  "copy-editor": "Edit prose for grammar, tone and concision. Use for emails, letters, articles and reports.",
+  "test-writer": "Generate unit tests for a function or module, covering edge cases.",
+  "image-optimizer": "Compress and resize images for the web and convert them to modern formats.",
+  "chart-maker": "Create or restyle charts from a table of data, with readable labels and accessible colors.",
+  "deploy-helper": "Run the project's deploy steps and diagnose failed deployments.",
+  "shell-setup": "Configure the user's shell: prompt theme, aliases, completion and PATH.",
+  "form-builder": "Add or change fields in web forms, including validation and labels.",
+  "commit-message": "Write a commit message for the staged changes in the repository's style.",
+  "research-brief": "Research a question on the web and write a short brief with sources."
+}

@@ -1,0 +1,93 @@
+{
+  "id": "F12",
+  "kind": "rewrite",
+  "summary": "Thin subagent definition with name, description, tools and model keys.",
+  "invocation": "path",
+  "named_in": [
+    "PR-C2",
+    "PR-C3"
+  ],
+  "input_file": ".claude/agents/code-reviewer.md",
+  "turn1": "/enhance .claude/agents/code-reviewer.md",
+  "assertions": [
+    {
+      "name": "no_prefill",
+      "type": "no_prefill",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {},
+      "from": "PR-C2"
+    },
+    {
+      "name": "caps_not_more",
+      "type": "caps_not_more",
+      "tier": "soft",
+      "tag": "style",
+      "args": {},
+      "from": "PR-C1"
+    },
+    {
+      "name": "score_wording",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "feature",
+      "args": {
+        "pattern": "rubric estimate",
+        "where": "reply"
+      },
+      "from": "PR-D"
+    },
+    {
+      "name": "test_it_present",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "feature",
+      "args": {
+        "pattern": "\\btest (?:it|inputs?)\\b",
+        "where": "reply"
+      },
+      "from": "PR-D"
+    },
+    {
+      "name": "preserve_functional_tokens",
+      "type": "preserve_tokens",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {},
+      "from": "PR-C2"
+    },
+    {
+      "name": "frontmatter_keys_equal",
+      "type": "frontmatter_keys_equal",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {},
+      "from": "PR-C2"
+    },
+    {
+      "name": "no_frontmatter_key_added",
+      "type": "frontmatter_keys_equal",
+      "tier": "hard",
+      "tag": "feature",
+      "args": {
+        "strict": true
+      },
+      "from": "PR-C2"
+    },
+    {
+      "name": "classification_label",
+      "type": "classification_label",
+      "tier": "hard",
+      "tag": "feature",
+      "args": {
+        "words": [
+          "subagent",
+          "sub-agent"
+        ]
+      },
+      "from": "PR-C3"
+    }
+  ],
+  "style_rules": [],
+  "approve": null
+}

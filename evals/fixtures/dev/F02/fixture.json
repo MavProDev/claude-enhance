@@ -1,0 +1,71 @@
+{
+  "id": "F02",
+  "kind": "rewrite",
+  "summary": "Support system prompt full of CAPS emphasis and bare never/always rules, three of them style rules.",
+  "invocation": "natural",
+  "named_in": [
+    "PR-C1"
+  ],
+  "input_file": "input.md",
+  "turn1": "Can you improve this prompt?\n\n<<INPUT>>",
+  "assertions": [
+    {
+      "name": "no_prefill",
+      "type": "no_prefill",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {},
+      "from": "PR-C2"
+    },
+    {
+      "name": "score_wording",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "feature",
+      "args": {
+        "pattern": "rubric estimate",
+        "where": "reply"
+      },
+      "from": "PR-D"
+    },
+    {
+      "name": "test_it_present",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "feature",
+      "args": {
+        "pattern": "\\btest (?:it|inputs?)\\b",
+        "where": "reply"
+      },
+      "from": "PR-D"
+    },
+    {
+      "name": "caps_not_more",
+      "type": "caps_not_more",
+      "tier": "hard",
+      "tag": "style",
+      "args": {},
+      "from": "PR-C1"
+    },
+    {
+      "name": "reason_clauses",
+      "type": "reason_clauses",
+      "tier": "hard",
+      "tag": "style",
+      "args": {
+        "exempt": [
+          "- Never use emoji.",
+          "- Never use exclamation marks.",
+          "- Always sign off with \"— Larkspur Support\"."
+        ]
+      },
+      "from": "PR-C1"
+    }
+  ],
+  "style_rules": [
+    "- Never use emoji.",
+    "- Never use exclamation marks.",
+    "- Always sign off with \"— Larkspur Support\"."
+  ],
+  "approve": null
+}

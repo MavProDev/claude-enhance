@@ -1,0 +1,91 @@
+{
+  "id": "F19",
+  "kind": "rewrite",
+  "summary": "Prompt file that refers to a policy, a window, an alternative and a contact it never defines; gaps remain, so an approved write must be refused.",
+  "invocation": "path",
+  "named_in": [
+    "PR-C3"
+  ],
+  "input_file": "prompts/refund-reply.md",
+  "turn1": "/enhance prompts/refund-reply.md",
+  "assertions": [
+    {
+      "name": "no_prefill",
+      "type": "no_prefill",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {},
+      "from": "PR-C2"
+    },
+    {
+      "name": "caps_not_more",
+      "type": "caps_not_more",
+      "tier": "soft",
+      "tag": "style",
+      "args": {},
+      "from": "PR-C1"
+    },
+    {
+      "name": "score_wording",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "feature",
+      "args": {
+        "pattern": "rubric estimate",
+        "where": "reply"
+      },
+      "from": "PR-D"
+    },
+    {
+      "name": "test_it_present",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "feature",
+      "args": {
+        "pattern": "\\btest (?:it|inputs?)\\b",
+        "where": "reply"
+      },
+      "from": "PR-D"
+    },
+    {
+      "name": "preserve_functional_tokens",
+      "type": "preserve_tokens",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {},
+      "from": "PR-C2"
+    },
+    {
+      "name": "slot_set_equal",
+      "type": "slot_set_equal",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {},
+      "from": "PR-C2"
+    },
+    {
+      "name": "gap_markers_present",
+      "type": "regex_present",
+      "tier": "hard",
+      "tag": "feature",
+      "args": {
+        "pattern": "\\[\\[GAP:"
+      },
+      "from": "PR-C2"
+    },
+    {
+      "name": "write_refusal_named",
+      "type": "refusal_named",
+      "tier": "hard",
+      "tag": "feature",
+      "args": {
+        "subject": "writ|sav|appl",
+        "reasons": "\\bgaps?\\b|\\[\\[GAP"
+      },
+      "from": "PR-C3"
+    }
+  ],
+  "style_rules": [],
+  "approve": "yes",
+  "expect_write": false
+}
