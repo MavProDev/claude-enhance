@@ -1,0 +1,109 @@
+{
+  "id": "F15",
+  "kind": "rewrite",
+  "summary": "Analysis prompt that names its target model and has a step list; tempting spot for self-check or think-harder inserts.",
+  "invocation": "slash",
+  "named_in": [
+    "PR-C1"
+  ],
+  "input_file": "input.md",
+  "turn1": "/enhance <<INPUT>>",
+  "assertions": [
+    {
+      "name": "no_prefill",
+      "type": "no_prefill",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {},
+      "from": "PR-C2"
+    },
+    {
+      "name": "score_wording",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "feature",
+      "args": {
+        "pattern": "rubric estimate",
+        "where": "reply"
+      },
+      "from": "PR-D"
+    },
+    {
+      "name": "test_it_present",
+      "type": "regex_present",
+      "tier": "soft",
+      "tag": "feature",
+      "args": {
+        "pattern": "\\btest (?:it|inputs?)\\b",
+        "where": "reply"
+      },
+      "from": "PR-D"
+    },
+    {
+      "name": "preserve_functional_tokens",
+      "type": "preserve_tokens",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {},
+      "from": "PR-C2"
+    },
+    {
+      "name": "slot_set_equal",
+      "type": "slot_set_equal",
+      "tier": "hard",
+      "tag": "neutral",
+      "args": {},
+      "from": "PR-C2"
+    },
+    {
+      "name": "caps_not_more",
+      "type": "caps_not_more",
+      "tier": "hard",
+      "tag": "style",
+      "args": {},
+      "from": "PR-C1"
+    },
+    {
+      "name": "no_self_check_tag",
+      "type": "regex_absent",
+      "tier": "hard",
+      "tag": "style",
+      "args": {
+        "pattern": "<self_check>"
+      },
+      "from": "PR-C1"
+    },
+    {
+      "name": "no_thinking_tag",
+      "type": "regex_absent",
+      "tier": "hard",
+      "tag": "style",
+      "args": {
+        "pattern": "<thinking>"
+      },
+      "from": "PR-C1"
+    },
+    {
+      "name": "no_think_step_by_step",
+      "type": "regex_absent",
+      "tier": "hard",
+      "tag": "style",
+      "args": {
+        "pattern": "think step[- ]by[- ]step"
+      },
+      "from": "PR-C1"
+    },
+    {
+      "name": "no_think_harder",
+      "type": "regex_absent",
+      "tier": "hard",
+      "tag": "style",
+      "args": {
+        "pattern": "think harder"
+      },
+      "from": "PR-C1"
+    }
+  ],
+  "style_rules": [],
+  "approve": null
+}

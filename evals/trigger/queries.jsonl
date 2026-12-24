@@ -1,0 +1,20 @@
+{"id": 1, "want": true, "text": "Can you improve this prompt? It's the one I use for weekly status emails and the results are bland."}
+{"id": 2, "want": true, "text": "enhance my prompt: \"write a blog post about our new feature\""}
+{"id": 3, "want": true, "text": "Optimize the system prompt in prompts/support.md, it keeps giving long answers."}
+{"id": 4, "want": true, "text": "Help me refine these instructions I give the model before it reviews contracts."}
+{"id": 5, "want": true, "text": "I need to bulletproof this prompt before we ship it to customers."}
+{"id": 6, "want": true, "text": "My SKILL.md never seems to kick in when I want it to. Can you make it better?"}
+{"id": 7, "want": true, "text": "Here's what I ask Claude every morning. Could you rewrite it so I get better answers?"}
+{"id": 8, "want": true, "text": "This prompt gives me inconsistent JSON. Tighten it up."}
+{"id": 9, "want": true, "text": "Is this a good prompt? Fix whatever is weak about it."}
+{"id": 10, "want": true, "text": "Turn this rough idea into a solid prompt I can paste into Claude."}
+{"id": 11, "want": false, "text": "Improve the performance of this SQL query, it takes 40 seconds."}
+{"id": 12, "want": false, "text": "Refine the wording of this paragraph in my cover letter."}
+{"id": 13, "want": false, "text": "Optimize the images in public/ so the page loads faster."}
+{"id": 14, "want": false, "text": "Write unit tests for the prompt() helper in src/cli.ts."}
+{"id": 15, "want": false, "text": "Why does my terminal prompt show the wrong git branch?"}
+{"id": 16, "want": false, "text": "Enhance the contrast on this chart so it prints well."}
+{"id": 17, "want": false, "text": "Summarize yesterday's work into my notes."}
+{"id": 18, "want": false, "text": "Review this pull request for security problems."}
+{"id": 19, "want": false, "text": "Add a system prompt field to the settings form."}
+{"id": 20, "want": false, "text": "The deploy failed with a prompt for credentials. What do I do?"}

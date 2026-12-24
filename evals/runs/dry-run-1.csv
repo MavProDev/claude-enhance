@@ -1,0 +1,12 @@
+job,fixture,variant,run,turn,input,line,used,status,tokens,tokens_processed,tool_calls,reply_sha256,transcript
+b01/001,T1,old,1,1,,harness proof,yes,ok,14789,27650,2,83afc3a3b0c2089492503a5c3289f7375179c402080a6a71f924c6cc258aa44c,agent-a8249385b7c470b1b
+b01/002,F05,old,1,1,,harness proof,yes,ok,16521,43533,7,8c8e4040dd4dd71f3e253268c52cf2bbaa55ac74d633808673fed3ff1e9bd0b5,agent-ab7995ac82f47644d
+b02/001,T6,original,1,,0,harness proof,yes,ok,8681,12639,1,b1947ae33ff185176ed3bcad66772431e2e87ea1430c28b4a7462cad6268142a,agent-a2ce02d5ede82a1c7
+b02/002,T8,original,1,,0,harness proof,yes,ok,9091,13049,1,1ce9e588bb5dc2b30dda0c077a1bfdf61b14c2382b0fcba1217318dba5d4a29f,agent-ae38323a36ad5a239
+b02/003,T4,original,1,,0,harness proof,yes,ok,8728,12686,1,e39b10b39bc440aeef2b4e2267d4411b8d10797489efde88560eb63ea707b09b,agent-a44ccb6946293ca32
+b02/004,T3,original,1,,0,harness proof,yes,ok,8669,12627,1,adbc3f31ca9fe261059be83aab01d0b222061ee045c9943b3cdaeb074bdb7710,agent-ac60d7de36c352811
+b02/005,T7,original,1,,0,harness proof,yes,ok,8615,12573,1,187b7190d313a50a32f6be4608f08611682bd90849ae0a17888ef46bcb68b944,agent-a6be7e61496da093c
+b03/001,T1,original,1,,1,harness proof,yes,ok,8769,12727,1,47c5236e6b53a8c7a43971f18852147282f04048f9964bdb351caf49c664050c,agent-aeaf2e80902afd290
+b03/002,T1,old,1,,0,harness proof,yes,ok,9199,13157,1,3515e35464e0305445289cf1934bddb227979d2ef9bd3b45d004727bb09aff42,agent-a3f9263fd962c2852
+b03/003,T1,original,1,,0,harness proof,yes,ok,8777,12735,1,dd8813e49efed5e59d03b76ca08017304c7a34cecb86732031c733680347cd1c,agent-a32390e933f8b7989
+b03/004,T1,old,1,,1,harness proof,yes,ok,9191,13149,1,a2047447a343c2c3836587200ecea5ed1a9be8f01e05a1b7a4bf41d2b2b9d206,agent-a3b5c4420dc8dc5fc

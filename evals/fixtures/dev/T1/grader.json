@@ -1,0 +1,17 @@
+{
+  "type": "json_fields",
+  "description": "all_fields_equal",
+  "args": {
+    "fields": [
+      "vendor",
+      "invoice_number",
+      "invoice_date",
+      "total",
+      "currency"
+    ],
+    "number_fields": [
+      "total"
+    ],
+    "number_tolerance": 0.005
+  }
+}

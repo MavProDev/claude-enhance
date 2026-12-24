@@ -1,0 +1,333 @@
+#!/usr/bin/env python3
+"""Structural checks for the Enhance skill repository (stdlib only).
+
+Jobs:
+  skill   SKILL.md: frontmatter limits, self-safety, volatile facts, counts, superlatives
+  models  every tracked file: no model names or IDs (owner rule)
+  readme  README.md: install commands, install paths, relative links, stage list,
+          and (once a METHOD.md exists) the measured-results claim
+
+Usage: python3 -I tests/check_skill.py [--job skill|models|readme|all] [--root DIR]
+Exit status is 1 when any finding is reported.
+
+Why each rule exists is recorded in audit/03-PLAN.md section 1.
+"""
+import argparse
+import base64
+import glob
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+from collections import namedtuple
+
+Finding = namedtuple("Finding", "rule path line msg")
+
+# Spec limits (agentskills.io specification; platform skill best practices).
+NAME_MAX = 64
+DESC_MAX = 1024
+DESC_SOFT = 400
+BODY_MAX_LINES = 500
+RESERVED_NAME_WORDS = ("anthropic", "claude")
+# Frontmatter keys the Agent Skills spec allows (https://agentskills.io/specification,
+# fetched 2026-12-23; the same six that Claude Code says claude.ai upload accepts,
+# code.claude.com/docs/en/skills L449). Keeping SKILL.md to these lets one file
+# serve local installs, claude.ai upload and repo-committed skills (enhance-D10).
+# Doc conflicts: a support page lists `dependencies` and a spaced, capitalised
+# name example; this check follows the spec and rejects both.
+SPEC_KEYS = ("name", "description", "license", "compatibility", "metadata", "allowed-tools")
+
+# Sources that may vouch for a volatile fact on the same line.
+PRIMARY_URL = re.compile(r"https://(platform\.claude\.com|code\.claude\.com|agentskills\.io)/\S*")
+ALLOW_COMMENT = re.compile(r"<!--\s*allow:\s*[^;>]+;\s*https?://\S+\s*-->")
+
+VOLATILE = [
+    (re.compile(r"\d+(?:\.\d+)?\s?(?:%|percent\b)", re.I), "statistic"),
+    (re.compile(r"\$\d+\.\d{2}\b|\bUSD\b"), "price"),
+    (re.compile(r"\bas of\b", re.I), "dated claim"),
+    (re.compile(r"\bCVE-\d{4}-\d+"), "CVE ID"),
+    (re.compile(r"\bv?\d+\.\d+\.\d+\b"), "version"),
+]
+
+# Claude Code runs or substitutes these when the skill loads, so SKILL.md must
+# never contain them in live form (it may mention them escaped or described).
+SELF_SAFETY = [
+    (re.compile(r"(^|\s)!`"), "shell-injection form (!` at line start or after whitespace)"),
+    (re.compile(r"^```!"), "shell-injection fence"),
+    (re.compile(r"(?<!\\)\$(ARGUMENTS|\d)"), "unescaped argument placeholder"),
+    (re.compile(r"\$\{CLAUDE_"), "CLAUDE_ variable (cannot be escaped)"),
+]
+
+SUPERLATIVES = [r"maximally", r"bulletproof(?:s|ed|ing)?", r"proven", r"empirically validated", r"research-backed"]
+
+# The owner's rule bans model names and IDs from the repo, so the denylist is
+# stored encoded: the check itself must not spell the names out.
+_FAMILIES_B64 = "b3B1cyxzb25uZXQsaGFpa3UsZmFibGUsbXl0aG9z"
+
+
+def model_families():
+    return base64.b64decode(_FAMILIES_B64).decode("ascii").split(",")
+
+
+def _model_patterns():
+    fam = "|".join(model_families())
+    return [
+        re.compile(r"\b(" + fam + r")\b", re.I),
+        re.compile(r"\bclaude-(" + fam + r"|instant|\d)", re.I),
+    ]
+
+
+def model_hits(text):
+    """Return (line_number, match) for every model name or ID in text."""
+    hits = []
+    pats = _model_patterns()
+    for n, line in enumerate(text.splitlines(), 1):
+        for p in pats:
+            m = p.search(line)
+            if m:
+                hits.append((n, m.group(0)))
+                break
+    return hits
+
+
+# ---------------------------------------------------------------- frontmatter
+
+def parse_frontmatter(text):
+    """Parse the small YAML subset skills use. Returns (fields, body, body_first_line).
+
+    Supports `key: value`, quoted values, and `>` / `|` block scalars. Returns
+    (None, text, 1) when the file does not start with a `---` line.
+    """
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return None, text, 1
+    try:
+        end = next(i for i in range(1, len(lines)) if lines[i].strip() == "---")
+    except StopIteration:
+        return None, text, 1
+    fields, i = {}, 1
+    while i < end:
+        m = re.match(r"^([A-Za-z_][\w-]*):\s*(.*)$", lines[i])
+        if not m:
+            i += 1
+            continue
+        key, val = m.group(1), m.group(2).strip()
+        if val in (">", "|", ">-", "|-"):
+            block = []
+            i += 1
+            while i < end and (lines[i].startswith(" ") or not lines[i].strip()):
+                block.append(lines[i].strip())
+                i += 1
+            sep = " " if val.startswith(">") else "\n"
+            fields[key] = sep.join(b for b in block if b).strip()
+            continue
+        if len(val) >= 2 and val[0] == val[-1] and val[0] in "\"'":
+            val = val[1:-1]
+        fields[key] = val
+        i += 1
+    body = "\n".join(lines[end + 1:])
+    return fields, body, end + 2
+
+
+def name_problems(name):
+    problems = []
+    if not name or len(name) > NAME_MAX:
+        problems.append("name must be 1-%d characters" % NAME_MAX)
+    if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name or ""):
+        problems.append("name must be lowercase letters, digits and single hyphens")
+    for word in RESERVED_NAME_WORDS:
+        if word in (name or ""):
+            problems.append("name contains reserved word '%s'" % word)
+    return problems
+
+
+def _third_person(desc):
+    """True when the description opens like 'Rewrites…' or 'This skill…', not 'Transform…'."""
+    first = (desc.split() or [""])[0]
+    return bool(re.fullmatch(r"[A-Z][a-z]+s", first)) or first in ("This", "A", "An", "The")
+
+
+# ---------------------------------------------------------------- skill job
+
+def check_skill_text(text, path="SKILL.md"):
+    out = []
+    fields, body, first = parse_frontmatter(text)
+    if fields is None:
+        return [Finding("frontmatter", path, 1, "no YAML frontmatter at line 1")]
+    for key in fields:
+        if key not in SPEC_KEYS:
+            out.append(Finding("frontmatter-keys", path, 2, "key '%s' is not in the Agent Skills spec (breaks claude.ai upload)" % key))
+    for p in name_problems(fields.get("name", "")):
+        out.append(Finding("name", path, 2, p))
+    if fields.get("name") != "enhance":
+        out.append(Finding("name", path, 2, "name must stay 'enhance' (install path compatibility)"))
+    desc = fields.get("description", "")
+    if not desc:
+        out.append(Finding("description", path, 3, "description is empty"))
+    if len(desc) > DESC_MAX:
+        out.append(Finding("description", path, 3, "description is %d chars (max %d)" % (len(desc), DESC_MAX)))
+    if "<" in desc or ">" in desc:
+        out.append(Finding("description", path, 3, "description contains < or > (shown escaped; spec bans XML)"))
+    if desc and not _third_person(desc):
+        out.append(Finding("third-person", path, 3, "description should open in third person, not '%s'" % desc.split()[0]))
+    if len(desc) > DESC_SOFT:
+        print("note: description is %d chars (soft target %d)" % (len(desc), DESC_SOFT), file=sys.stderr)
+    for word in SUPERLATIVES:
+        if not word.startswith("bulletproof") and re.search(r"\b" + word + r"\b", desc, re.I):
+            out.append(Finding("superlative", path, 3, "unverifiable '%s' in description" % word))
+
+    body_lines = body.splitlines()
+    if len(body_lines) >= BODY_MAX_LINES:
+        out.append(Finding("length", path, first, "body is %d lines (keep under %d)" % (len(body_lines), BODY_MAX_LINES)))
+
+    in_weights = False
+    for off, line in enumerate(body_lines):
+        n = first + off
+        if "<!-- weights -->" in line:
+            in_weights = True
+        if "<!-- /weights -->" in line:
+            in_weights = False
+            continue
+        for pat, what in SELF_SAFETY:
+            if pat.search(line):
+                out.append(Finding("self-safety", path, n, what))
+        if not in_weights and not PRIMARY_URL.search(line) and not ALLOW_COMMENT.search(line):
+            for pat, what in VOLATILE:
+                if pat.search(line):
+                    out.append(Finding("volatile-fact", path, n, "%s without a source on the line: %s" % (what, line.strip()[:80])))
+                    break
+        for word in SUPERLATIVES:
+            if re.search(r"\b" + word + r"\b", line, re.I):
+                out.append(Finding("superlative", path, n, "unverifiable '%s'" % word.split("(")[0]))
+
+    stages = len(re.findall(r"(?m)^### Stage \d+", body))
+    for m in re.finditer(r"(?i)\b(\d+)[- ]stages?\b", body):
+        if stages and int(m.group(1)) != stages:
+            line = first + body[:m.start()].count("\n")
+            out.append(Finding("count", path, line, "says %s stages, file has %d" % (m.group(1), stages)))
+    return out
+
+
+# ---------------------------------------------------------------- models job
+
+def tracked_files(root):
+    res = subprocess.run(["git", "-C", root, "ls-files"], capture_output=True, text=True, check=True)
+    return [p for p in res.stdout.splitlines() if p]
+
+
+def check_models_files(root, files):
+    out = []
+    for rel in files:
+        try:
+            with open(os.path.join(root, rel), encoding="utf-8") as f:
+                text = f.read()
+        except (UnicodeDecodeError, FileNotFoundError, IsADirectoryError):
+            continue
+        for n, _ in model_hits(text):
+            out.append(Finding("model-name", rel, n, "model name or ID (owner rule: none in repo files)"))
+    return out
+
+
+# ---------------------------------------------------------------- readme job
+
+RAW_URL = re.compile(r"https://raw\.githubusercontent\.com/MavProDev/claude-enhance/([^/\s]+)/([^\s\"'\\)]+)")
+
+
+def sha256_file(path):
+    with open(path, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+def _skill_stage_names(root):
+    with open(os.path.join(root, "SKILL.md"), encoding="utf-8") as f:
+        text = f.read()
+    return [m.group(2).split()[0].lower() for m in re.finditer(r"(?m)^### Stage (\d+): (.+)$", text)]
+
+
+def check_readme(root, path="README.md"):
+    out = []
+    with open(os.path.join(root, path), encoding="utf-8") as f:
+        text = f.read()
+    lines = text.splitlines()
+    for n, line in enumerate(lines, 1):
+        for m in RAW_URL.finditer(line):
+            if m.group(1) != "master":
+                out.append(Finding("install-url", path, n, "install URL uses branch '%s', not master" % m.group(1)))
+            if not os.path.exists(os.path.join(root, m.group(2))):
+                out.append(Finding("install-path", path, n, "installs '%s', which is not in the repo" % m.group(2)))
+            if "curl" in line and not re.search(r"\s-[a-zA-Z]*f[a-zA-Z]*\b", line):
+                out.append(Finding("install-url", path, n, "curl without -f saves error pages as the skill"))
+        for m in re.finditer(r"\]\(([^)\s#]+)", line):
+            target = m.group(1)
+            if re.match(r"[a-z]+:", target):
+                continue
+            if not os.path.exists(os.path.join(root, target)):
+                out.append(Finding("link", path, n, "relative link target missing: " + target))
+    readme_stages = [m.group(2).strip().split()[0].lower()
+                     for m in re.finditer(r"(?m)^\|\s*(\d+)\.\s*([^|]+?)\s*\|", text)]
+    skill_stages = _skill_stage_names(root)
+    if readme_stages != skill_stages:
+        out.append(Finding("stages", path, 1, "README stages %s != SKILL.md stages %s" % (readme_stages, skill_stages)))
+
+    out += check_measured(root, text)
+    methods = sorted(glob.glob(os.path.join(root, "evals", "results", "*", "METHOD.md")))
+    if methods:
+        method = methods[-1]
+        rel = os.path.relpath(method, root).replace(os.sep, "/")
+        first_claim = next((l for l in lines if l.strip() and not l.startswith("#")), "")
+        if rel not in first_claim:
+            out.append(Finding("results-claim", path, 1, "first claim line must link " + rel))
+        with open(method, encoding="utf-8") as f:
+            recorded = re.search(r"SKILL\.md sha256:\s*([0-9a-f]{64})", f.read())
+        actual = sha256_file(os.path.join(root, "SKILL.md"))
+        if not recorded or recorded.group(1) != actual:
+            out.append(Finding("results-claim", rel, 1, "SKILL.md changed after the gate (sha256 differs from METHOD.md)"))
+    return out
+
+
+MEASURED = re.compile(r"<!-- measured -->\n(.*?)<!-- /measured -->", re.S)
+
+
+def check_measured(root, text):
+    """The README's measured block says exactly what the gate allows, and exists only if it allows something."""
+    result = os.path.join(root, "evals", "results", "gate.json")
+    allowed = []
+    if os.path.exists(result):
+        with open(result, encoding="utf-8") as f:
+            gate = json.load(f)
+        allowed = gate["sentences"]
+        if allowed and gate["v2_sha256"] != sha256_file(os.path.join(root, "SKILL.md")):
+            return [Finding("measured", "evals/results/gate.json", 1, "the result is for another SKILL.md")]
+    m = MEASURED.search(text)
+    said = [l.strip().lstrip("- ") for l in m.group(1).splitlines() if l.strip()] if m else []
+    if said == allowed:
+        return []
+    line = text[:m.start()].count("\n") + 1 if m else 1
+    return [Finding("measured", "README.md", line, "the measured block must hold exactly the %d sentence(s) in evals/results/gate.json" % len(allowed))]
+
+
+# ---------------------------------------------------------------- main
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--job", choices=["skill", "models", "readme", "all"], default="all")
+    ap.add_argument("--root", default=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    args = ap.parse_args(argv)
+    findings = []
+    if args.job in ("skill", "all"):
+        with open(os.path.join(args.root, "SKILL.md"), encoding="utf-8") as f:
+            findings += check_skill_text(f.read())
+    if args.job in ("models", "all"):
+        findings += check_models_files(args.root, tracked_files(args.root))
+    if args.job in ("readme", "all"):
+        findings += check_readme(args.root)
+    for fd in findings:
+        print("%s:%d: [%s] %s" % (fd.path, fd.line, fd.rule, fd.msg))
+    print("%d finding(s)" % len(findings))
+    return 1 if findings else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

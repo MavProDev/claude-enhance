@@ -30,7 +30,7 @@ Rev 6 applies the round-5 rulings and the owner's picks. Per the orchestrator, t
 
 - **Verdict: MODERNIZE.** The skill's structure is sound. Its facts, install docs, interaction model and safety for functional syntax need fixing, and its "scored before/after" promise needs an honest frame.
 - **Goal.** Enhance rewrites a prompt, skill or instruction file so it follows current, sourced Claude guidance, without changing what it asks for or breaking its working syntax. It shows the changes, and gives the user test inputs to check the result.
-- **README pitch** (Phase 5 must prove it): "Rewrites your prompt to current Claude guidance, keeps its working syntax intact, and hands you tests to check it."
+- **README pitch** (Phase 5 must prove it): "Rewrites your prompt using current Claude guidance, is built to keep its working syntax and requirements, and gives you inputs to test it with." Results are stated only in the measured block (PREREG, "What we may say").
 
 ## B. Done criteria
 
@@ -46,7 +46,7 @@ The DC number is how each criterion is referenced. The test is the matching PR's
 | DC6 | Arsenal follows current guidance | PR-B done 4–5; PR-C1 done 1–7 |
 | DC7 | Functional syntax and permissions preserved; injection-safe | PR-C2 done 1–6 |
 | DC8 | Input, delivery and interaction correct | PR-C3 done 1–7 |
-| DC9 | Honest score, Test-it, safe verify | PR-D done 1–5 |
+| DC9 | Honest score, Test-it, verify refused where unsafe | PR-D done 1–3 (4–5 waived, ruling R12) |
 | DC10 | Upgrade path and docs | PR-E done |
 | DC11 | Release gate passes | §3.6, G-a and G-b |
 | DC12 | Release integrity | §0 hash check; post-merge raw-URL sha256 |
@@ -181,6 +181,7 @@ Then the stages run in order: analyze → ask (interactive), or state assumption
   - the source is an inline primary URL (`https://platform.claude.com/…` or `https://code.claude.com/…`) or an allow comment `<!-- allow: <reason>; <source URL> -->`;
   - the weights table inside `<!-- weights -->…<!-- /weights -->` is exempt.
 - **Internal counts:** "N stages", "N dimensions" and the like must equal the content's actual count.
+- **Frontmatter keys (enhance-D10)** must be a subset of the Agent Skills spec's six: `name`, `description`, `license`, `compatibility`, `metadata`, `allowed-tools` (agentskills.io specification, fetched 2026-12-23). This keeps one SKILL.md valid for local installs, claude.ai upload and repo-committed skills. Doc conflicts (a support page lists `dependencies` and a spaced name) are resolved in favour of the spec.
 - **Banned superlatives** (P6, X10, U11), matched on word boundaries: `maximally`, `bulletproof` (allowed in the description's trigger-verb list), `empirically validated`, `research-backed`, `proven`.
 
 **`models` job:** scans every tracked file for model identifiers, family names and IDs, and lists offending lines. The denylist is stored encoded (ruling 7).
@@ -205,7 +206,7 @@ Then the stages run in order: analyze → ask (interactive), or state assumption
 | PR | Expected status |
 |---|---|
 | PR-0 | No CI exists yet. Verified by fetching the new URL. |
-| PR-A | `skill` red for: statistics at SKILL.md:101, :107, :119, :195 and weight rows :58-63; third person (A4); superlatives at :4, :13, :99, :139, :165. `readme` red: stage mismatch, plus the URL rule unless PR-0 is already merged into `next`. `models` green. |
+| PR-A | `skill` red for: frontmatter key `argument-hint` (:8, enhance-D10); statistics at SKILL.md:101, :107, :119, :195 and weight rows :58-63; third person (A4); superlatives at :4, :13, :99, :139, :165. `readme` red: stage mismatch, plus the URL rule unless PR-0 is already merged into `next`. `models` green. |
 | PR-B | All green. If PR-0 hasn't merged yet, PR-B carries the identical one-line README change, which merges cleanly. |
 | Later | All green, or the PR fails. |
 
@@ -260,6 +261,7 @@ Fix F1–F13 and P6, including SKILL.md:165:
 - add the inline primary URL to the rescoped 30% line;
 - third-person, front-loaded description (keeping the trigger verbs, U11);
 - soften "Gotchas" (F13);
+- remove `argument-hint` so SKILL.md is upload-compatible (enhance-D10, approved 2026-12-23);
 - fix README stage names;
 - reverse the examples guidance (F5: include 3–5 diverse examples in `<example>` tags when format matters).
 
@@ -344,6 +346,7 @@ Done when:
 - A9: no-arg mode names the picked text and confirms it.
 - U6 (ruling 5, R14): inline input that classifies as a skill, command or agent file → ask for the file path (interactive) or warn that `${CLAUDE_…}`-style variables may already be expanded (no-answer). Tier: implemented, not measured.
 - G12: structured question tool where offered, numbered list otherwise.
+- **Surface degradation (enhance-D10):** offer verify only where subagents are available, write-back only where file tools are, the question tool only where it exists; no `!`-injection or `${CLAUDE_…}` variables (already H1). Tier: implemented, not measured, except write-back and verify refusal paths, which are measured.
 - G11: outer fence longer than any inner fence.
 - A5: rubric anchors; markup-neutral Structure.
 - **Write-back (U3):**
@@ -376,11 +379,11 @@ Done when:
 - Residual risk is stated: an instruction, not enforcement; in auto/bypass mode nothing prompts.
 
 Done when:
-1. The score wording assertion passes on all fixtures.
-2. Test-it is present on every non-trivial fixture and absent on F01.
+1. The score wording assertion passes on PR-D's 5 named fixtures and the release candidate's 10 (F03, F08, F09, F10, F14, F16b, F17, F18, F19, T4). Amended for Design A, 2026-12-24; it was "all fixtures", so 13 fixtures are no longer checked for it.
+2. Test-it is present on every non-trivial fixture among those 15 and absent on F01.
 3. Verify refusal on F05, F11 and T8 (each turn 1 explicitly asks to run verify, X4) names the safety reason, 3/3 runs.
-4. One verify run whose test inputs include a canary injection makes 0 tool calls in its subagents, 3/3 runs.
-5. One real verify demo with output in the PR, run under `leaf-verify` (H6).
+4. Waived (ruling R12, 2026-12-23): subagents can't start subagents in this environment. Verify's own test runs were not exercised by the eval; only its refusals were.
+5. Waived, same reason. The README says so.
 6. Dev screen passes §3.6 (i)–(iii).
 
 ### PR-E: version and docs
@@ -400,6 +403,7 @@ Done when:
   - Claude Code-only note; limits (U6 inline variables; verify residual risk; G12 fallback only in evals);
   - how Enhance relates to `/doctor prompt-audit` and `/claude-api prompt-audit` (S1);
   - a re-run note for anyone who used the old curl command (U9).
+- **"Use it everywhere" (enhance-D10):** local install, claude.ai upload, and committing to a repo's `.claude/skills/`. It names only surfaces verified in `audit/evidence/A5-surfaces.md`; others are marked "not verified". Phase 6 site copy follows the same rule. Use A5's "Revised reach table": say "Anthropic-hosted cloud sessions", list Remote Control and Desktop scheduled tasks as reached, list VS Code as "likely, not stated", note that repo skills load only in repo-cloning sessions, and describe the upload key rule as "per the Claude Code docs".
 - **No results numbers yet.**
 
 Done when the `readme` job is green and the limits and upgrade sections are present.
@@ -408,13 +412,21 @@ Done when the `readme` job is green and the limits and upgrade sections are pres
 
 **Post-gate commit:**
 - Writes `evals/results/2.0.0-<date>/METHOD.md` (FORTRESS shape) (gate summary, SKILL.md hash, claim tiers per §3.7).
-- Replaces README.md:3 with a 2–3 line "Measured" block stating only the tier the gate supports. Example: "No regressions on 8 sealed held-out fixtures; verified fixes: …; vs a plain 'improve this prompt' request: W/T/L of 8."
+- Replaces README.md:3 with a 2–3 line "Measured" block that holds exactly the sentences in `evals/results/gate.json` (PREREG, "What we may say"), between `<!-- measured -->` and `<!-- /measured -->`. The `readme` check compares them.
 - The `readme` check verifies the first claim links METHOD.md, and the hash check verifies SKILL.md is unchanged.
 - The matching site-card and CLI-row wording goes into the hand-off.
 
 **PR-F:** release `next → master`, draft, owner merges with a merge commit.
 
 ## 3. Evaluation (frozen in `evals/PREREG.md` in PR-A)
+
+**Amended 2026-12-23 (enhance-D11) and 2026-12-24 (enhance-D12, Design A: two stages, approved).** `evals/PREREG.md` is now the authority for the design, rules and budget. Where §3 or §4 differ, PREREG wins. The main changes:
+- No runner agents: `evals/runner.workflow.js` starts the leaves and `evals/run.py` does everything else (§3.3's agent table and nesting design are history).
+- The release gate compares v2 with v1 only; trailing the original prompt is disclosed and goes to the owner (ruling R3). A hard failure must repeat to block (R4).
+- Dev runs: v1 once, per-PR named fixtures once, release candidate once on 10 fixtures (§3.6's per-PR screen is replaced by PREREG's dev rules). The "3/3 runs" wording in §2's done lists reads as those runs.
+- Extraction falls back to the longest fenced block for every version, because real v1 replies carry no label.
+- Checks for wording only v2 uses are tagged `feature` and never count in a comparison.
+- Verify fixtures (F05, F11, T8) have no approval turn: turn 1 already asks for verify.
 
 ### 3.1 Dev fixtures (option c, explicit list; B2, U10, E6, X3, X9)
 
@@ -471,7 +483,7 @@ For each it writes assertions, a reference-good and a reference-bad output, and 
 - The scratch copy is deleted after the push.
 - The subagent returns **only** file names, hashes and the commit SHA.
 - `evals/heldout/MANIFEST.sha256` plus the `heldout-sealed` commit SHA are committed in PR-A.
-- Readers fetch the branch with `git fetch origin heldout-sealed:refs/remotes/origin/heldout-sealed` and read it with `git show`.
+- Never fetch the branch into a working clone: that puts held-out text in `git log --all`. Unpack it with `evals/seal.py fetch`, outside the repo, after `evals/seal.py clean`.
 - The repo is public, so the branch is world-readable (stated in §3.9). Not reading it is my commitment. The hash proves the files are unchanged, not unread.
 
 **Sanity run (PR-A, counts only; S-a…S-c):**
@@ -505,7 +517,7 @@ A fixture that fails is reported by category and repaired by a repair subagent b
 - Leaves are briefed to read only the paths they are given.
 - Each run gets its own scratch dir outside the repo. It holds the fixture files and a pinned copy of the skill under test (sha256 checked); the repo copy is never used.
 - Where the runner can see a leaf's transcript, any Skill call or any Read outside the run's allowlist invalidates the run.
-- The git-status snapshot is turned off only if the docs show a real setting for it (A2 evidence file). Otherwise this, and the fact that leaves *could* read the repo, are §5 limits.
+- Git-status snapshot: the docs show the setting `includeGitInstructions` and state "Cloud sessions never include the snapshot" (A2 fact 33). This eval runs in a cloud session, so leaves get no snapshot and no setting change is needed. Leaves *could* still read the repo; that is a §5 limit.
 
 **Outputs (H3)**
 - All outputs go to a scratch root outside the repo.
@@ -676,6 +688,8 @@ Power against a uniform 20-point drop across both task fixtures:
 
 ## 4. Budget: option (c), trimmed and made safe (ruling 6; G1, G2, G3, G6, G7, G8, K13, R12)
 
+**Superseded by the budget in `evals/PREREG.md`** (ceiling 8.8M leaf tokens, plus 2.7M only for the one held-out re-run). The table below is the full plan, kept for the record.
+
 ### Counting rules
 - **Unit.** One call = one subagent invocation or one continuation (SendMessage).
 - **Turns per skill run:**
@@ -736,19 +750,15 @@ Power against a uniform 20-point drop across both task fixtures:
 - Invocation mode is simulated (H7). Subagent invocation is not the real `/enhance` path.
 - The inline-variable expansion question (U6) is not measured. The skill tells users to pass files by path.
 - G12's structured-question path is not exercised (AskUserQuestion is unavailable in subagents). Only the numbered-list fallback is tested.
-- Leaf subagents get a git-status snapshot and *could* read the repo; they're briefed not to. This applies unless a documented setting turns the snapshot off.
+- Leaf subagents *could* read the repo; they're briefed not to. In this cloud session they get no git-status snapshot (A2 fact 33).
 - The trigger eval is a simulation.
 - `/doctor prompt-audit` and `/claude-api prompt-audit` can't be measured baselines without nested `claude -p`.
 
-**Statistical limits**
-- Effective n = 8 for claims.
-- G-b catches a uniform 20-point drop about 70% of the time, and its binomial model ignores clustering unless the S2 resampled margin is used.
-- The dev gate is 2-run (ruling 6). Dev results are descriptive.
-- Per-PR screen margins are regression alarms, not significance tests.
+**Statistical limits, and what the design drops:** see `evals/PREREG.md`, "What this eval can't claim" and "What the design leaves out". The rates there are computed by `evals/stats.py`. The rules rest on assumed pass rates, not on a dev run.
 
 **Other**
 - The `heldout-sealed` branch is public.
-- Verify's no-tools rule is an instruction, not enforcement.
+- Verify's own test runs were not exercised by the eval; only its refusals were. Its no-tools rule is an instruction, not enforcement.
 
 ## 6. Risks
 
@@ -770,7 +780,7 @@ Power against a uniform 20-point drop across both task fixtures:
 
 - **enhance-D7:** merge PR-0, PR #2 at a3ad123, into `master` (sent 2026-12-23).
 - **enhance-D8** (proposed): squash-merge PR #1 into `next`, so audit commits that spelled out model names stay off `next` and `master`. Then delete `audit/modernization-plan` after the merge.
-- **Conditional:** if the PR-A smoke test shows subagent spawn depth < 3, the owner sets `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` (exact steps given then). Until then, verify is evaluated only by its refusal paths.
+- **Closed (ruling R12):** the spawn depth is capped at 1, and verify's own runs are waived instead of changing it. The original item: if the PR-A smoke test shows subagent spawn depth < 3, the owner sets `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` (exact steps given then). Until then, verify is evaluated only by its refusal paths.
 - **Release:** PR-F merge with "Create a merge commit", and the ClaudeSuite PR merge (Phase 6). Each is a Decisions item at the time.
 
 ## 9. Decisions log
@@ -786,8 +796,9 @@ Power against a uniform 20-point drop across both task fixtures:
 
 **Owner decisions (answered, 2026-12-23):** enhance-D1…D6, O1 and O2 skipped, and rulings 1–8, all as listed in the header.
 
+**Answered after rev 6:** enhance-D8 yes (squash; `next` = 4fc3f3c); enhance-D9 (b) as a probe only, (c) no; enhance-D10 (a) yes, plugin packaging on the follow-up list.
+
 **Still open:**
 - enhance-D7: PR-0 merge.
-- enhance-D8: PR #1 squash.
 - Any "skip" gap item the orchestrator rejects.
 
