@@ -325,7 +325,7 @@ This build supersedes the one delivered to `session_01JVdCbUbt4Fhg8ovGRvJRtz`. R
    - v2's failures during the build, F18, T7 and F05 included, and that they were fixed before the candidate;
    - the three disputed dev checks (F02, F17, F19) as failed checks, with the explanation and the limit that the blind judge is the same kind of model;
    - what the frozen graders can't see: added placeholders or run-on-load lines, template styles other than double braces, a plain "so", "haven't" as a refusal;
-   - cost: 1,770 words and about 2,850 tokens per use for v1, 2,575 words and about 3,900 for v2 (4 characters per token);
+   - cost: 1,659 words (corrected 2026-12-24; earlier notes said 1,770, but `wc -w` gives 1,659) and about 2,850 tokens per use for v1, 2,575 words and about 3,900 for v2 (4 characters per token);
    - deviations: enhance-D13 (400,000 tokens moved between lines) and "named fixtures" 17% over plan.
 2. **README:** a block between `<!-- measured -->` and `<!-- /measured -->` with exactly the sentences in `evals/results/gate.json`, one per line. The first line of text after the title must link `evals/results/2.0.0-<date>/METHOD.md`. Commit `gate.json`, METHOD.md and the README together: CI fails if only some of them are there.
 3. One PR into `next` (draft, CI green, then merge). SKILL.md must not change.

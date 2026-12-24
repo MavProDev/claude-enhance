@@ -1,5 +1,15 @@
 # Enhance
 
+In a held-out test, we found no large drop in quality from version 1 to version 2: [how we tested it](evals/results/2.0.0-2026-12-24/METHOD.md).
+
+<!-- measured -->
+- On 8 test prompts the author of the skill never read, we found no large drop from version 1 to version 2.
+- Prompts rewritten by version 2 gave 48 of 48 right answers, version 1's gave 48, and the original prompts gave 48.
+- Against version 1, version 2 won 2 prompts, tied 6 and lost 0, which is not enough to call it better.
+- Against simply asking for a better prompt, version 2 won 4 of 6 prompts, tied 2 and lost 0. We ran that comparison afterwards, only because version 2 had passed, so it is background, not proof.
+- A 10-point drop would have been missed about 4 times in 10.
+<!-- /measured -->
+
 Rewrites your prompt using current Claude guidance, is built to keep its working syntax and requirements, and gives you inputs to test it with.
 
 You get the new version, a changelog of what changed and why, and the model's own estimate of the score before and after. It works on plain prompts, system prompts, skill files, CLAUDE.md and other instruction files, subagents and commands.
@@ -66,6 +76,15 @@ Verify runs your original prompt and the new one on the same test inputs, so you
 - **It refuses anything that could act:** prompts that name tools, commands, files, links or actions, and every skill, command, subagent or instruction file.
 - **Verify's own test runs were not tested; only its refusals were.** The environment we test in doesn't let a subagent start another one.
 
+## What the test can't tell you
+
+- **It didn't show that rewriting improves answers.** The original prompts already got every test question right, so the test could show harm but not improvement.
+- **It can miss rare problems,** such as something that goes wrong in 1 of 10 rewrites of one kind of file.
+- **It covers 8 prompts and one model.** It says nothing about prompts unlike those, or about other models.
+- **The test prompts are public.** We committed to not reading them while building, but nothing enforced it.
+
+The [full method](evals/results/2.0.0-2026-12-24/METHOD.md) has the rest.
+
 ## Limits
 
 - **The score is the model's own estimate.** Use the test inputs to judge the result.
@@ -73,6 +92,7 @@ Verify runs your original prompt and the new one on the same test inputs, so you
 - **Pasted skill files:** Claude Code may fill in a file's variables before Enhance sees the text. Give the path instead.
 - **Questions:** Enhance uses Claude Code's question window where there is one. We tested only the plain numbered list.
 - **Length:** SKILL.md is about 3,900 tokens each time it loads (estimated). Version 1 was about 2,850.
+- **It asks more, and uses more.** In our test it asked questions first in 18 of 24 rewrites, against 3 of 24 for version 1. A finished rewrite used about 80% more tokens.
 
 ## Upgrading from 1.x
 
