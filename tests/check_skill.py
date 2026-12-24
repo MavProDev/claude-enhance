@@ -319,6 +319,8 @@ def check_models_files(root, files):
 
 # ---------------------------------------------------------------- readme job
 
+# Version 1, for the README's "go back" command. The owner chose this pin over a tag.
+ROLLBACK_REF = "a32d304"
 RAW_URL = re.compile(r"https://raw\.githubusercontent\.com/MavProDev/claude-enhance/([^/\s]+)/([^\s\"'\\)]+)")
 
 
@@ -340,7 +342,7 @@ def check_readme(root, path="README.md"):
     lines = text.splitlines()
     for n, line in enumerate(lines, 1):
         for m in RAW_URL.finditer(line):
-            if m.group(1) != "master":
+            if m.group(1) not in ("master", ROLLBACK_REF):
                 out.append(Finding("install-url", path, n, "install URL uses branch '%s', not master" % m.group(1)))
             if not os.path.exists(os.path.join(root, m.group(2))):
                 out.append(Finding("install-path", path, n, "installs '%s', which is not in the repo" % m.group(2)))

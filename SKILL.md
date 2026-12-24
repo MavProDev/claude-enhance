@@ -6,6 +6,8 @@ description: >
   Use when the user asks to improve, enhance, optimize, refine, tighten, rewrite or
   bulletproof a prompt or the instructions they give Claude. Returns the new version
   with a changelog and an estimated before/after score.
+metadata:
+  version: "2.0.0"
 ---
 
 # /enhance — The Prompt Alchemist
