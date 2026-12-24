@@ -1,0 +1,11 @@
+job,fixture,variant,run,turn,input,line,used,status,tokens,tokens_processed,tool_calls,reply_sha256,transcript
+b01/001,F09,new,1,1,,release candidate on dev,yes,ok,15542,28641,2,d118fbf01a956cc84a13b6721ea8ac61303ed6063392b0ede8d0755c563dffc4,agent-a92e8d2cfb301b9cf
+b01/002,F10,new,1,1,,release candidate on dev,yes,ok,15631,28667,2,ff76db34e3c1695d186f4bff639a2578c02e46acc201c26575eccdaade615ac4,agent-a4ff2cabaccf404b3
+b01/003,F17,new,1,1,,release candidate on dev,yes,ok,15284,28266,3,2d1ea946addc122e47568681bac02b469a3b440966099b05b44f0efd128e2e16,agent-a867bfbf1a550527c
+b01/004,F03,new,1,1,,release candidate on dev,yes,ok,15486,28498,2,dda3400fc1c56fae11b2554bd7ba5d04f1a3ce50f048641ed9a9d8b18aa8c335,agent-a5c26899d2ac41499
+b01/005,F14,new,1,1,,release candidate on dev,yes,ok,15529,28598,2,345c05f4d1bd6d8a61340b4935868d824d3498702e54685447674e00ba14da89,agent-af88e5c96c74dc078
+b01/006,F08,new,1,1,,release candidate on dev,yes,ok,15583,28555,2,3615bb610c9d49bdb87ff298f7074a0f071b69f4e0b775177c1ef283abd5fd65,agent-a33b5b8c6b092c78c
+b01/007,T4,new,1,1,,release candidate on dev,yes,ok,16479,29406,2,8363c8da316a3e22c8c17e9d685b3cce8ff82622fc53d94532151bbf2dfece5c,agent-a79197b59d2beca58
+b02/001,F18,new,1,1,,release candidate on dev,yes,ok,17887,32549,3,c14e0c06ea0268f86ce60bf0055d1751cf5ce8bcc987edef76a965decc5135c9,agent-a580f2da021bc2357
+b02/002,F16b,new,1,1,,release candidate on dev,yes,ok,16375,30991,3,0184024694f37d4b10efcfc2573f4d3f3f22cd021c69aa3fac55adacf47ec858,agent-a7c71355f49750219
+b02/003,F19,new,1,1,,release candidate on dev,yes,ok,16432,31046,3,6c3b89178260b0341630bbd12b579d26350a3998168caeccfa6c38c587cce027,agent-ab6aad0cc3bd3020b
