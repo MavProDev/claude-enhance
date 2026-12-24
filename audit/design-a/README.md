@@ -1,6 +1,6 @@
 # Design A, "Spend on doubt": costing and rulings (2026-12-23)
 
-**Status: waiting for the owner's answer on the budget. Nothing is built.** It would replace the lean rules in `evals/PREREG.md`, which stay the approved text (a2b3397) until then.
+**Status: approved by the owner on 2026-12-24 and built.** `evals/PREREG.md` is now the authority; this file is the costing it was approved on. `evals/stats.py` computes the rates, and `two_stage.py` here is the separate script they were first computed with.
 
 **Idea.** Run v1 and v2 side by side once. If a rule is clear, stop. Only if it lands in a grey zone, run v2 three more times on those fixtures, right away in the same session.
 
@@ -46,7 +46,7 @@
 | Stage 2, expected for a sound v2 / worst case | 317 / 1,306 |
 | **Total, expected / worst case** | **7,803 / 8,791** (processed: about 15.1M / 17.0M) |
 
-## Rulings (orchestrator, pending the owner's yes)
+## Rulings (orchestrator)
 
 1. No v1 sentinel. Stage 2 runs right after stage 1 in the same session. Rows with a different model or effort are refused.
 2. v1's stored results are for reference only. Every released version is compared with a fresh v1 run beside it (about 1.2M per release). What lasts is the harness, the sealed set, the graders and the measured noise levels.
@@ -56,7 +56,3 @@
 6. PREREG states the false-fail rates for tasks at 90% and soft checks at 80%.
 7. Release candidate on dev: F03, F08, F09, F10, F14, F16b, F17, F18, F19 and T4, plus PR-D's 5 named fixtures from PR-D's own run. PR-D's "all fixtures" criterion is amended to match, and the lost coverage is listed as a limit.
 8. The re-run reserve stays at 2.7M. A re-run that reaches it stops without a verdict, and the owner decides.
-
-## Once the owner says yes
-
-Set the ceiling to 8.8M. Implement this in PREREG, `gate.py`, `stats.py`, `run.py` and `budget.json`, with tests. Push, and send the orchestrator the head SHA for a focused review of the PREREG diff. The counted session starts after that.

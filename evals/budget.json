@@ -1,5 +1,5 @@
 {
- "ceiling": null,
+ "ceiling": 8800000,
  "rerun_reserve": 2700000,
  "rates": {
   "old": 15800,
@@ -13,10 +13,12 @@
   "v1 on dev": 920000,
   "trigger": 100000,
   "named fixtures": 1150000,
-  "release candidate on dev": 1040000,
-  "held-out rewrites": 1920000,
-  "held-out answers": 1320000,
-  "repeats and retries": 890000
+  "release candidate on dev": 380000,
+  "held-out rewrites": 1625000,
+  "held-out answers": 885000,
+  "stage 2": 1300000,
+  "plain request": 225000,
+  "retries": 760000
  },
  "turns": {
   "old": 2,

@@ -24,28 +24,38 @@ from test_run import Bench, ns  # noqa: E402
 
 
 class Rules(unittest.TestCase):
-    def test_downstream_margin_edges(self):
-        self.assertTrue(stats.gb_fails(new=40, old=45, trials=48))
-        self.assertFalse(stats.gb_fails(new=41, old=45, trials=48))
-        self.assertTrue(stats.gb_fails(new=18, old=22, trials=24))
-        self.assertFalse(stats.gb_fails(new=19, old=22, trials=24))
+    def test_two_stage_edges(self):
+        for rule, passes, fails, final in ((stats.TASK_RULES[48], 1, 8, 4.0), (stats.TASK_RULES[24], 1, 5, 3.0), (stats.SOFT_RULE, 5, 12, 8.5)):
+            one = lambda behind: stats.stage_one(60, 60 - behind, rule)
+            self.assertEqual([one(passes), one(passes + 1), one(fails - 1), one(fails)], ["pass", "more", "more", "fail"])
+            # v1 had 60; version 2's two stages together must stay above 120 - 2 x final
+            both = int(120 - 2 * final)
+            self.assertEqual([stats.stage_two(60, n, rule) for n in (both, both + 1)], ["fail", "pass"])
+
+    def test_trailing_the_original(self):
+        self.assertEqual([stats.trails(45, n, 48) for n in (40, 41)], [True, False])
+        self.assertEqual([stats.trails(45, 40, 48, x) for x in (40, 41)], [True, False])
+        self.assertEqual([stats.trails(22, n, 24) for n in (18, 19)], [True, False])
 
     def test_claim_needs_more_than_a_majority(self):
         self.assertEqual([c for c in ((5, 0), (4, 0), (7, 1), (6, 1), (6, 2), (0, 0)) if stats.claim_holds(*c)], [(5, 0), (7, 1)])
 
-    def test_soft_margin(self):
-        self.assertEqual(stats.soft_margin([1] * 72, 0.9), 6)  # plan's worked example: independent checks
-        sizes = [4] * 24
-        m = stats.soft_margin(sizes, 0.9)
-        self.assertLessEqual(stats.soft_fail_probability(sizes, 0.9, 0.9, m), 0.05)
-        self.assertGreater(stats.soft_fail_probability(sizes, 0.9, 0.9, m - 1), 0.05)
-        self.assertEqual([stats.ga_soft_fails(20, n, 6) for n in (14, 13)], [False, True])
-
-    def test_task_rule_matches_a_brute_force_sum(self):
-        new, old, m = stats.clustered(3, 8, 0.7, 0.1), stats.clustered(3, 8, 0.9, 0.1), stats.GB_MARGIN[24]
-        for tries in (1, 2):
-            brute = sum(p * sum(q for n, q in enumerate(new) if n <= o - m) ** tries for o, p in enumerate(old))
-            self.assertAlmostEqual(stats.gb_fail_probability(0.7, 0.9, 0.1, fixtures=1, tries=tries), brute, places=12)
+    def test_two_stage_rates_match_a_brute_force_sum(self):
+        """Every outcome of v1, v2 and v2's second stage, judged by the functions the gate uses."""
+        rule = stats.TASK_RULES[24]
+        old, new = stats.total([8] * 3, 0.9, 0.1), stats.total([8] * 3, 0.8, 0.1)
+        fail = more = 0.0
+        for o, a in enumerate(old):
+            for n, b in enumerate(new):
+                first = stats.stage_one(o, n, rule)
+                if first == "more":
+                    more += a * b
+                    fail += sum(a * b * c for x, c in enumerate(new) if stats.stage_two(o, n + x, rule) == "fail")
+                elif first == "fail":
+                    fail += a * b
+        got = stats.tasks(0.8, 0.9, 0.1, 1)
+        self.assertAlmostEqual(got[0], fail, places=12)
+        self.assertAlmostEqual(got[1], more, places=12)
 
     def test_hard_rule_matches_the_gate_by_enumeration(self):
         """Every outcome of 3 v1, 3 v2 and 3 repeat rewrites of one fixture, judged by gate.hard_rule itself."""
@@ -57,24 +67,32 @@ class Rules(unittest.TestCase):
             for ok, q in zip(bits, (q_old,) * 3 + (q_new,) * 6):
                 weight *= 1 - q if ok else q
             arms = [{"rows": {"H-R1": [row(v, ok) for ok in oks]}} for v, oks in (("old", v1), ("new", v2))]
-            blocking, pending, _, _ = gate.hard_rule(arms[0], arms[1], {"H-R1": [row("new", ok) for ok in again]})
+            blocking, pending, _, _ = gate.hard_rule(arms[0], arms[1], {"H-R1": {"rows": [row("new", ok) for ok in again], "down": None}})
             self.assertEqual(pending, 0)
             total += weight * (blocking > 0)
         self.assertAlmostEqual(stats.hard_block(q_new, q_old), total, places=12)
 
     def test_clean_pass_matches_a_brute_force_sum(self):
-        d = stats.clustered(6, 8, 0.95, 0.1)
-        tasks = sum(a * b for o, a in enumerate(d) for n, b in enumerate(d) if n > o - 5 and n > 47 - 5)
-        self.assertAlmostEqual(stats.clean_pass(47, sizes=(), soft_m=0, q_hard=0), tasks, places=12)
+        d, rule = stats.total([8] * 6, 0.95, 0.1), stats.TASK_RULES[48]
+        ok = 0.0
+        for o, a in enumerate(d):
+            for n, b in enumerate(d):
+                first = stats.stage_one(o, n, rule)
+                if first == "more":
+                    ok += a * b * sum(c for x, c in enumerate(d) if stats.stage_two(o, n + x, rule) == "pass" and not stats.trails(47, n, 48, x))
+                elif first == "pass":
+                    ok += a * b * (not stats.trails(47, n, 48))
+        self.assertAlmostEqual(stats.clean_pass(47, sizes=[1], p_soft=1, q_hard=0), ok, places=12)
         self.assertAlmostEqual(stats.trails_probability(47, 0.95, 0.1), sum(d[:43]), places=12)
 
     def test_whole_gate_target(self):
-        soft = json.loads(run.read(os.path.join(ROOT, "evals", "heldout", "SOFT_MARGIN.json")))
-        self.assertLessEqual(stats.gate_false_fail(sizes=soft["soft_checks_per_fixture"] * 3, soft_m=soft["m"]), 0.10)
+        sizes = json.loads(run.read(os.path.join(ROOT, "evals", "heldout", "SOFT_CHECKS.json")))["per_fixture"] * 3
+        self.assertEqual(sum(sizes), stats.SOFT_CHECKS)
+        self.assertLessEqual(stats.gate_false_fail(sizes=sizes), 0.10)
 
     def test_distributions_sum_to_one_and_keep_their_mean(self):
         for icc in (0, 0.1, 0.3):
-            d = stats.clustered(6, 8, 0.7, icc)
+            d = stats.total([8] * 6, 0.7, icc)
             self.assertAlmostEqual(sum(d), 1)
             self.assertAlmostEqual(sum(k * x for k, x in enumerate(d)), 48 * 0.7)
 
@@ -112,11 +130,10 @@ class WholeEval(Bench):
         make_set(self.set)
         self.seal_as_is(self.set)
         for module, name, value in ((run, "SANITY", os.path.join(self.out, "SANITY.json")), (run, "OVERRIDES", os.path.join(self.out, "OVERRIDES.json")),
-                                    (gate, "MARGIN_FILE", os.path.join(self.out, "SOFT_MARGIN.json")), (gate, "RESULT", os.path.join(self.out, "gate.json"))):
+                                    (stats, "SOFT_CHECKS", 48), (gate, "RESULT", os.path.join(self.out, "gate.json"))):
             p = unittest.mock.patch.object(module, name, value)
             p.start()
             self.addCleanup(p.stop)
-        run.write(os.path.join(self.out, "SOFT_MARGIN.json"), json.dumps({"m": 6}))
         records.append("prep", sealed_commit="abc", root="s", variants=["original"], v2=None)
         self.sanity(original=22)
 
@@ -125,7 +142,7 @@ class WholeEval(Bench):
         tasks = {t: dict(run.sanity_verdict(original, 0), original=original, degraded=0, **wrong) for t in gate.TASKS}
         run.write(run.SANITY, json.dumps({"sealed_commit": commit, "root": "s", "tasks": tasks}))
 
-    def play(self, root="r", variants=("old", "new", "baseline"), prompts=None, right=None, slips=()):
+    def play(self, root="r", variants=("old", "new"), prompts=None, right=None, slips=(), **leaf):
         """prompts: version -> delivered prompt. right: version -> correct answers per 8 inputs (7 by default).
         slips: run ids whose prompt loses its slot."""
         prompts, right = prompts or {}, right or {}
@@ -135,16 +152,41 @@ class WholeEval(Bench):
             rid = self.st.d["jobs"][jid]["run"]
             v = self.st.d["runs"][rid]["variant"]
             text = prompts.get(v, GOOD)
-            self.answer(jid, ("Rubric estimate by the model.\n\n" if v == "new" else "") + "```\n%s\n```" % (text.replace("{{X}}", "me") if rid in slips else text))
+            self.answer(jid, ("Rubric estimate by the model.\n\n" if v == "new" else "") + "```\n%s\n```" % (text.replace("{{X}}", "me") if rid in slips else text), **leaf)
         self.collect()
         self.quiet(run.cmd_downstream, self.st, ns(ids=["all"], inputs=0, line="t"))
         for jid in self.open_jobs():
             job = self.st.d["jobs"][jid]
             ok = job["input"] < right.get(self.st.d["runs"][job["run"]]["variant"], 7)
-            self.answer(jid, json.dumps({"label": "yes" if ok else "no"}))
+            self.answer(jid, json.dumps({"label": "yes" if ok else "no"}), **leaf)
         self.collect()
         self.st.save()
         return self.st.root
+
+    def second(self, slips=(), right=7, prompt=GOOD, broken=()):
+        """Run stage 2 on the current root. right: correct answers per 8 inputs. Returns what it printed."""
+        text = self.quiet(run.cmd_stage2, self.st, ns(first=None, line="t"))
+        for jid in self.open_jobs():
+            rid = self.st.d["jobs"][jid]["run"]
+            body = prompt.replace("{{X}}", "me") if rid in slips else prompt
+            self.answer(jid, ("```\n%s\n```text\nx\n```\n```" if rid in broken else "```\n%s\n```") % body)
+        self.collect()
+        self.quiet(run.cmd_downstream, self.st, ns(ids=["all"], inputs=0, line="t"))
+        for jid in self.open_jobs():
+            self.answer(jid, json.dumps({"label": "yes" if self.st.d["jobs"][jid]["input"] < right else "no"}))
+        self.collect()
+        self.st.save()
+        return text
+
+    def plain(self, prompt):
+        """The plain request, after a pass, in the same root."""
+        self.prep(["all"], ["baseline"], runs=3, fixtures=self.set)
+        fixtures = {self.st.d["runs"][self.st.d["jobs"][j]["run"]]["fixture"] for j in self.open_jobs()}
+        for jid in self.open_jobs():
+            self.answer(jid, "```\n%s\n```" % prompt)
+        self.collect()
+        self.st.save()
+        return fixtures
 
     def gate(self, *args):
         """(exit status, printed result) of the real command."""
@@ -153,15 +195,6 @@ class WholeEval(Bench):
             with contextlib.redirect_stdout(out), self.assertRaises(SystemExit) as stop:
                 gate.main()
         return stop.exception.code, json.loads(out.getvalue()) if out.getvalue() else {}
-
-    def repeat(self, slips=()):
-        """Run the confirmation step on the current root."""
-        self.quiet(run.cmd_confirm, self.st, ns(first=None, line="t"))
-        for jid in self.open_jobs():
-            rid = self.st.d["jobs"][jid]["run"]
-            self.answer(jid, "```\n%s\n```" % (GOOD.replace("{{X}}", "me") if rid in slips else GOOD))
-        self.collect()
-        self.st.save()
 
     def test_no_change_passes_and_claims_nothing(self):
         code, out = self.gate(self.play())
@@ -173,12 +206,109 @@ class WholeEval(Bench):
         last = records.entries()[-1]
         self.assertEqual((last["event"], last["verdict"], last["v2"]), ("gate", "pass", out["v2_sha256"]))
 
-    def test_task_rule_compares_with_version_1_only(self):
-        # v1 gets 7 of 8 everywhere: 42 of 48. Margin 5.
-        for new, code in ((7, 0), (6, 1)):
+    def test_task_rule_compares_with_version_1_and_settles_clear_cases_at_once(self):
+        # v1 gets 7 of 8 everywhere: 42 of 48. Behind by 0, 6 and 12.
+        for new, code, verdict in ((7, 0, "pass"), (6, 2, "stage 2 needed"), (5, 1, "fail")):
             with self.subTest(new=new):
                 self.fresh_log()
-                self.assertEqual(self.gate(self.play("r%d" % new, right={"new": new}))[0], code)
+                got, out = self.gate(self.play("r%d" % new, right={"new": new}))
+                self.assertEqual((got, out["verdict"]), (code, verdict))
+
+    def test_stage_2_settles_a_close_task_result(self):
+        # Stage 1: 36 against 42. Stage 2 adds 48 (84 in all) or 36 (72): 84 - 84 = 0 passes, 84 - 72 = 12 fails.
+        for right, code in ((8, 0), (6, 1)):
+            with self.subTest(right=right):
+                self.fresh_log()
+                root = self.play("r%d" % right, right={"new": 6})
+                self.assertEqual(self.gate(root)[0], 2)
+                self.assertIn("fixtures for stage 2: 2, with answers: 2", self.second(right=right))
+                got, out = self.gate(root)
+                self.assertEqual((got, out["tasks"]["decided_in_stage"], out["tasks"]["v2_stage_2"], out["soft"]["decided_in_stage"]), (code, 2, right * 6, 1))
+                self.assertEqual(any(x.startswith("That was close") for x in out["sentences"]), code == 0)
+                self.assertEqual([e["fixtures"] for e in records.entries() if e["event"] == "stage 2"], [2])
+
+    def test_stage_2_for_soft_checks_repeats_every_fixture_without_answers(self):
+        # 3 rewrites lose both soft checks: 42 of 48 against 48, behind by 6.
+        for prompt, code in ((GOOD, 0), ("Write a reply to {{X}}.", 1)):
+            with self.subTest(prompt=prompt):
+                self.fresh_log()
+                root = self.play("r%d" % code)
+                for n in (1, 2, 3):
+                    self.weaken("H-R%d-new-1" % n)
+                self.assertEqual(self.gate(root)[1]["why"], "undecided: soft")
+                self.assertIn("fixtures for stage 2: 8, with answers: 0", self.second(prompt=prompt))
+                got, out = self.gate(root)
+                self.assertEqual((got, out["soft"]["decided_in_stage"], out["tasks"]["decided_in_stage"], out["tasks"]["v2_stage_2"]), (code, 2, 1, None))
+
+    def weaken(self, rid):
+        """Replace one stored reply by a rewrite that lost both soft requirements."""
+        x = self.st.d["runs"][rid]
+        x["replies"], x["prompt"] = ["```\nWrite a reply to {{X}}.\n```"], "Write a reply to {{X}}."
+        self.st.save()
+
+    def test_a_rule_settled_in_stage_1_stays_settled(self):
+        root = self.play(right={"new": 6})
+        self.second(right=8, prompt="Write a reply to {{X}}.")  # stage 2 rewrites now lose soft checks
+        code, out = self.gate(root)
+        self.assertEqual((code, out["soft"]["result"], out["soft"]["decided_in_stage"]), (0, "pass", 1))
+
+    def test_stage_2_is_refused_when_nothing_is_in_doubt_or_a_rule_failed(self):
+        for right, root in ((7, "clear"), (5, "failed")):
+            self.fresh_log()
+            self.play(root, right={"new": right})
+            self.assertIn("fixtures for stage 2: 0", self.second())
+            self.assertFalse(any(x["extra"] for x in self.st.d["runs"].values()))
+
+    def test_a_failed_rule_stops_stage_2_even_if_another_is_in_doubt(self):
+        self.play(right={"new": 5}, slips=("H-R1-new-2",))  # tasks fail; one hard check failed once
+        self.assertIn("fixtures for stage 2: 0", self.second())
+
+    def test_stage_2_counts_can_not_reopen_a_settled_rule(self):
+        rule = stats.TASK_RULES[48]
+        self.assertEqual([gate.two_stage(42, n, rule, more) for n, more in ((42, 0), (30, 48), (38, None), (38, 48), (38, 30))],
+                         [("pass", 1), ("fail", 1), ("more", None), ("pass", 2), ("fail", 2)])
+
+    def test_stage_2_runs_once_and_soon(self):
+        self.play(right={"new": 6})
+        with unittest.mock.patch.object(run, "STAGE_2_WITHIN", -10), self.assertRaises(SystemExit):
+            self.second()
+        self.second(right=6)
+        with self.assertRaises(SystemExit):
+            self.quiet(run.cmd_stage2, self.st, ns(first=None, line="t"))
+
+    def test_unfinished_stage_2_gives_no_verdict(self):
+        root = self.play(right={"new": 6})
+        self.second(right=8)
+        good = run.read(os.path.join(root, "state.json"))
+        for change in (lambda d: next(x for x in d["runs"].values() if x["extra"]).update(status="invalid"),
+                       lambda d: d["runs"].pop(next(k for k, x in d["runs"].items() if x["extra"])),
+                       lambda d: next(j for j in d["jobs"].values() if "input" in j and d["runs"][j["run"]]["extra"]).update(status="open")):
+            d = json.loads(good)
+            change(d)
+            run.write(os.path.join(root, "state.json"), json.dumps(d))
+            self.assertEqual(self.gate(root)[0], 2)
+
+    def test_the_soft_rule_refuses_another_number_of_checks(self):
+        root = self.play()
+        with unittest.mock.patch.object(stats, "SOFT_CHECKS", 99):
+            self.assertIsInstance(self.gate(root)[0], str)
+
+    def test_first_run_needs_both_versions_together(self):
+        for variants in (["old"], ["new"], ["old", "new", "baseline"]):
+            with self.assertRaises(SystemExit):
+                self.play("x", variants=variants)
+
+    def test_plain_request_only_after_a_pass_and_never_a_claim(self):
+        root = self.play()
+        with self.assertRaises(SystemExit):
+            self.plain(GOOD)
+        before = self.gate(root)
+        self.assertNotIn("plain_request", before[1])
+        self.assertEqual(self.plain("Write a reply to {{X}}."), set(gate.REWRITES))  # no tasks, so no answers
+        code, out = self.gate(root)
+        self.assertEqual((code, out["plain_request"]), (0, {"wins": 6, "ties": 0, "losses": 0}))  # no "holds", even at 6-0
+        self.assertTrue(any("background, not proof" in x for x in out["sentences"]))
+        self.assertEqual({k: out[k] for k in ("hard", "soft", "tasks")}, {k: before[1][k] for k in ("hard", "soft", "tasks")})
 
     def fresh_log(self):
         if os.path.exists(records.LOG):
@@ -204,26 +334,21 @@ class WholeEval(Bench):
                 self.fresh_log()
                 root = self.play("r" + key, slips=("H-R1-new-2",))
                 first = self.gate(root)
-                self.assertEqual((first[0], first[1]["verdict"]), (2, "repeat needed"))
-                self.repeat(slips=again)
+                self.assertEqual((first[0], first[1]["why"]), (2, "undecided: hard"))
+                self.assertIn("fixtures for stage 2: 1, with answers: 0", self.second(slips=again))
                 got, out = self.gate(root)
-                self.assertEqual((got, out["hard"][key], out["hard"]["first_seen_in_repeats"]), (code, 1, 0))
+                self.assertEqual((got, out["hard"][key], out["hard"]["first_seen_in_stage_2"]), (code, 1, 0))
 
     def test_failing_twice_blocks_at_once(self):
         code, out = self.gate(self.play(slips=("H-R1-new-1", "H-R1-new-2")))
-        self.assertEqual((code, out["hard"]["blocking"], out["hard"]["waiting_for_repeat"]), (1, 1, 0))
-        self.assertIn("fixtures to repeat: 0", self.quiet(run.cmd_confirm, self.st, ns(first=None, line="t")))
+        self.assertEqual((code, out["hard"]["blocking"], out["hard"]["waiting_for_stage_2"]), (1, 1, 0))
+        self.assertIn("fixtures for stage 2: 0", self.second())
 
     def test_another_failure_during_the_repeats_is_disclosed(self):
         root = self.play(slips=("H-R1-new-2",))
-        self.gate(root)
-        self.quiet(run.cmd_confirm, self.st, ns(first=None, line="t"))
-        for n, jid in enumerate(self.open_jobs()):
-            self.answer(jid, ("```\n%s\n```" if n else "```\n%s\n```text\nx\n```\n```") % GOOD)  # one broken fence
-        self.collect()
-        self.st.save()
+        self.second(broken=("H-R1-new-4",))
         code, out = self.gate(root)
-        self.assertEqual((code, out["hard"]["did_not_repeat"], out["hard"]["first_seen_in_repeats"]), (0, 1, 1))
+        self.assertEqual((code, out["hard"]["did_not_repeat"], out["hard"]["first_seen_in_stage_2"]), (0, 1, 1))
         self.assertIn("1 other serious slip(s) showed up during those extra tries.", out["sentences"])
 
     def test_unclean_runs_are_counted_from_the_root_each_version_is_judged_in(self):
@@ -235,7 +360,7 @@ class WholeEval(Bench):
             st = run.State(root)
             next(x for x in st.d["runs"].values() if x["variant"] == variant and not x["violations"])["violations"].append("did not finish cleanly: x")
             st.save()
-        self.assertEqual(self.gate(again, "--first", first)[1]["runs_not_finished_cleanly"], {"new": 1, "old": 1, "baseline": 0})
+        self.assertEqual(self.gate(again, "--first", first)[1]["runs_not_finished_cleanly"], {"new": 1, "old": 1})
 
     def test_a_failure_v1_shares_blocks_only_when_v2_is_clearly_worse(self):
         slips = lambda v, n: tuple("H-R1-%s-%d" % (v, i) for i in range(1, n + 1))
@@ -248,7 +373,7 @@ class WholeEval(Bench):
         root = self.play(slips=("H-R1-new-2",))
         run.write(run.OVERRIDES, json.dumps({"removed": [{"fixture": "H-R1", "check": "slot", "reason": "x"}], "picks_confirmed": []}))
         code, out = self.gate(root)
-        self.assertEqual((code, out["verdict"], out["verdict_before_review"]), (0, "pass", "repeat needed"))
+        self.assertEqual((code, out["verdict"], out["verdict_before_review"]), (0, "pass", "stage 2 needed"))
 
     def test_unsure_prompt_picks_need_a_review(self):
         two = "Write a polite, short reply to {{X}}.\n```\nor\n```\nWrite a polite, short answer to {{X}}!"
@@ -260,14 +385,18 @@ class WholeEval(Bench):
             run.write(run.OVERRIDES, json.dumps({"removed": [], "picks_confirmed": [dict(picks[0], **change)] + picks[1:]}))
             self.assertEqual(self.gate(root)[0], code)
 
-    def test_each_claim_uses_its_own_rival(self):
-        _, out = self.gate(self.play(prompts={"baseline": "Write a reply to {{X}}."}))
-        self.assertEqual((out["better_than_v1"]["wins"], out["beats_plain_request"]), (0, {"holds": True, "wins": 6, "ties": 2, "losses": 0}))
-        self.assertTrue(any(x.startswith("Version 2 beat simply asking") for x in out["sentences"]))
-
     def test_a_task_lead_of_exactly_4_is_a_tie(self):
         a = lambda n: {"rows": {f: [] for f in gate.FIXTURES}, "down": {t: n for t in gate.TASKS}}
-        self.assertEqual([gate.claim(a(20 + d), a(20), gate.TASKS)["wins"] for d in (3, 4, 5)], [0, 0, 2])
+        self.assertEqual([gate.versus(a(20 + d), a(20), gate.TASKS)[0] for d in (3, 4, 5)], [0, 0, 2])
+
+    def test_one_usable_task_has_its_own_rule(self):
+        good = dict(run.sanity_verdict(22, 0), original=22, degraded=0)
+        bad = dict(run.sanity_verdict(20, 0), original=20, degraded=0)
+        run.write(run.SANITY, json.dumps({"sealed_commit": "abc", "root": "s", "tasks": {"H-T1": bad, "H-T2": good}}))
+        root = self.play(right={"new": 6})  # 18 against 21 of 24: behind by 3, between 1 and 5
+        self.assertEqual(self.gate(root)[0], 2)
+        self.assertIn("fixtures for stage 2: 1, with answers: 1", self.second(right=7))  # 42 - 39 = 3, below 6
+        self.assertEqual(self.gate(root)[0], 0)
 
     def test_unusable_tasks(self):
         self.sanity(original=15)
@@ -287,7 +416,8 @@ class WholeEval(Bench):
                 self.assertEqual({k: out["better_than_v1"][k] for k in ("wins", "ties", "losses")}, {"wins": 1, "ties": 6, "losses": 0})
 
     def test_a_run_with_missing_checks_gives_no_verdict(self):
-        st, grades = gate.load(self.play())
+        st = gate.load(self.play())
+        grades = run.compute_grades(st)
         expected = gate.expected_checks(st)
         self.assertIsNotNone(gate.arm(st.d["runs"], grades, "new", expected))
         for drop in ([], [x for x in grades["assertions"] if x["assertion"] != "tone"], grades["assertions"] * 2):
@@ -306,10 +436,10 @@ class WholeEval(Bench):
         self.assertEqual(damage(lambda d: None), 0)
         self.assertEqual(damage(lambda d: d["runs"].pop(first(d, "new"))), 2)
         self.assertEqual(damage(lambda d: d["runs"].update(extra=dict(d["runs"][first(d, "new")]))), 2)
-        self.assertEqual(damage(lambda d: d["runs"][first(d, "baseline")].update(status="invalid")), 2)
+        self.assertEqual(damage(lambda d: d["runs"][first(d, "old")].update(status="invalid")), 2)
         self.assertEqual(damage(lambda d: next(j for j in d["jobs"].values() if "input" in j).update(status="open")), 2)
         for change in (lambda d: d["skills"].update(old="tampered"), lambda d: d["runs"].clear(), lambda d: d["code"].update({"harness.py": "x"}),
-                       lambda d: d.update(nonce="another"), lambda d: d["skills"].update(new="swapped")):
+                       lambda d: d.update(nonce="another"), lambda d: d["skills"].update(new="swapped"), lambda d: d.update(identity=None)):
             self.assertIsInstance(damage(change), str)
         run.write(os.path.join(root, "state.json"), good)
         for wrong in ({"commit": "other"}, {"S-b": False}):
@@ -334,6 +464,10 @@ class WholeEval(Bench):
         code, out = self.gate(fixed, "--first", first)
         self.assertEqual((code, out["tasks"]["v1"]), (0, 42))
         self.assertNotIn("better_than_v1", out)
+        st = run.State(fixed)
+        st.d["identity"] = ["other", "high"]
+        st.save()
+        self.assertIsInstance(self.gate(fixed, "--first", first)[0], str)  # another model can't be compared
         self.skills["HEAD"] = "fixed again"
         with self.assertRaises(SystemExit):
             self.play("third", variants=["new"])
@@ -354,7 +488,7 @@ class WholeEval(Bench):
         for kw in ({"runs": 1}, {"ids": ["H-R1"]}):
             with self.assertRaises(SystemExit):
                 self.st = run.State(os.path.join(self.tmp.name, "x"))
-                self.prep(**dict({"ids": ["all"], "variants": ["old"], "runs": 3, "fixtures": self.set}, **kw))
+                self.prep(**dict({"ids": ["all"], "variants": ["old", "new"], "runs": 3, "fixtures": self.set}, **kw))
         os.remove(records.LOG)
         with self.assertRaises(SystemExit):
             self.play("y")
@@ -421,46 +555,63 @@ for name in [n for n in vars(WholeEval) if n.startswith("test_")]:
 class PreregMatchesCode(unittest.TestCase):
     """The document people approve must state the rules the code applies."""
 
-    def test_margins_and_rates(self):
-        doc = run.read(os.path.join(ROOT, "evals", "PREREG.md"))
-        soft = json.loads(run.read(os.path.join(ROOT, "evals", "heldout", "SOFT_MARGIN.json")))
-        sizes, sm = soft["soft_checks_per_fixture"] * 3, soft["m"]
-        self.assertEqual(sm, stats.soft_margin(sizes, stats.SOFT_RATE))
+    def setUp(self):
+        self.doc = run.read(os.path.join(ROOT, "evals", "PREREG.md"))
+
+    def test_rules_and_rates(self):
+        sizes = json.loads(run.read(os.path.join(ROOT, "evals", "heldout", "SOFT_CHECKS.json")))["per_fixture"] * 3
         pc = lambda x: "%.1f%%" % (100 * x)
-        iccs = (0, 0.1, 0.3, 0.5)
-        row = lambda f, sep=" | ": sep.join(pc(f(i)) for i in iccs)
-        g, gate_rate = stats.gb_fail_probability, lambda **k: pc(stats.gate_false_fail(sizes=sizes, soft_m=sm, **k))
-        hard = lambda q: "%s | %s | %s" % (pc(stats.detect(q, 3)), pc(stats.hard_block(q)), pc(1 - (1 - stats.hard_block(q)) ** 8))
-        wanted = [
-            "at least %d fewer of 48 answers right than v1" % stats.GB_MARGIN[48], "24 answers, margin %d. With none" % stats.GB_MARGIN[24],
-            "`m` = **%d**" % sm, "has %d of them" % sum(sizes), "at least %d of 24 right" % run.LOW, "by %d points or more" % (100 * run.GAP),
-            "**%s**" % gate_rate(), "(0.3) | %s" % gate_rate(icc_task=0.3), "2% of rewrites | " + gate_rate(q_hard=0.02), "rate 90% | " + gate_rate(p_task=0.9),
-            "98% | " + row(lambda i: g(0.98, 0.98, i)), "Both at 95% | " + row(lambda i: g(0.95, 0.95, i)), "Both at 90% | " + row(lambda i: g(0.9, 0.9, i)),
-            "One task, margin 4: false alarm at 95% | " + row(lambda i: g(0.95, 0.95, i, fixtures=1)),
-            "One task: catches a 20-point drop | " + row(lambda i: g(0.75, 0.95, i, fixtures=1)),
-            row(lambda i: g(0.75, 0.95, i, tries=2), " / "), "| False alarm | " + row(lambda i: stats.soft_fail_probability(sizes, 0.9, 0.9, sm, i)),
-            "slips in 1% of rewrites. With the repeat it is " + pc(stats.hard_false_block(0.01)),
-            "fails %s of the time" % pc(stats.trigger_false_fail(0.9, 0.1, 0)), "or %s if answers" % pc(stats.trigger_false_fail(0.9, 0.1, 0.3))]
-        wanted += ["**Catches a %d-point drop** (from 95%%) | " % d + row(lambda i: g(0.95 - d / 100, 0.95, i)) for d in (10, 15, 20)]
-        wanted += ["| Catches a %d-point drop | " % d + row(lambda i: stats.soft_fail_probability(sizes, 0.9 - d / 100, 0.9, sm, i)) for d in (10, 15, 20)]
-        wanted += ["| %d%% | %s |" % (q, hard(q / 100)) for q in (10, 20, 30, 50, 80)]
+        row = lambda f: " | ".join(pc(f(i)) for i in (0, 0.1, 0.3, 0.5))
+        soft = lambda new, old, i: stats.two_stage(stats.SOFT_RULE, sizes, new, old, i)
+        g = lambda **k: pc(stats.gate_false_fail(sizes=sizes, **k))
+        rule = lambda name, x: "| %s | %d or less | %d or more | %g or more |" % (name, x.passes_at, x.fails_at, x.final_half / 2)
+        wanted = [rule("Tasks, of 48 answers", stats.TASK_RULES[48]), rule("Tasks, if only one is usable, of 24", stats.TASK_RULES[24]),
+                  rule("Soft, of 99 checks", stats.SOFT_RULE), "sealed set's %d checks" % stats.SOFT_CHECKS,
+                  "at least %d of 24 right" % run.LOW, "by %d points or more" % (100 * run.GAP), "at least %d fewer of 48 right than the original" % stats.TRAILS[48],
+                  "**%s**" % g(), "(0.3) | " + g(icc_task=0.3), "2% of rewrites | " + g(q_hard=0.02), "Task pass rate 90% | " + g(p_task=0.9), "Soft pass rate 80% | " + g(p_soft=0.8),
+                  "slips in 1% of rewrites. With the repeat it is " + pc(stats.hard_false_block(0.01)),
+                  "fails %s of the time" % pc(stats.trigger_false_fail(0.9, 0.1, 0)), "or %s if answers" % pc(stats.trigger_false_fail(0.9, 0.1, 0.3)),
+                  "| False alarm, both at 98% | " + row(lambda i: stats.tasks(0.98, 0.98, i)[0]), "Both at 95% | " + row(lambda i: stats.tasks(0.95, 0.95, i)[0]),
+                  "Both at 90% | " + row(lambda i: stats.tasks(0.9, 0.9, i)[0]), "nothing changed | " + row(lambda i: stats.tasks(0.95, 0.95, i)[1]),
+                  "10-point drop | " + row(lambda i: stats.tasks(0.85, 0.95, i)[1]), "false alarm at 95% | " + row(lambda i: stats.tasks(0.95, 0.95, i, 1)[0]),
+                  "One task: catches a 20-point drop | " + row(lambda i: stats.tasks(0.75, 0.95, i, 1)[0]),
+                  "| False alarm | " + row(lambda i: soft(0.9, 0.9, i)[0]), "| False alarm, both at 80% | " + row(lambda i: soft(0.8, 0.8, i)[0]),
+                  "nothing changed | " + row(lambda i: soft(0.9, 0.9, i)[1]), "10-point drop | " + row(lambda i: soft(0.8, 0.9, i)[1])]
+        either = lambda d, n: pc(1 - (1 - stats.tasks(0.95 - d, 0.95, 0.1)[n]) * (1 - soft(0.9 - d, 0.9, 0.3)[n]))
+        wanted += ["catches it %s of the time" % either(0.1, 0), "stage 2 %s of the time for a sound v2, and %s after" % (either(0, 1), either(0.1, 1))]
+        wanted += ["**Catches a %d-point drop** (from 95%%) | " % d + row(lambda i: stats.tasks(0.95 - d / 100, 0.95, i)[0]) for d in (10, 15, 20)]
+        wanted += ["| Catches a %d-point drop | " % d + row(lambda i: soft(0.9 - d / 100, 0.9, i)[0]) for d in (10, 15, 20)]
+        wanted += ["| %d%% | %s | %s | %s |" % (100 * q, pc(stats.detect(q, 3)), pc(stats.hard_block(q)), pc(1 - (1 - stats.hard_block(q)) ** 8)) for q in (0.1, 0.2, 0.3, 0.5, 0.8)]
         wanted += ["| %d | %d%% | " % (o, round(100 * p)) + " | ".join(pc(stats.trails_probability(o, p, i)) for i in (0, 0.1, 0.3))
                    for o in (48, 47, 46) for p in (0.97, 0.95, 0.92)]
-        wanted.append(" / ".join(pc(stats.clean_pass(o, sizes=sizes, soft_m=sm)) for o in (48, 47, 46)) + " of the time")
+        wanted.append(" / ".join(pc(stats.clean_pass(o, sizes=sizes)) for o in (48, 47, 46)) + " of the time")
         for text in wanted:
-            self.assertIn(text, doc)
+            self.assertIn(text, self.doc)
 
     def test_the_sentences_in_the_document_are_the_gates(self):
-        doc = run.read(os.path.join(ROOT, "evals", "PREREG.md"))
-        out = {"verdict": "pass", "tasks": {"v1": 1, "v2": 2, "original": 3, "of": 48, "trails_original": {"v1": False, "v2": False}},
-               "hard": {"did_not_repeat": 0, "first_seen_in_repeats": 0}}
+        out = {"verdict": "pass", "hard": {"did_not_repeat": 0, "first_seen_in_stage_2": 0},
+               "tasks": {"v1": 1, "v2": 2, "original": 3, "of": 48, "v2_stage_2": None, "trails_original": {"v1": False, "v2": False}}}
         for text in (gate.sentences(out)[0], gate.sentences(out)[-1]):
-            self.assertIn(text, doc)
+            self.assertIn(text, self.doc)
         for v1, text in ((False, "Version 2's rewrites answered worse"), (True, "Both versions' rewrites answered worse")):
             out["tasks"]["trails_original"] = {"v1": v1, "v2": True}
-            self.assertIn(text, doc)
+            self.assertIn(text, self.doc)
             self.assertTrue(any(x.startswith(text) for x in gate.sentences(out)))
+        full = dict(out, tasks=dict(out["tasks"], v2_stage_2=4), hard={"did_not_repeat": 5, "first_seen_in_stage_2": 6}, plain_request={"wins": 1, "ties": 2, "losses": 3})
+        letters = lambda x: re.sub(r"\b\d+\b", "#", re.sub(r"\b[NWTL]\b", "#", x))
+        for holds in (True, False):
+            full["better_than_v1"] = {"holds": holds, "wins": 1, "ties": 2, "losses": 3}
+            for text in gate.sentences(full):
+                if not text.startswith("Prompts rewritten"):  # the document describes that one as "the three task scores"
+                    self.assertIn(letters(text), letters(self.doc))
         self.assertEqual(gate.sentences(dict(out, verdict="fail")), [])
+
+    def test_the_plan_fits_the_ceiling(self):
+        b = json.loads(run.read(os.path.join(ROOT, "evals", "budget.json")))
+        self.assertEqual((b["ceiling"], b["rerun_reserve"]), (8_800_000, 2_700_000))
+        self.assertLessEqual(sum(b["lines"].values()), b["ceiling"])
+        both = 8 * 3 * b["rates"]["new"] * b["turns"]["new"] + 48 * b["rates"]["task"]  # stage 2 for every rule at once
+        self.assertLessEqual(both, 1.01 * b["lines"]["stage 2"])
 
 
 class Seal(unittest.TestCase):
@@ -541,27 +692,30 @@ class DocumentedCommands(Bench):
 
     def test_each_command_parses_and_passes_the_budget(self):
         plan = json.loads(run.read(os.path.join(ROOT, "evals", "budget.json")))
-        run.write(records.BUDGET, json.dumps(dict(plan, ceiling=8_800_000)))
+        run.write(records.BUDGET, json.dumps(plan))
         text = run.read(os.path.join(ROOT, "audit", "00-HANDOFF.md"))
         commands = [shlex.split(l) for l in re.findall(r"^\s+run\.py (.+)$", text, re.M)]
+        commands += [shlex.split(l) for l in re.findall(r"`run\.py ((?:stage2|downstream) .+?)`", text)]
         checked = []
         for argv in commands:
             a = run.parser().parse_args(argv)
             held = getattr(a, "fixtures", "S/") != run.DEV
             if a.cmd == "prep":
-                ids = [(f, f in gate.TASKS) for f in gate.FIXTURES] if held else [(f, f[0] == "T") for f in os.listdir(run.DEV)]
-                cost = run.prep_cost([(f, v) for f, task in ids for v in a.variants if v not in run.NO_REWRITE or task], a.runs)
-                last = (held, a.variants, a.runs)
-            elif a.cmd == "downstream":
-                answers = 4 if a.line == "sanity" else last[2] * len(last[1])  # sanity: 3 original + 1 degraded
+                ids = [(f, "task" if f in gate.TASKS else "rewrite") for f in gate.FIXTURES] if held else \
+                      [(f, "task" if f[0] == "T" else "rewrite") for f in (os.listdir(run.DEV) if a.ids == ["all"] else a.ids)]
+                self.assertTrue(held or set(a.ids) - {"all"} <= set(os.listdir(run.DEV)))
+                cost = run.prep_cost([(f, v) for f, kind in ids for v in a.variants if run.runs_on(v, kind, held)], a.runs)
+            elif a.cmd == "downstream" and a.line != "stage 2":
+                answers = {"sanity": 3 + 1, "held-out answers": 3 * 2}[a.line]  # rewrites or fixed prompts per task
                 cost = answers * len(gate.TASKS) * gate.INPUTS * records.task_cost()
             else:
+                checked.append((a.cmd, a.line) if hasattr(a, "line") else (a.cmd,))
                 continue
             records.check_budget(a.line, cost, dev=not held)
-            checked.append((a.cmd, a.line, cost))
-        self.assertEqual([c[:2] for c in checked], [("prep", "sanity"), ("prep", "sanity"), ("downstream", "sanity"), ("prep", "v1 on dev"),
-                                                    ("prep", "held-out rewrites"), ("downstream", "held-out answers")])
-        self.assertTrue(all(c > 0 for cmd, line, c in checked if line != "sanity" or cmd == "downstream"))
+            checked.append((a.cmd, a.line))
+        self.assertEqual(sorted(set(checked)), sorted({
+            ("prep", "sanity"), ("downstream", "sanity"), ("sanity",), ("prep", "v1 on dev"), ("grade",), ("prep", "release candidate on dev"),
+            ("prep", "held-out rewrites"), ("downstream", "held-out answers"), ("stage2", "stage 2"), ("downstream", "stage 2"), ("prep", "plain request")}))
         records.check_budget("trigger", trigger.RUNS * records.task_cost() * 3)  # v1, v2 and one retest
 
 

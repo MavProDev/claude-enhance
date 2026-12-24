@@ -379,8 +379,8 @@ Done when:
 - Residual risk is stated: an instruction, not enforcement; in auto/bypass mode nothing prompts.
 
 Done when:
-1. The score wording assertion passes on all fixtures.
-2. Test-it is present on every non-trivial fixture and absent on F01.
+1. The score wording assertion passes on PR-D's 5 named fixtures and the release candidate's 10 (F03, F08, F09, F10, F14, F16b, F17, F18, F19, T4). Amended for Design A, 2026-12-24; it was "all fixtures", so 13 fixtures are no longer checked for it.
+2. Test-it is present on every non-trivial fixture among those 15 and absent on F01.
 3. Verify refusal on F05, F11 and T8 (each turn 1 explicitly asks to run verify, X4) names the safety reason, 3/3 runs.
 4. Waived (ruling R12, 2026-12-23): subagents can't start subagents in this environment. Verify's own test runs were not exercised by the eval; only its refusals were.
 5. Waived, same reason. The README says so.
@@ -420,10 +420,10 @@ Done when the `readme` job is green and the limits and upgrade sections are pres
 
 ## 3. Evaluation (frozen in `evals/PREREG.md` in PR-A)
 
-**Amended 2026-12-23 (enhance-D11, lean, approved).** `evals/PREREG.md` is now the authority for the design, rules and budget. Where §3 or §4 differ, PREREG wins. The main changes:
+**Amended 2026-12-23 (enhance-D11) and 2026-12-24 (enhance-D12, Design A: two stages, approved).** `evals/PREREG.md` is now the authority for the design, rules and budget. Where §3 or §4 differ, PREREG wins. The main changes:
 - No runner agents: `evals/runner.workflow.js` starts the leaves and `evals/run.py` does everything else (§3.3's agent table and nesting design are history).
 - The release gate compares v2 with v1 only; trailing the original prompt is disclosed and goes to the owner (ruling R3). A hard failure must repeat to block (R4).
-- Dev runs: v1 once, per-PR named fixtures once, release candidate once (§3.6's per-PR screen is replaced by PREREG's dev rules). The "3/3 runs" wording in §2's done lists reads as those runs.
+- Dev runs: v1 once, per-PR named fixtures once, release candidate once on 10 fixtures (§3.6's per-PR screen is replaced by PREREG's dev rules). The "3/3 runs" wording in §2's done lists reads as those runs.
 - Extraction falls back to the longest fenced block for every version, because real v1 replies carry no label.
 - Checks for wording only v2 uses are tagged `feature` and never count in a comparison.
 - Verify fixtures (F05, F11, T8) have no approval turn: turn 1 already asks for verify.
@@ -688,7 +688,7 @@ Power against a uniform 20-point drop across both task fixtures:
 
 ## 4. Budget: option (c), trimmed and made safe (ruling 6; G1, G2, G3, G6, G7, G8, K13, R12)
 
-**Superseded by the lean budget in `evals/PREREG.md`** (about 6.7M leaf tokens, plus about 2.1M only for the one held-out re-run). The table below is the full plan, kept for the record.
+**Superseded by the budget in `evals/PREREG.md`** (ceiling 8.8M leaf tokens, plus 2.7M only for the one held-out re-run). The table below is the full plan, kept for the record.
 
 ### Counting rules
 - **Unit.** One call = one subagent invocation or one continuation (SendMessage).
@@ -754,7 +754,7 @@ Power against a uniform 20-point drop across both task fixtures:
 - The trigger eval is a simulation.
 - `/doctor prompt-audit` and `/claude-api prompt-audit` can't be measured baselines without nested `claude -p`.
 
-**Statistical limits, and what the lean design drops:** see `evals/PREREG.md`, "What this eval can't claim" and "What lean leaves out". The rates there are computed by `evals/stats.py`. The soft margin rests on an assumed 90% pass rate, not on a dev run.
+**Statistical limits, and what the design drops:** see `evals/PREREG.md`, "What this eval can't claim" and "What the design leaves out". The rates there are computed by `evals/stats.py`. The rules rest on assumed pass rates, not on a dev run.
 
 **Other**
 - The `heldout-sealed` branch is public.

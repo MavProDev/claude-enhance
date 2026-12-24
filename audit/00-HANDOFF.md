@@ -9,7 +9,7 @@ Resumable record. If you are a fresh session, read "How to resume" at the bottom
 | 1 Audit | done 2026-12-23; format gaps listed below (gap table G-1…) | `audit/01-AUDIT.md` |
 | 2 Research | done 2026-12-23; format gaps listed below | `audit/02-RESEARCH.md` |
 | 3 Plan | **approved 2026-12-23** (rev 5 + orchestrator rulings 1–8); rev 6 applies the rulings | `audit/03-PLAN.md`, `audit/04-REVIEW-RESPONSE.md` |
-| 4 Build | in progress 2026-12-23: PR-0 open (#2, owner merge pending, enhance-D7); `next` = 4fc3f3c (squash of PR #1, enhance-D8); PR-A draft #4 (checks, CI, extractor, assertions, graders, 28 dev fixtures, draft PREREG, cost probe done; lean eval approved (enhance-D11), harness and PREREG approved at a2b3397; **PAUSED by the owner: eval design under review**) | PRs #2, #4 |
+| 4 Build | in progress 2026-12-23: PR-0 open (#2, owner merge pending, enhance-D7); `next` = 4fc3f3c (squash of PR #1, enhance-D8); PR-A draft #4 (checks, CI, extractor, assertions, graders, 28 dev fixtures, draft PREREG, cost probe done; lean eval approved (enhance-D11), Design A built (enhance-D12 approved); **waiting for the orchestrator's review of the PREREG diff**) | PRs #2, #4 |
 | 5 Prove/release | not started | — |
 | 6 ClaudeSuite sync | not started | — |
 
@@ -18,7 +18,7 @@ Resumable record. If you are a fresh session, read "How to resume" at the bottom
 | Branch | Base | PR | CI | Review | Next step |
 |---|---|---|---|---|---|
 | `fix/readme-install-url` | `master` | #2 (PR-0) | none (no CI on master) | one-line, tested | owner merge (enhance-D7); then merge `master` into `next` |
-| `pr-a/harness-next` | `next` | #4 (PR-A) | expected red: `skill` (18 findings, plan §1 list incl. `argument-hint`), `readme` (3); `unit`, `models` green once the fixtures commit's run finishes | orchestrator reviews PREREG + harness before merge (ruling 1) | paused: the orchestrator's redesigned eval plan |
+| `pr-a/harness-next` | `next` | #4 (PR-A) | expected red: `skill` (18 findings, plan §1 list incl. `argument-hint`), `readme` (3); `unit`, `models` green once the fixtures commit's run finishes | orchestrator reviews PREREG + harness before merge (ruling 1) | orchestrator's review of Design A, then the counted runs in a new session |
 | `audit/modernization-plan` | — | #1 closed (squashed into `next`) | — | — | kept, no action |
 | `pr-a/harness` | — | #3 closed (replayed as #4) | — | — | kept, no action |
 
@@ -74,9 +74,8 @@ Five plan review rounds. Every finding and its disposition is in `audit/04-REVIE
 
 - **enhance-D11:** (a) lean, approved. Owner: "I'll take your recommendations but make sure the cheaper test actually works and isn't half assed". Ceiling 6.7M leaf tokens, +2.1M only for the re-run; stop at 20% over a line. The orchestrator reviews PREREG and the harness **before** the v1 baseline.
 - **Harness review, rounds 6 and 7 (2026-12-23):** rulings R1–R14 and items G1–G13, all applied; `audit/reviews/round-6.md` and `round-7.md` have one row each.
-- **enhance-D12 (open, restated):** a ceiling of 8.8M leaf tokens (about 17M processed), plus 2.7M (about 5.5M processed) only for the held-out re-run. With the owner. The earlier 7.4M figure left out real work. `evals/budget.json` has `"ceiling": null` until the owner answers.
-- **PAUSED (owner, 2026-12-23, answering enhance-D12):** "Compute is often a moat. Pause and rethink. Surely we can structure the test to utilize heavy compute / usage but be useful not eating unnecessary usage. Find the best most successful groundbreaking middle ground." The 8.8M ceiling is not approved. The orchestrator is redesigning the eval on top of the harness at a2b3397. Its new plan is costed and ruled on in `audit/design-a/README.md`, and the budget (8.8M ceiling, about 7.8M expected) is with the owner. Until the owner's yes is relayed: no ceiling, no leaf runs, no change to the harness or the sealed set.
-- **Approved pre-registration commit: `a2b3397011ac64e8f53cb11d89b7e116ea82d462`** (orchestrator's review gate, 2026-12-23). It covers PREREG and the harness. PREREG's own status line still says "waiting for approval", because the approved text is left as it was; this entry is the approval. The grading code, rules and fixtures must not change after it without a new review. Setting `"ceiling"` in `evals/budget.json` is the one planned edit.
+- **enhance-D12: approved 2026-12-24.** The owner, asked "Should Enhance go ahead with the redesigned test (Design A: spend on doubt; cap 8.8M leaf tokens, expected about 7.8M ≈ 15M processed)?": "Why not". Design A without a sentinel; ceiling 8.8M; re-run reserve 2.7M, stopping without a verdict if it's hit. Before that, on 2026-12-23, the owner had paused the lean plan: "Compute is often a moat. Pause and rethink. Surely we can structure the test to utilize heavy compute / usage but be useful not eating unnecessary usage. Find the best most successful groundbreaking middle ground." Costing and rulings: `audit/design-a/README.md`.
+- **Approved pre-registration commit:** none for Design A yet; the orchestrator reviews the PREREG diff next. Record the commit here when it approves. (The lean version was approved at `a2b3397011ac64e8f53cb11d89b7e116ea82d462` and never run.)
 
 ## Owner requirement: surfaces (relayed 2026-12-23)
 
@@ -134,7 +133,7 @@ This build supersedes the one delivered to `session_01JVdCbUbt4Fhg8ovGRvJRtz`. R
 ## Open items for PR-A (carry these)
 
 1. **Done 2026-12-23:** probe, runner, gate, exact statistics, sealed held-out set (`518ce97`), two harness reviews and a re-check, all findings addressed. Evidence: `evals/HARNESS-PROOF.md`.
-2. **PAUSED:** the owner asked for a rethink of the eval instead of approving enhance-D12. Items 3 and 4 are the current design and may change; don't run them. PREREG and the harness are approved (see "Approved pre-registration commit"). Leave `"ceiling"` in `evals/budget.json` empty: it makes the tools refuse counted work.
+2. **Waiting:** the orchestrator's review of Design A. Run nothing that counts before "Approved pre-registration commit" above names a Design A commit.
 3. **Counted runs, in a session started after that** (leaf instructions load only at session start). Commit and push `RUNS.log`, `TALLY.csv` and the ledgers after every step.
    0. **Before anything else:** `python3 -I evals/seal.py clean`. If it says "removed", note it here. Never run `git log --all` or an all-refs search before this.
    1. Ask one `enh-leaf-task` and one `enh-leaf-rewrite` leaf for the first sentence of their role instructions. Record each: `run.py leafcheck --agent <type> --said "<sentence>"`. A mismatch means the session is too old. Note any CLAUDE.md files it lists.
@@ -155,16 +154,32 @@ This build supersedes the one delivered to `session_01JVdCbUbt4Fhg8ovGRvJRtz`. R
    ```
 
    3. Commit `SANITY.json` and copy v1's grades into `evals/runs/`. Send the orchestrator a Status, merge PR-A, continue with PR-B.
-4. **Later, at the gate:**
+4. **After PR-D, the release candidate on dev:**
+
+   ```
+   run.py prep --root S/r8 --ids F03 F08 F09 F10 F14 F16b F17 F18 F19 T4 --variants new --new-ref RELEASE --line "release candidate on dev"
+   run.py grade --root S/r8
+   ```
+
+5. **At the gate, in one sitting** (stage 2 must follow within a day, on the same model and effort):
 
    ```
    seal.py fetch S/s2
-   run.py prep --root S/r9 --fixtures S/s2 --variants old new baseline --runs 3 --new-ref RELEASE --line "held-out rewrites"
+   run.py prep --root S/r9 --fixtures S/s2 --variants old new --runs 3 --new-ref RELEASE --line "held-out rewrites"
    run.py downstream --root S/r9 --line "held-out answers"
    gate.py --root S/r9
    ```
 
-   If it says "repeat needed": `run.py confirm --root S/r9 --line "repeats and retries"`. The gate needs the replies in its root, so remove `S/r9` and `S/s2` only after a final verdict. After a fail, keep both until the re-run is judged.
+   If it says "stage 2 needed", then once: `run.py stage2 --root S/r9 --line "stage 2"`, workflow and `collect`, `run.py downstream --root S/r9 --line "stage 2"` if it asked for answers, workflow and `collect`, and `gate.py` again.
+
+   After a pass:
+
+   ```
+   run.py prep --root S/r9 --fixtures S/s2 --variants baseline --runs 3 --line "plain request"
+   gate.py --root S/r9
+   ```
+
+   Keep `S/r9` and `S/s2` until the last verdict, then `seal.py remove` both. After a fail, keep both until the re-run is judged. The re-run uses `--line "re-run"` throughout and `gate.py --root <new> --first S/r9`.
 
 ## How to resume
 
@@ -181,5 +196,5 @@ Send a new session this first message:
 >
 >    Recover the program prompt with `get_event` on session `session_01JVdCbV3JWwGDHftBaSkjaL` for the event ids under "Prompt delivery"; never from memory.
 > 3. Check that the Agent tool lists `enh-leaf-rewrite`, `enh-leaf-task` and `enh-leaf-write`.
-> 4. The harness is approved. If `"ceiling"` in `evals/budget.json` is still null, the eval is still paused: run nothing that counts, and read `audit/design-a/README.md` for what comes next.
+> 4. If "Approved pre-registration commit" names a Design A commit, do open item 3. If not, run nothing that counts.
 > 5. Report only to the orchestrator `session_01JVdCbVA16KRpADh2xeJtnM` with `send_message`. The owner's rules apply: no model names or IDs in repo files, commits or PRs; no AI trailers or "Generated with" footers; draft PRs only; PR-A merges only after the orchestrator's review.

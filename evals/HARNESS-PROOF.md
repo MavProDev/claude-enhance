@@ -4,7 +4,7 @@ What was checked before any counted run. Commands assume the repo root.
 
 ## 1. Graders can fail
 
-`python3 -I -m unittest discover -s tests` : 193 tests, all pass. Among them:
+`python3 -I -m unittest discover -s tests` : 207 tests, all pass. Among them:
 
 | What | Count | Source of the good text |
 |---|---|---|
@@ -24,6 +24,7 @@ One mutant found a weak dev grader: T3's unit tests accepted a palindrome functi
 | Orchestrator's review | see `audit/reviews/round-6.md` | 12 got through | repeated below |
 | After its fixes, including those 12 | 43 | 40 | 42; the last one behaves the same as the correct code |
 | After its re-check (`audit/reviews/round-7.md`) | 18 | 15 | all |
+| After building Design A (two stages, same model, plain request after a pass) | 25 | 23 | all |
 
 An unchanged control copy passed each time.
 
@@ -65,11 +66,11 @@ What it exercised: a reply with questions, then fixed answers, then a prompt (F0
 
 **Reviews.** A separate reviewer found 26 problems (`audit/reviews/harness-eval-soundness.md`). The orchestrator's review then found 43 more, some of them in those fixes (`audit/reviews/round-6.md`), and its re-check 13 smaller ones (`audit/reviews/round-7.md`).
 
-**Not yet run with real leaves:** the repeat step (`run.py confirm`), the retry path, `sanity` and `gate.py`. They are tested from transcript files only.
+**Not yet run with real leaves:** stage 2 (`run.py stage2`), the retry path, the model and effort check on a real mismatch, `sanity` and `gate.py`. They are tested from transcript files only.
 
 ## 3. Decision rule
 
-In `evals/PREREG.md`; computed by `evals/stats.py`; applied by `evals/gate.py`.
+In `evals/PREREG.md` (Design A, two stages); computed by `evals/stats.py`; applied by `evals/gate.py`. A separate script, `audit/design-a/two_stage.py`, gives the same rates to 5 decimals.
 
 ## 4. Blindness
 

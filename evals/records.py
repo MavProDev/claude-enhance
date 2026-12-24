@@ -16,6 +16,7 @@ TALLY = os.path.join(HERE, "runs", "TALLY.csv")
 BUDGET = os.path.join(HERE, "budget.json")
 RESERVED = os.path.join(HERE, "runs", "RESERVED.json")  # queued work that has no transcript yet
 AGENTS = os.path.join(REPO, ".claude", "agents")
+RERUN_LINE = "re-run"  # the held-out re-run's own reserve, outside the ceiling
 PROOF_LINE = "harness proof"  # may spend on dev, within its plan, until a ceiling is approved; closed after that
 TALLY_FIELDS = ["root", "set", "line", "calls", "tokens", "tokens_processed"]
 
@@ -41,24 +42,37 @@ def append(event, **fields):
 
 # --- held-out runs: each version once ---
 
+FIRST_RUN = ["new", "old"]  # both versions in one shuffled batch, never one alone
+
+
 def refuse_repeat(commit, nonce, variants, v2):
-    """Raise unless these held-out runs are the planned first run or the one allowed re-run."""
+    """Raise unless these held-out runs are the planned first run, the plain request after
+    a pass, or the one allowed re-run of version 2."""
     log = [e for e in entries() if e.get("sealed_commit") == commit]
     preps = [e for e in log if e["event"] == "prep"]
+    variants = sorted(variants)
     for v in variants:
         for e in preps:
             if v in e["variants"] and (v != "new" or e["v2"] == v2):
                 raise SystemExit("%s already ran on the held-out set (root %s, %s); a second run would be a re-roll" % (v, e["root"], e["time"]))
-    if "new" in variants:
-        earlier = {e["v2"] for e in preps if "new" in e["variants"]}
-        if len(earlier) >= 2:
-            raise SystemExit("the one allowed re-run has been used; the owner decides what happens next")
-        if earlier:
-            failed = [e for e in log if e["event"] == "gate" and e["v2"] in earlier and e["verdict"] == "fail"]
-            if not failed:
-                raise SystemExit("a re-run is allowed only after the gate has failed the first version 2")
-            if list(variants) != ["new"]:
-                raise SystemExit("the re-run is for version 2 only")
+    if variants in (["original"], ["degraded"]):
+        return
+    if variants == ["baseline"]:
+        last = [e for e in log if e["event"] == "gate" and e["root"] == nonce][-1:]
+        if not last or last[0]["verdict"] not in ("pass", "owner decides"):
+            raise SystemExit("the plain request runs only after version 2 passed the gate, in the same root")
+        return
+    earlier = {e["v2"] for e in preps if "new" in e["variants"]}
+    if not earlier:
+        if variants != FIRST_RUN:
+            raise SystemExit("the first held-out run needs version 1 and version 2 together, in one shuffled batch")
+        return
+    if len(earlier) >= 2:
+        raise SystemExit("the one allowed re-run has been used; the owner decides what happens next")
+    if not [e for e in log if e["event"] == "gate" and e["v2"] in earlier and e["verdict"] == "fail"]:
+        raise SystemExit("a re-run is allowed only after the gate has failed the first version 2")
+    if variants != ["new"]:
+        raise SystemExit("the re-run is for version 2 only")
 
 
 def agent_file(agent):
@@ -117,6 +131,12 @@ def spent(line=None):
 def check_budget(line, estimate, dev=False):
     """Raise if this work would pass the ceiling, or its own line by more than 20%."""
     b = json.loads(read(BUDGET))
+    if line == RERUN_LINE:
+        if not any(e["event"] == "gate" and e["verdict"] == "fail" for e in entries()):
+            raise SystemExit("the re-run reserve opens only after the gate has failed version 2")
+        if spent(line) + estimate > b["rerun_reserve"]:
+            raise SystemExit("STOP: the re-run would pass its reserve of %d. It ends without a verdict; the owner decides" % b["rerun_reserve"])
+        return
     if line not in b["lines"]:
         raise SystemExit("unknown budget line %r; choose one of: %s" % (line, ", ".join(b["lines"])))
     if line == PROOF_LINE:
@@ -127,9 +147,9 @@ def check_budget(line, estimate, dev=False):
         return
     if b["ceiling"] is None:
         raise SystemExit("no token ceiling is approved yet (enhance-D12)")
-    ceiling = b["ceiling"] + (b["rerun_reserve"] if any(e["event"] == "gate" and e["verdict"] == "fail" for e in entries()) else 0)
-    if spent() + estimate > ceiling:
-        raise SystemExit("STOP: %d spent + about %d would pass the ceiling of %d; tell the orchestrator" % (spent(), estimate, ceiling))
+    used = spent() - spent(RERUN_LINE)
+    if used + estimate > b["ceiling"]:
+        raise SystemExit("STOP: %d spent + about %d would pass the ceiling of %d; tell the orchestrator" % (used, estimate, b["ceiling"]))
     if spent(line) + estimate > 1.2 * b["lines"][line]:
         raise SystemExit("STOP: line %r would be over its %d tokens by more than 20%%; tell the orchestrator" % (line, b["lines"][line]))
 
@@ -149,4 +169,5 @@ def print_budget():
     for line, planned in b["lines"].items():
         used = spent(line)  # includes queued work
         print("%-32s planned %9d  used %9d%s" % (line, planned, used, "  OVER by more than 20%" if used > 1.2 * planned else ""))
-    print("%-32s planned %9d  used %9d  ceiling %s" % ("total", sum(b["lines"].values()), spent(), b["ceiling"]))
+    print("%-32s planned %9d  used %9d  ceiling %s" % ("total", sum(b["lines"].values()), spent() - spent(RERUN_LINE), b["ceiling"]))
+    print("%-32s reserve %9d  used %9d" % (RERUN_LINE, b["rerun_reserve"], spent(RERUN_LINE)))

@@ -79,10 +79,12 @@ def main():
         print("run batch %s: root=%s agent=enh-leaf-task kind=task count=%d" % (batch, work, RUNS))
         return
     found, totals = run.find_transcripts(work), {}
+    first = ["%s/%03d" % (b, i) for b in sorted(index["batches"].values()) for i in range(1, RUNS + 1)]  # all calls must match the first
     for label in [a.label] if a.cmd == "grade" else ["old", "new"]:
         ids = ["%s/%03d" % (index["batches"][label], i) for i in range(1, RUNS + 1)]
         jobs = [found.get(j, [None])[0] for j in ids]
-        bad = [i + 1 for i, (jid, t) in enumerate(zip(ids, jobs)) if run.problem_with(t, "enh-leaf-task", os.path.join(work, jid))[0]]
+        identity = next((t["identity"][0] for j in first for t in found.get(j, []) if len(t["identity"]) == 1), None)
+        bad = [i + 1 for i, (jid, t) in enumerate(zip(ids, jobs)) if run.problem_with(t, "enh-leaf-task", os.path.join(work, jid), identity)[0]]
         scores = [None if i + 1 in bad else score(t["reply"]) for i, t in enumerate(jobs)]
         if None in scores:
             raise SystemExit("%s: no usable reply for call %s" % (label, [i + 1 for i, s in enumerate(scores) if s is None]))

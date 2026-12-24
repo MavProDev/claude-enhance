@@ -77,14 +77,14 @@ class Bench(unittest.TestCase):
     def folder(self, jid):
         return os.path.join(self.st.work, jid)
 
-    def transcript(self, first, blocks, agent="enh-leaf-rewrite", stop="tool_use", error=False):
+    def transcript(self, first, blocks, agent="enh-leaf-rewrite", stop="tool_use", error=False, model="m", effort="high"):
         """blocks: one row each, all in one message, as the real files have them."""
         self.n += 1
         use = {"input_tokens": 1, "cache_read_input_tokens": 9, "output_tokens": 5}
         rows = [{"type": "user", "timestamp": "%04d" % self.n, "message": {"content": "[Workflow harness]"}},
                 {"type": "user", "message": {"content": first}}]
-        rows += [{"type": "assistant", "isApiErrorMessage": error,
-                  "message": {"id": "m1", "stop_reason": stop, "usage": use, "content": [b]}} for b in blocks]
+        rows += [{"type": "assistant", "isApiErrorMessage": error, "effort": effort,
+                  "message": {"id": "m1", "model": model, "stop_reason": stop, "usage": use, "content": [b]}} for b in blocks]
         path = os.path.join(self.logs, "p", "s", "subagents", "workflows", "wf", "agent-%d.jsonl" % self.n)
         run.write(path, "\n".join(map(json.dumps, rows)) + "\n")
         run.write(path.replace(".jsonl", ".meta.json"), json.dumps({"agentType": agent}))
@@ -93,10 +93,10 @@ class Bench(unittest.TestCase):
         d = self.folder(jid)
         return [tool("Read", os.path.join(d, n)) for n in ("conversation.md", "SKILL.md", "prompt.md") if os.path.exists(os.path.join(d, n))]
 
-    def answer(self, jid, reply, extra=()):
+    def answer(self, jid, reply, extra=(), **kw):
         b = self.st.d["batches"][jid.split("/")[0]]
         self.transcript(runner_prompt(b["kind"], self.folder(jid)), self.reads(jid) + list(extra) +
-                        [{"type": "tool_use", "name": "SubagentHandback", "input": {"message": reply}}], b["agent"])
+                        [{"type": "tool_use", "name": "SubagentHandback", "input": {"message": reply}}], b["agent"], **kw)
 
     def quiet(self, fn, *args):
         out = io.StringIO()
@@ -145,7 +145,7 @@ class Blinding(Bench):
         self.seal_as_is(other)
         for where, details in ((DEV, True), (other, False)):
             self.st = run.State(self.root + str(details))
-            self.prep(["F05"] if details else ["all"], ["old"], runs=3, fixtures=where)
+            self.prep(["F05"] if details else ["all"], ["old", "new"], runs=3, fixtures=where)
             for jid in self.open_jobs():
                 self.answer(jid, PROMPT % "nothing kept")
             self.collect()
@@ -274,7 +274,7 @@ class Transcripts(Bench):
         self.assertEqual((run.parse_transcript(rows)["reply"], run.parse_transcript(rows)["end"]), (None, "unfinished"))
         rows.append({"type": "assistant", "message": {"id": "b", "stop_reason": "end_turn", "usage": {"cache_read_input_tokens": 10, "output_tokens": 5},
                                                       "content": [{"type": "text", "text": "final"}]}})
-        self.assertEqual(run.parse_transcript(rows), {"end": "finished", "reply": "final", "tools": [("Read", "/x")], "tokens": 15, "processed": 27})
+        self.assertEqual(run.parse_transcript(rows), {"end": "finished", "reply": "final", "tools": [("Read", "/x")], "identity": [("None", "None")], "tokens": 15, "processed": 27})
 
     def test_running_a_batch_twice_keeps_the_first_reply(self):
         self.prep(["F01"], ["old"])
@@ -398,6 +398,33 @@ class Causes(Bench):
         self.assertEqual(self.open_jobs(), [a, b])
 
 
+class SameModel(Bench):
+    """Every leaf in a root must use the first leaf's model and effort. Neither is ever shown."""
+
+    def test_another_model_or_effort_is_refused_and_retried(self):
+        for other in ({"model": "secret-2"}, {"effort": "low"}):
+            with self.subTest(other=other):
+                self.st = run.State(self.root + str(len(other)) + next(iter(other)))
+                self.prep(["F01", "F02"], ["old"])
+                a, b = self.open_jobs()
+                self.answer(a, PROMPT % "Write it well.", model="secret-1")
+                self.answer(b, PROMPT % "Write it well.", **dict({"model": "secret-1"}, **other))
+                text = self.collect()
+                self.assertEqual(self.st.d["jobs"][b]["status"], "invalid: other model or effort")
+                self.answer(self.open_jobs()[0], PROMPT % "Write it well.", model="secret-1")
+                text += self.collect() + self.quiet(run.cmd_grade, self.st, None)
+                self.assertEqual({x["status"] for x in self.st.d["runs"].values()}, {"done"})
+                self.st.save()
+                committed = "".join(run.read(os.path.join(d, f)) for d, _, fs in os.walk(self.out) for f in fs)
+                self.assertNotIn("secret", text + committed + run.read(os.path.join(self.st.root, "ledger.csv")))
+
+    def test_a_leaf_that_switched_model_midway_is_refused(self):
+        rows = [{"type": "assistant", "effort": "high", "message": {"id": i, "model": m, "stop_reason": "end_turn", "content": [{"type": "text", "text": "x"}]}}
+                for i, m in (("a", "m1"), ("b", "m2"))]
+        t = dict(run.parse_transcript(rows), agent="x")
+        self.assertEqual(run.problem_with(t, "x", self.root), ("harness", "other model or effort"))
+
+
 class ModelCode(Bench):
     def test_no_model_code_runs_while_held_out_text_is_unpacked(self):
         self.prep(["T3"], ["original"])
@@ -454,8 +481,16 @@ class Records(Bench):
         records.check_budget("t", 40)
         with self.assertRaises(SystemExit):
             records.check_budget("t", 41)
+        with self.assertRaises(SystemExit):
+            records.check_budget("re-run", 1)
         records.append("gate", verdict="fail")
-        records.check_budget("t", 90)  # the re-run reserve opens only after a failed gate
+        records.check_budget("re-run", 50)  # its own reserve, opened by a failed gate
+        with self.assertRaises(SystemExit):
+            records.check_budget("re-run", 51)
+        records.save_tally("y", "held-out", {"re-run": (1, 45, 45)})
+        records.check_budget("t", 40)  # the re-run doesn't use up the ceiling
+        with self.assertRaises(SystemExit):
+            records.check_budget("re-run", 6)
         self.budget(ceiling=None)
         with self.assertRaises(SystemExit):
             records.check_budget("t", 1)

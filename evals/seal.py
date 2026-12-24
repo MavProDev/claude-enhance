@@ -43,7 +43,6 @@ sys.path.insert(0, HERE)
 import assertions  # noqa: E402
 import graders  # noqa: E402
 import harness  # noqa: E402
-import stats  # noqa: E402
 
 REPO = os.path.dirname(HERE)
 OUT = os.path.join(HERE, "heldout")
@@ -261,11 +260,11 @@ def cmd_seal(a):
     text = manifest(a.dir)
     with open(os.path.join(OUT, "MANIFEST.sha256"), "w") as f:
         f.write(text)
-    # Counts only. The margin depends on nothing but them, so it is fixed before any run.
+    # Counts only. The soft rule was chosen for this many checks; gate.py refuses any other number.
     soft = [sum(x["tier"] == "soft" and x["tag"] == "neutral" for x in json.loads(read(os.path.join(a.dir, i, "fixture.json")))["assertions"])
             for i in sorted(IDS)]
-    with open(os.path.join(OUT, "SOFT_MARGIN.json"), "w") as f:
-        f.write(json.dumps({"m": stats.soft_margin(sorted(soft) * 3, stats.SOFT_RATE), "soft_checks_per_fixture": sorted(soft)}) + "\n")
+    with open(os.path.join(OUT, "SOFT_CHECKS.json"), "w") as f:
+        f.write(json.dumps({"per_fixture": sorted(soft)}) + "\n")
     with open(os.path.join(OUT, "SEALED_COMMIT"), "w") as f:
         f.write(commit + "\n")
     print("sealed %d files at %s" % (text.count("\n"), commit))

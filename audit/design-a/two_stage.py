@@ -30,6 +30,11 @@ def two_stage(unit,reps,pn,po,icc,fail1,pass1,c2,extra_new,extra_old):
                     fail+=w*px*cn[min(len(cn)-1,max(0,k+1))]
     return fail,esc
 def check():
-    f,_=two_stage(TASK*2,3,.95,.95,.1,5,4,0,3,0); print('one-stage check',round(f,5),round(s.gb_fail_probability(.95,.95,.1),5))
-    f,_=two_stage(SOFT,3,.9,.9,.3,11,10,0,3,0); print('soft check',round(f,5),round(s.soft_fail_probability(SOFT*3,.9,.9,10,.3),5))
-if __name__=='__main__': check()
+    """Same rates from this script and from evals/stats.py, for no drop and a 10-point drop."""
+    for d in (0, .1):
+        print("tasks", [round(x, 5) for x in two_stage(TASK*2, 3, .95-d, .95, .1, 8, 1, 4.0, 3, 0)], [round(x, 5) for x in s.tasks(.95-d, .95, .1)])
+        print("soft ", [round(x, 5) for x in two_stage(SOFT, 3, .9-d, .9, .3, 12, 5, 8.5, 3, 0)], [round(x, 5) for x in s.two_stage(s.SOFT_RULE, SOFT*3, .9-d, .9, .3)])
+
+
+if __name__ == "__main__":
+    check()
