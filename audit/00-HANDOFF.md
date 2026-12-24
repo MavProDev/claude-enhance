@@ -10,7 +10,7 @@ Resumable record. If you are a fresh session, read "How to resume" at the bottom
 | 2 Research | done 2026-12-23; format gaps listed below | `audit/02-RESEARCH.md` |
 | 3 Plan | **approved 2026-12-23** (rev 5 + orchestrator rulings 1–8); rev 6 applies the rulings | `audit/03-PLAN.md`, `audit/04-REVIEW-RESPONSE.md` |
 | 4 Build | done 2026-12-24: PR-0 merged into `master` (#2); PR-A to PR-E and the release candidate's results merged into `next` | PRs #2, #4 to #11 |
-| 5 Prove/release | **gate passed at stage 1, 2026-12-24**; METHOD.md and README written (#12); both release review passes done; #12 merged into `next` as f564c41; PR-F is #13; release Decisions message (enhance-D16, D17) sent, waiting for the owner | "Gate record" and "Release review" below |
+| 5 Prove/release | **gate passed at stage 1, 2026-12-24**; METHOD.md and README written (#12); both release review passes done; #12 merged into `next` as f564c41; **released: #13 merged into `master` as c967463, 2026-12-24 04:59 UTC**. Next: ClaudeSuite #3 (enhance-D17), then section 12 | "Gate record" and "Release review" below |
 | 6 ClaudeSuite sync | draft PR open 2026-12-24 (ClaudeSuite #3, branch `enhance-2-site`); the CLI doesn't change, so nothing to publish | merge after the release |
 
 ## Open PRs
@@ -20,7 +20,7 @@ Resumable record. If you are a fresh session, read "How to resume" at the bottom
 | `fix/readme-install-url` | `master` | #2 (PR-0) | none (no CI on master) | one-line, tested | merged 2026-12-24 (02:41 UTC) as 8a071f2; reaches `next` through #12 |
 | `rc/dev-run` | `next` | #11 | green | dev results only | merged 2026-12-24 as b4d1a2e; kept |
 | `gate/heldout` | `next` | #12 | green | release review, two passes | merged 2026-12-24 as f564c41; kept |
-| `next` | `master` | #13 (PR-F) | green | both release review passes | **owner merge** (enhance-D16), "Create a merge commit", head f564c41. Push nothing to `next` until then |
+| `next` | `master` | #13 (PR-F) | green | both release review passes | merged 2026-12-24 as c967463 |
 | `enhance-2-site` | ClaudeSuite `master` | ClaudeSuite #3 | none (checks ran locally) | one review | merge after #13 (enhance-D17), head 68f6121 |
 | `pr-a/harness-next` | `next` | #4 (PR-A) | `unit`, `models` green; `skill`, `readme` red as planned | reviewed | merged 2026-12-24 as e017633; kept |
 | `pr-b/facts` | `next` | #5 (PR-B) | green | two reviews | merged 2026-12-24 as e4c65d1; kept |
@@ -129,8 +129,8 @@ The program prompt was delivered by message in two parts. The orchestrator holds
 ## Owner actions
 
 - PR-0 (#2): done 2026-12-24, merged as 8a071f2.
-- **enhance-D16:** merge PR-F (#13) at f564c41 with "Create a merge commit".
-- **enhance-D17:** after that, merge ClaudeSuite #3 at 68f6121.
+- enhance-D16 (merge PR-F, #13): done 2026-12-24, c967463.
+- **enhance-D17:** merge ClaudeSuite #3 at 68f6121.
 - Optional: protect `master` so that the four checks must pass (release review C1).
 - Closed: no change to the subagent depth setting. Verify's own runs are waived (ruling R12).
 
@@ -364,6 +364,13 @@ Four reviewers read `origin/master...f06cd8d`: `audit/reviews/release-*.md`. Not
 - Check the README's headline and METHOD.md's links by machine (C3), and pin the hashes of all the eval code (C7).
 - SKILL.md: what an unattended task does with a text that still has a gap; a JSON example inside a `{name}` template.
 - Plugin packaging (enhance-D10).
+
+## Release check (2026-12-24, after the merge)
+
+- `master`'s tree equals the tested head f564c41.
+- The live `master/SKILL.md` has sha256 `aec320d6a59be3a699ff8f1c98daff366d61556153a07ea217c0067eaa3d73b0`, the evaluated one.
+- The README's manual command, run against the live URL with a scratch HOME, exits 0 and installs that file.
+- The rollback URL (a32d304) still serves version 1, `c5081aae…cc2f`. METHOD.md answers on `master`.
 
 ## How to resume
 
