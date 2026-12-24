@@ -240,6 +240,36 @@ class ReadmeTests(unittest.TestCase):
             self.assertIn("results-claim", rules(cs.check_readme(d)))
 
 
+class ClaimsTests(unittest.TestCase):
+    SOURCED = {"id": "C1", "text": "Tags help Claude", "kind": "source", "source": "https://platform.claude.com/docs/x",
+               "fetched": "2026-12-24", "quote": "XML tags help Claude"}
+
+    def run_claims(self, body, *rows):
+        return rules(cs.check_claims(skill(body), rows))
+
+    def test_listed_sentence_passes(self):
+        self.assertEqual(self.run_claims("Tags help Claude.\n", self.SOURCED), [])
+
+    def test_unlisted_facts_fail(self):
+        for line in ("Research says so.", "It shows gains.", "Use 7 words.", "This outperforms lists.", "It reduces errors.", "Tags help Claude."):
+            self.assertEqual(self.run_claims(line + "\n"), ["claims"], line)
+
+    def test_a_second_fact_on_a_listed_line_fails(self):
+        self.assertEqual(self.run_claims("Tags help Claude. It reduces errors.\n", self.SOURCED), ["claims"])
+
+    def test_plain_advice_references_and_code_pass(self):
+        self.assertEqual(self.run_claims("Say it once.\nSee Stage 3 and `X/10`.\n### Stage 1: ANALYZE\n1. First\n```\n5 of 6\n```\n"), [])
+
+    def test_stale_or_unsourced_row_fails(self):
+        self.assertEqual(self.run_claims("Nothing here.\n", self.SOURCED), ["claims"])
+        for key, bad in (("source", "https://example.com/x"), ("quote", " "), ("fetched", "today"), ("kind", "opinion")):
+            self.assertEqual(self.run_claims("Tags help Claude.\n", dict(self.SOURCED, **{key: bad})), ["claims"], key)
+
+    def test_legacy_statistics_are_caught(self):
+        for line in LegacyLintProof.SKILL_LINES[4:7]:
+            self.assertEqual(self.run_claims(line + "\n"), ["claims"], line)
+
+
 class LegacyLintProof(unittest.TestCase):
     """Standard C: known-bad lines taken verbatim from v1 (a32d304) must be caught."""
 

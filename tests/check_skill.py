@@ -2,7 +2,8 @@
 """Structural checks for the Enhance skill repository (stdlib only).
 
 Jobs:
-  skill   SKILL.md: frontmatter limits, self-safety, volatile facts, counts, superlatives
+  skill   SKILL.md: frontmatter limits, self-safety, volatile facts, counts, superlatives,
+          and evals/claims.csv: every factual sentence is listed with its source
   models  every tracked file: no model names or IDs (owner rule)
   readme  README.md: install commands, install paths, relative links, stage list,
           and (once a METHOD.md exists) the measured-results claim
@@ -14,6 +15,7 @@ Why each rule exists is recorded in audit/03-PLAN.md section 1.
 """
 import argparse
 import base64
+import csv
 import glob
 import hashlib
 import json
@@ -210,6 +212,40 @@ def check_skill_text(text, path="SKILL.md"):
     return out
 
 
+# Sentences that state a fact, or a number someone could take for one. Each must be
+# listed in evals/claims.csv, either with a source or marked as a design choice.
+FACT = re.compile(r"\d|\b(?:research|stud(?:y|ies)|shows|tests|docs say|outperforms?|reduces?|improve[sd]|often|"
+                  r"most reliable|can (?:drastically|generalize|make)|cuts|sees only|help Claude)\b", re.I)
+NOT_A_FACT = re.compile(r"^#+ .*|^\*\*\d+\. |^\d+\. |https?://\S+|\b(?:Stage|Tier) \d+|`[^`]*`")  # headings, list numbers, URLs, references, code
+CLAIMS = os.path.join("evals", "claims.csv")
+
+
+def check_claims(text, rows, path="SKILL.md"):
+    """rows: claims.csv as dicts (id, text, kind, source, fetched, quote)."""
+    out = []
+    _, body, first = parse_frontmatter(text)
+    for r in rows:
+        if not r["text"] or r["text"] not in body:
+            out.append(Finding("claims", CLAIMS, 1, "%s: its text is not in %s" % (r["id"], path)))
+        if r["kind"] == "source":
+            if not (PRIMARY_URL.match(r["source"]) and r["quote"].strip() and re.fullmatch(r"\d{4}-\d\d-\d\d", r["fetched"])):
+                out.append(Finding("claims", CLAIMS, 1, "%s: needs a primary source, a fetch date and a quote" % r["id"]))
+        elif r["kind"] != "design":
+            out.append(Finding("claims", CLAIMS, 1, "%s: kind must be source or design" % r["id"]))
+    skip = False  # inside a code fence or the weights table
+    for off, line in enumerate(body.splitlines()):
+        if line.startswith("```") or "<!-- weights -->" in line or "<!-- /weights -->" in line:
+            skip = not skip
+            continue
+        rest = line
+        for r in sorted(rows, key=lambda r: -len(r["text"])):
+            rest = rest.replace(r["text"], "") if r["text"] else rest
+        m = None if skip else FACT.search(NOT_A_FACT.sub("", rest))
+        if m:
+            out.append(Finding("claims", path, first + off, "'%s' in a sentence that is not in claims.csv: %s" % (m.group(0), line.strip()[:80])))
+    return out
+
+
 # ---------------------------------------------------------------- models job
 
 def tracked_files(root):
@@ -318,7 +354,10 @@ def main(argv=None):
     findings = []
     if args.job in ("skill", "all"):
         with open(os.path.join(args.root, "SKILL.md"), encoding="utf-8") as f:
-            findings += check_skill_text(f.read())
+            text = f.read()
+        with open(os.path.join(args.root, CLAIMS), newline="", encoding="utf-8") as f:
+            rows = list(csv.DictReader(f))
+        findings += check_skill_text(text) + check_claims(text, rows)
     if args.job in ("models", "all"):
         findings += check_models_files(args.root, tracked_files(args.root))
     if args.job in ("readme", "all"):
