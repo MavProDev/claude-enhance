@@ -1,6 +1,6 @@
 # Enhance
 
-Your prompt, but better. Analyzed. Restructured. Sharpened. Scored before and after so you can see exactly what changed and why.
+Your prompt, but better. Analyzed. Restructured. Sharpened. You get the new version, a changelog of what changed and why, and the model's own estimate of the score before and after.
 
 A Claude Code skill that takes any prompt and runs it through a 5-stage optimization pipeline.
 
@@ -13,7 +13,7 @@ npx claudesuite install enhance
 Or manually:
 
 ```bash
-curl -sL https://raw.githubusercontent.com/MavProDev/claude-enhance/main/SKILL.md \
+curl -fsSL https://raw.githubusercontent.com/MavProDev/claude-enhance/master/SKILL.md \
   --create-dirs -o ~/.claude/skills/enhance/SKILL.md
 ```
 
@@ -33,11 +33,11 @@ The third form (no argument) enhances the most recent prompt or code block in yo
 
 | Stage | What Happens |
 |-------|--------------|
-| 1. Analyze | Scores your prompt across 6 dimensions: clarity, specificity, context, structure, completeness, Claude-fit |
-| 2. Identify | Finds missing context, ambiguous instructions, structural weaknesses |
-| 3. Restructure | Rewrites for maximum clarity. Reorders sections. Tightens language |
-| 4. Enhance | Applies Claude-specific optimizations — prompt caching hints, tool-use patterns, output formatting |
-| 5. Score | Before-and-after comparison across all 6 dimensions |
+| 1. Analyze | Finds what the prompt is for, where it will run, what's missing and what's already strong |
+| 2. Ask | Asks 2-5 short questions to fill the gaps. Skipped when the prompt is already detailed |
+| 3. Score | Rates the original on 6 dimensions: clarity, specificity, context, structure, completeness, Claude-fit |
+| 4. Transform | Rewrites the prompt with the techniques it needs, then scores it again |
+| 5. Deliver | Gives you both scores, the new prompt ready to copy, a changelog, and usage notes if needed |
 
 ## Part of ClaudeSuite
 

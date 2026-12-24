@@ -7,4 +7,6 @@ dry-run-1,dev,harness proof,11,111030,186525
 trigger-cost,dev,harness proof,1,9858,13772
 4b1ffe24,held-out,sanity,64,578763,830155
 255aed7d,dev,v1 on dev,47,730775,1484461
-f58e6216,trigger,trigger,3,29386,41158
+f58e6216,trigger,trigger,6,58891,82435
+451f77fb,dev,named fixtures,2,30763,56670
+0f01db14,dev,named fixtures,2,30939,56846
