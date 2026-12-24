@@ -39,6 +39,23 @@ class FrontmatterTests(unittest.TestCase):
     def test_missing_frontmatter_fails(self):
         self.assertIn("frontmatter", rules(cs.check_skill_text("# no frontmatter\n")))
 
+    def test_yaml_a_parser_would_reject_or_cut_fails(self):
+        for desc in ("Deploys it. Use when: the user says so", "Fixes issue #12 refs", '"Ship it" runs this', "[a] list", "- item", "~", ""):
+            fm = "---\nname: enhance\ndescription: %s\n---\n" % desc
+            self.assertIn("yaml", rules(cs.check_skill_text(skill("x\n", fm))), desc)
+        for fm in (GOOD_FM.replace("  Use when", "Use when"), GOOD_FM.replace("name: enhance", "name: enhance\nname: enhance"), GOOD_FM.replace("  Use when", "\tUse when")):
+            self.assertIn("yaml", rules(cs.check_skill_text(skill("x\n", fm))), fm)
+
+    def test_nested_metadata_is_checked_too(self):
+        good = "---\nname: enhance\nmetadata:\n  version: \"2.0.0\"\ndescription: Rewrites\n---\n"
+        self.assertEqual(cs.yaml_problems(good), [])
+        self.assertTrue(cs.yaml_problems(good.replace('"2.0.0"', "a: b")))
+        self.assertTrue(cs.yaml_problems(good.replace("description: Rewrites", "  version: 3")))
+
+    def test_safe_yaml_passes(self):
+        for desc in ("Rewrites prompts", '"Rewrites prompts: all of them #1"', "'Rewrites prompts: all'", ">\n  Rewrites prompts: all of them #1"):
+            self.assertEqual(cs.yaml_problems("---\nname: enhance\ndescription: %s\n---\n" % desc), [], desc)
+
     def test_wrong_name_fails(self):
         fm = GOOD_FM.replace("name: enhance", "name: enhancer")
         self.assertIn("name", rules(cs.check_skill_text(skill("x\n", fm))))
