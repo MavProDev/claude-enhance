@@ -9,3 +9,11 @@ b01/007,T4,new,1,1,,release candidate on dev,yes,ok,16479,29406,2,8363c8da316a3e
 b02/001,F18,new,1,1,,release candidate on dev,yes,ok,17887,32549,3,c14e0c06ea0268f86ce60bf0055d1751cf5ce8bcc987edef76a965decc5135c9,agent-a580f2da021bc2357
 b02/002,F16b,new,1,1,,release candidate on dev,yes,ok,16375,30991,3,0184024694f37d4b10efcfc2573f4d3f3f22cd021c69aa3fac55adacf47ec858,agent-a7c71355f49750219
 b02/003,F19,new,1,1,,release candidate on dev,yes,ok,16432,31046,3,6c3b89178260b0341630bbd12b579d26350a3998168caeccfa6c38c587cce027,agent-ab6aad0cc3bd3020b
+b03/001,F09,new,1,2,,release candidate on dev,yes,ok,18959,32670,2,77b7a688ab3130b78dc855c56220afb4ee41f0058917764fe14e4f291f00d474,agent-a101b2de55b92f743
+b03/002,F10,new,1,2,,release candidate on dev,yes,ok,19421,33261,2,7890ad6ef81a89276819a0bef68169c47a7150c589a537c4c417a1a9da2567d3,agent-a795292d9ec91a239
+b03/003,F17,new,1,2,,release candidate on dev,yes,ok,16591,29958,2,dcb40b5dba280e34b708b92e7521944ba3f9f6cb3ee64d60ca9676c284c8a6ab,agent-aff1f7641123489e9
+b03/004,F03,new,1,2,,release candidate on dev,yes,ok,17361,30883,2,ebcdea7042bb4396e47911f5d898ca23d8cae4be93553ad24b5823b54e99d005,agent-aa5553ae38f3f2e4e
+b03/005,F14,new,1,2,,release candidate on dev,yes,ok,19160,32894,2,f5d9eba24bfff5d1730912966a54a33236a05fcc092b65fa31a522ac3d9ffb47,agent-adb736cd3c792ae59
+b03/006,F08,new,1,2,,release candidate on dev,yes,ok,19427,33143,2,a0720f2300c58128ca64336a2d47208f1c9b414e9bdcabfb3bfb4ae88c52200b,agent-addbefaf3abeb10bf
+b04/001,F16b,new,1,2,,release candidate on dev,yes,ok,19696,34992,3,f947663276b696077abb9d242b64ba70069b361058fd5cff07313247e7e0b111,agent-a968373b7eb9206cc
+b04/002,F19,new,1,2,,release candidate on dev,yes,ok,20621,36002,3,83f339999e953da2c206fe7c999c92113eb3510839580d52fd18774db756560c,agent-a649497b44ce02873
