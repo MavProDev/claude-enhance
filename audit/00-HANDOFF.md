@@ -10,8 +10,9 @@ Resumable record. If you are a fresh session, read "How to resume" at the bottom
 | 2 Research | done 2026-12-23; format gaps listed below | `audit/02-RESEARCH.md` |
 | 3 Plan | **approved 2026-12-23** (rev 5 + orchestrator rulings 1–8); rev 6 applies the rulings | `audit/03-PLAN.md`, `audit/04-REVIEW-RESPONSE.md` |
 | 4 Build | done 2026-12-24: PR-0 merged into `master` (#2); PR-A to PR-E and the release candidate's results merged into `next` | PRs #2, #4 to #11 |
-| 5 Prove/release | **gate passed at stage 1, 2026-12-24**; METHOD.md and README written (#12); both release review passes done; #12 merged into `next` as f564c41; **released: #13 merged into `master` as c967463, 2026-12-24 04:59 UTC**. Next: ClaudeSuite #3 (enhance-D17), then section 12 | "Gate record" and "Release review" below |
-| 6 ClaudeSuite sync | draft PR open 2026-12-24 (ClaudeSuite #3, branch `enhance-2-site`); the CLI doesn't change, so nothing to publish | merge after the release |
+| 5 Prove/release | **gate passed at stage 1, 2026-12-24**; METHOD.md and README written (#12); both release review passes done; #12 merged into `next` as f564c41; **released: #13 merged into `master` as c967463, 2026-12-24 04:59 UTC**. ClaudeSuite #3 followed at 04:59 UTC | "Gate record" and "Release review" below |
+| 6 ClaudeSuite sync | **done 2026-12-24**: ClaudeSuite #3 merged as 718077f, production serves the new page; the CLI didn't change | "Release check" below |
+| 7 Finish | done 2026-12-24, except the merge of this branch's own PR | "Done criteria", "Owner hand-off", "Program ledger" |
 
 ## Open PRs
 
@@ -21,7 +22,8 @@ Resumable record. If you are a fresh session, read "How to resume" at the bottom
 | `rc/dev-run` | `next` | #11 | green | dev results only | merged 2026-12-24 as b4d1a2e; kept |
 | `gate/heldout` | `next` | #12 | green | release review, two passes | merged 2026-12-24 as f564c41; kept |
 | `next` | `master` | #13 (PR-F) | green | both release review passes | merged 2026-12-24 as c967463 |
-| `enhance-2-site` | ClaudeSuite `master` | ClaudeSuite #3 | none (checks ran locally) | one review | merge after #13 (enhance-D17), head 68f6121 |
+| `enhance-2-site` | ClaudeSuite `master` | ClaudeSuite #3 | none (checks ran locally) | one review | merged 2026-12-24 as 718077f |
+| `modernize/enhance-handoff` | `master` | handoff PR | audit files only | none needed | owner merge, optional; keep the branch, the next tool reads the ledger here |
 | `pr-a/harness-next` | `next` | #4 (PR-A) | `unit`, `models` green; `skill`, `readme` red as planned | reviewed | merged 2026-12-24 as e017633; kept |
 | `pr-b/facts` | `next` | #5 (PR-B) | green | two reviews | merged 2026-12-24 as e4c65d1; kept |
 | `pr-c1/arsenal` | `next` | #6 (PR-C1) | green | one review | merged 2026-12-24 as b16cf34; kept |
@@ -130,13 +132,26 @@ The program prompt was delivered by message in two parts. The orchestrator holds
 
 - PR-0 (#2): done 2026-12-24, merged as 8a071f2.
 - enhance-D16 (merge PR-F, #13): done 2026-12-24, c967463.
-- **enhance-D17:** merge ClaudeSuite #3 at 68f6121.
+- enhance-D17 (merge ClaudeSuite #3): done 2026-12-24, 718077f.
+- Merge the handoff PR (`modernize/enhance-handoff` into `master`). It changes only `audit/00-HANDOFF.md`.
 - Optional: protect `master` so that the four checks must pass (release review C1).
 - Closed: no change to the subagent depth setting. Verify's own runs are waived (ruling R12).
 
 ## Program ledger
 
-(Written at the end.)
+**Tool 1 of 7: Enhance 2.0.0, released 2026-12-24.** This branch, `modernize/enhance-handoff`, holds the ledger.
+
+| Item | Record |
+|---|---|
+| Pull requests | #2 (install fix), #4 to #12 into `next`, #13 (release); ClaudeSuite #3 |
+| Release merges | `claude-enhance` c967463; ClaudeSuite 718077f |
+| Released file | `SKILL.md`, sha256 `aec320d6a59be3a699ff8f1c98daff366d61556153a07ea217c0067eaa3d73b0`, version 2.0.0 |
+| Measured, version 1 then version 2 | hard checks failed 3 and 0 of 147; soft checks passed 98 and 99 of 99; right answers 48 and 48 of 48 (original prompts 48) |
+| Not improved, or worse | not shown to be better (2 won, 6 tied, 0 lost); style 22 and 21 of 24; about 80% more tokens per finished rewrite; SKILL.md 1,659 and 2,575 words |
+| ClaudeSuite | the Enhance entry, an optional `curlNote` under the manual command, two tests. CLI unchanged at 1.4.0 |
+| Tags | none; version 1 is pinned by commit a32d304 (owner's choice) |
+| Evaluation cost | 6,720,163 of 8,800,000 leaf tokens; the 2,700,000 re-run reserve wasn't used |
+| Open | "Follow-ups for a later version" under "Release review"; "Owner actions" |
 
 ## Open items for PR-A (carry these)
 
@@ -372,14 +387,47 @@ Four reviewers read `origin/master...f06cd8d`: `audit/reviews/release-*.md`. Not
 - The README's manual command, run against the live URL with a scratch HOME, exits 0 and installs that file.
 - The rollback URL (a32d304) still serves version 1, `c5081aae…cc2f`. METHOD.md answers on `master`.
 
+- **ClaudeSuite:** `master`'s tree equals the tested head 68f6121. `https://claudesuite.xyz/skills/enhance` serves the new text and the new command; the two unsupported claims are gone.
+- CI on `master` (c967463): all four jobs passed.
+
+## Done criteria (2026-12-24)
+
+| DC | Status | Evidence |
+|---|---|---|
+| DC1 Manual install works | met | run against the live URL, exit 0, right hash |
+| DC2 CI catches the listed defects | met, one deviation | lint proof 10 of 10. CI runs one Python version; the review ran the suite on 3.11, 3.12 and 3.13 |
+| DC3 Harness proven | met, verify's own runs waived (R12) | `evals/HARNESS-PROOF.md`, `SANITY.json` |
+| DC4 Facts sourced, no superlatives | met | `evals/claims.csv`, `release-install-facts.md` |
+| DC5 Triggering not worse | met | 30 of 30 right, 0 of 30 false, both versions, simulated |
+| DC6 Techniques follow the guidance | met | dev grades, F01 F02 F07 F11 F15 T6 T7 |
+| DC7 Syntax and permissions kept | met | held-out: 0 of 147 hard checks failed |
+| DC8 Input, delivery, interaction | met, two disputed checks | F17 and F19, enhance-D14 |
+| DC9 Honest score, test inputs, verify refusals | met, items 4 and 5 waived (R12) | PR-D rounds, release candidate |
+| DC10 Upgrade path and docs | met | README, CHANGELOG |
+| DC11 Release gate passes | met | `evals/results/gate.json` |
+| DC12 Release integrity | met | "Release check" above |
+| DC13 ClaudeSuite synced | met | ClaudeSuite #3, production check |
+
+Surfaces: behaviour was tested in Claude Code cloud sessions only. The README marks what comes from the docs and what isn't verified.
+
+## Owner hand-off
+
+- **Try it:** run `npx claudesuite install enhance`, then type `/enhance Write a function that processes data`. It should ask 2 to 5 questions.
+- **Run the tests:** `python3 -I -m unittest discover -s tests`, then `python3 -I tests/check_skill.py --job skill` (also `models` and `readme`).
+- **Decisions that shaped it:** compare with version 1 and block only on a clear drop; spend extra runs only on doubt; claim only what the gate allows; never save or run anything without a yes.
+- **Known limits:** it asks more and costs more than version 1. Windows, claude.ai upload and verify's own runs are untested.
+- **Worth rewriting by hand:**
+  1. `newest_method` in `tests/check_skill.py` (3 lines). It teaches why "2.0.10" sorts before "2.0.9" as text, and how a sort key fixes that.
+  2. `outside` in `evals/run.py` (10 lines). It teaches how to check that a path really stays inside a folder, which is the core of most file-access security.
+
 ## How to resume
 
 The gate has run and passed. **Never prepare the held-out set again.** Whoever starts the session must add the orchestrator's session id to this message, and the session and event ids of the program prompt.
 
-> ultracode. Resume the Enhance modernization (tool 1 of 7) as a continuation session. The held-out test passed; what is left is the release and the finish.
+> ultracode. Resume the Enhance modernization (tool 1 of 7) as a continuation session. Version 2.0.0 is released and the tool is finished; only follow-up work the orchestrator names is left.
 >
 > 1. In `/home/user/claude-enhance`, run `git checkout -B modernize/enhance-handoff origin/modernize/enhance-handoff` (or `next`, if that branch doesn't exist yet), then, before any other git command, `python3 -I evals/seal.py clean`. Set `git config user.name MavProDev` and `git config user.email 253381753+MavProDev@users.noreply.github.com`.
 > 2. Read this file: the phase table, "Open PRs", "Gate record", "Release review", and the numbered list "If it passes" under "The gate, step by step". Recover the program prompt with `get_event`, never from memory; you need its sections 1, 2, 5, 6 (Phases 5 to 7) and 12.
-> 3. Check that `sha256sum SKILL.md` gives `aec320d6a59be3a699ff8f1c98daff366d61556153a07ea217c0067eaa3d73b0` and that the tests pass. Look up on GitHub which of PR-F and ClaudeSuite #3 are merged.
-> 4. Continue at the first step of "If it passes" that isn't done. Enhance must be live on `master` before ClaudeSuite #3 merges.
+> 3. Check that `sha256sum SKILL.md` gives `aec320d6a59be3a699ff8f1c98daff366d61556153a07ea217c0067eaa3d73b0` and that the tests pass. PR-F (#13) and ClaudeSuite #3 are merged.
+> 4. Do only what the orchestrator asks. The open items are under "Follow-ups for a later version" and "Owner actions".
 > 5. Report only to the orchestrator with `send_message`. The owner's rules apply: no model names or IDs in repo files, commits or PRs; no AI trailers or "Generated with" footers; draft PRs only; nothing merges into `master` from a session without the owner's yes, and a refused merge isn't worked around.
