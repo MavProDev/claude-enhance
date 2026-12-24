@@ -23,7 +23,7 @@ Resumable record. If you are a fresh session, read "How to resume" at the bottom
 | `gate/heldout` | `next` | #12 | green | release review, two passes | merged 2026-12-24 as f564c41; kept |
 | `next` | `master` | #13 (PR-F) | green | both release review passes | merged 2026-12-24 as c967463 |
 | `enhance-2-site` | ClaudeSuite `master` | ClaudeSuite #3 | none (checks ran locally) | one review | merged 2026-12-24 as 718077f |
-| `modernize/enhance-handoff` | `master` | handoff PR | audit files only | none needed | owner merge, optional; keep the branch, the next tool reads the ledger here |
+| `modernize/enhance-handoff` | `master` | #14 | audit files only | none needed | owner merge, optional; keep the branch, the next tool reads the ledger here |
 | `pr-a/harness-next` | `next` | #4 (PR-A) | `unit`, `models` green; `skill`, `readme` red as planned | reviewed | merged 2026-12-24 as e017633; kept |
 | `pr-b/facts` | `next` | #5 (PR-B) | green | two reviews | merged 2026-12-24 as e4c65d1; kept |
 | `pr-c1/arsenal` | `next` | #6 (PR-C1) | green | one review | merged 2026-12-24 as b16cf34; kept |
@@ -75,6 +75,7 @@ Resumable record. If you are a fresh session, read "How to resume" at the bottom
   - enhance-D5: PR-0 first.
   - enhance-D6: no held-out expansion.
   - O1 (tag) and O2 (manual run): skipped.
+- **enhance-D16 and D17, 2026-12-24:** the owner answered "Yeah buddy". The orchestrator merged both, #13 as c967463 and ClaudeSuite #3 as 718077f.
 
 ## Prior review findings
 
@@ -133,7 +134,7 @@ The program prompt was delivered by message in two parts. The orchestrator holds
 - PR-0 (#2): done 2026-12-24, merged as 8a071f2.
 - enhance-D16 (merge PR-F, #13): done 2026-12-24, c967463.
 - enhance-D17 (merge ClaudeSuite #3): done 2026-12-24, 718077f.
-- Merge the handoff PR (`modernize/enhance-handoff` into `master`). It changes only `audit/00-HANDOFF.md`.
+- **enhance-D18:** merge the handoff PR, #14 (`modernize/enhance-handoff` into `master`). It changes only `audit/00-HANDOFF.md`.
 - Optional: protect `master` so that the four checks must pass (release review C1).
 - Closed: no change to the subagent depth setting. Verify's own runs are waived (ruling R12).
 
