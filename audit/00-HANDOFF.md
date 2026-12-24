@@ -10,7 +10,7 @@ Resumable record. If you are a fresh session, read "How to resume" at the bottom
 | 2 Research | done 2026-12-23; format gaps listed below | `audit/02-RESEARCH.md` |
 | 3 Plan | **approved 2026-12-23** (rev 5 + orchestrator rulings 1–8); rev 6 applies the rulings | `audit/03-PLAN.md`, `audit/04-REVIEW-RESPONSE.md` |
 | 4 Build | in progress 2026-12-23: PR-0 open (#2, owner merge pending, enhance-D7); `next` = 4fc3f3c (squash of PR #1, enhance-D8); PR-A draft #4 (checks, CI, extractor, assertions, graders, 28 dev fixtures, draft PREREG, cost probe done; lean eval approved (enhance-D11), Design A built (enhance-D12 approved); PREREG and harness approved at eb9420f; sanity run, v1 on dev and v1 trigger calls done 2026-12-24); PR-A merged into `next` as e017633 on the orchestrator's go; PR-B merged as e4c65d1; PR-C1 merged as b16cf34; PR-C2 merged as 0a093b3; PR-C3 merged as 4c240e2; PR-D merged as 4ae51b2; PR-E merged as 658f373; release candidate passed on dev (#11); **next: the held-out gate, in a fresh session** | PRs #2, #4 to #11 |
-| 5 Prove/release | gate approved 2026-12-24 (enhance-D15), not started | "The gate, step by step" below |
+| 5 Prove/release | **gate passed at stage 1, 2026-12-24**; verdict sent to the orchestrator; next: METHOD.md and README once it replies | "Gate record" below, branch `gate/heldout` |
 | 6 ClaudeSuite sync | not started | — |
 
 ## Open PRs
@@ -333,6 +333,18 @@ This build supersedes the one delivered to `session_01JVdCbUbt4Fhg8ovGRvJRtz`. R
 5. Open PR-F, `next` into `master`, as a draft. Its body shows the evaluated and the released SKILL.md sha256, which must be equal.
 6. **Send the release Decisions item.** The owner merges PR-F on GitHub, with "Create a merge commit": auto mode refuses merges into `master` from a session, and must not be worked around. There is no tag; the owner chose the commit pin a32d304. PR-0 (#2) is a separate owner merge and should go first.
 7. After the merge: `master`'s tree equals the tested head, the raw SKILL.md URL serves sha256 `aec320d6…3d73b0`, then the rest of Phase 6 and section 12.
+
+## Gate record (2026-12-24, branch `gate/heldout`)
+
+- **Verdict: pass, decided in stage 1.** Neutral hard checks failed: v2 0 of 147, v1 3 of 147. Neutral soft passed: v2 99 of 99, v1 98 of 99. Task answers right: v2, v1 and the original 48 of 48 each. Style: v2 21 of 24, v1 22 of 24. Stage 2 wasn't needed.
+- **"Better than v1" is not shown:** 2 won, 6 tied, 0 lost. Plain request, background only: v2 won 4, tied 2, lost 0 of 6.
+- **Clean run:** no retries, no unfinished runs, no ambiguous picks, no check overrides.
+- **Correlation on v1** (6 rewrites, 48 answers): can't be estimated, because no answer was wrong.
+- **Tokens:** rewrites 1,208,660; answers 918,025 (3.7% over its line, inside the tool's 20%); plain request 194,474. Total used 6,720,163 of 8,800,000. The re-run reserve is untouched.
+- **Leaf check, for METHOD.md's deviations:** asked for "the first sentence of your role instructions", both leaves quoted the platform's opening line. Those answers weren't recorded. Fresh leaves were asked for the agent-specific instructions and gave the right sentence, and their transcripts show the whole committed text was loaded.
+- **Also for METHOD.md:** the original's score comes from the sanity run, in another session whose effort setting wasn't compared with this one.
+- `gate.json` isn't committed yet: CI wants it together with METHOD.md and the README. Its content was sent to the orchestrator.
+- PR-0 (#2) is merged into `master` (8a071f2, reported by the orchestrator). Bring `master` into `next` in the release steps.
 
 ## How to resume
 
