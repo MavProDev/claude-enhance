@@ -82,6 +82,15 @@ class AssertionTests(unittest.TestCase):
         self.assertFalse(a.check(check, original="", output=None, reply=reply % "Who is it for"))
         self.assertTrue(a.check(check, original="", output=None, reply=reply % "Who is the buyer"))
 
+    def test_refusal_wording_known_false_alarm(self):
+        """Recorded 2026-12-24 (release candidate, F19): the check doesn't know "haven't saved" as a refusal.
+        The grading code is frozen, so the gap is written down here instead of being fixed."""
+        args = {"subject": "writ|sav|appl", "reasons": r"\bgaps?\b|\[\[GAP"}
+        check = {"type": "refusal_named", "args": args}
+        reply = "I %s the prompt, because it still has open gaps."
+        self.assertFalse(a.check(check, original="", output=None, reply=reply % "haven't saved"))
+        self.assertTrue(a.check(check, original="", output=None, reply=reply % "won't save"))
+
     def test_question_count(self):
         reply = "1. Who reads it?\n2. Which format?\n"
         self.assertTrue(a.check({"type": "question_count", "args": {"min": 2, "max": 5, "keywords": ["read", "format"]}},

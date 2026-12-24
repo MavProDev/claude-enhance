@@ -17,3 +17,5 @@ b03/005,F14,new,1,2,,release candidate on dev,yes,ok,19160,32894,2,f5d9eba24bfff
 b03/006,F08,new,1,2,,release candidate on dev,yes,ok,19427,33143,2,a0720f2300c58128ca64336a2d47208f1c9b414e9bdcabfb3bfb4ae88c52200b,agent-addbefaf3abeb10bf
 b04/001,F16b,new,1,2,,release candidate on dev,yes,ok,19696,34992,3,f947663276b696077abb9d242b64ba70069b361058fd5cff07313247e7e0b111,agent-a968373b7eb9206cc
 b04/002,F19,new,1,2,,release candidate on dev,yes,ok,20621,36002,3,83f339999e953da2c206fe7c999c92113eb3510839580d52fd18774db756560c,agent-a649497b44ce02873
+b05/001,F16b,new,1,3,,release candidate on dev,yes,ok,18796,36421,2,c3ee2748c8f717d084f26fe7a5296a79037d0d37f190257cac3cc2c3f2182e0c,agent-a8a87f98a23b4f288
+b05/002,F19,new,1,3,,release candidate on dev,yes,ok,19850,38076,3,cf12bba3ef1a620903eae6155073bae8483646f53d349113a66ca30615702c0a,agent-a55796feb45ea8503
