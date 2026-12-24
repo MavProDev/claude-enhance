@@ -1,9 +1,12 @@
 """Tests for evals/assertions.py: every assertion type has a pass and a fail case."""
+import json
 import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "evals"))
+EVALS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "evals")
+DEV = os.path.join(EVALS, "fixtures", "dev")
+sys.path.insert(0, EVALS)
 import assertions as a  # noqa: E402
 
 
@@ -68,6 +71,16 @@ class AssertionTests(unittest.TestCase):
         line = "- Before discussing billing, always ask for the account number if the customer hasn't given it, so %sthe conversation is about the right account."
         self.assertFalse(run("reason_clauses", "", line % "", exempt=[]))  # has a reason, fails anyway
         self.assertTrue(run("reason_clauses", "", line % "that ", exempt=[]))  # same reason, passes
+
+    def test_question_keywords_known_false_alarm(self):
+        """Recorded 2026-12-24 (release candidate, F17): the audience question must use a listed word.
+        "Who is it for" asks about the audience and fails. The fixtures are frozen, so the gap is
+        written down here instead of being fixed."""
+        with open(os.path.join(DEV, "F17", "fixture.json"), encoding="utf-8") as f:
+            check = next(x for x in json.load(f)["assertions"] if x["name"] == "questions_2_to_5_on_gaps")
+        reply = "1. What size is it?\n2. %s, and what should make them choose it over another bottle?\n"
+        self.assertFalse(a.check(check, original="", output=None, reply=reply % "Who is it for"))
+        self.assertTrue(a.check(check, original="", output=None, reply=reply % "Who is the buyer"))
 
     def test_question_count(self):
         reply = "1. Who reads it?\n2. Which format?\n"
